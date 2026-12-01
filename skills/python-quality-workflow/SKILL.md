@@ -21,88 +21,151 @@ class: operation
 
 # Scoped Quality Workflow
 
-Configure Python quality tools or run scoped checks and report their results. Never
-remediate production source, tests, fixtures, or helpers, even in a mixed request;
+Configure Python quality tools or run scoped checks and report their results. This
+operation owns the configuration, invocation, effects, and report for those tools; its
+documented mechanism covers Python 3.11+ and does not extend to earlier interpreters.
+Never remediate production source, tests, fixtures, or helpers, even in a mixed request;
 those changes require their own operation and authorization.
 
 ## Normalize Input
 
-Identify the project, requested configuration or diagnostic outcome, tools, paths,
-policy context, report, and authorized effects. A request involving Ruff, Pyright,
-pytest, or coverage does not authorize every tool or a write. Ask if scope or permission
-is materially ambiguous; repository access grants neither. Isolate the independently
-authorized quality part of mixed requests. Keep `scripts/python/` procedures and
-settings local to that workflow.
+Identify the project and interpreter target, the quality outcome, the configured tools,
+the invocation a wrapper, task runner, or CI job actually runs, paths, policy context,
+report audience, and authorized effects. Ask which tool the project configures instead
+of inferring it from a filename. A request that names one tool authorizes neither every
+tool nor a write. Separate a diagnostic-only request from a configuration-changing
+request: each needs its own authorization, and repository access grants neither. Ask
+when scope, tool, or permission is materially ambiguous. Isolate the independently
+authorized quality part of a mixed request.
+
+Keep `scripts/python/` procedures, pinned versions, wrappers, and settings local to that
+workflow: they govern this repository's own script automation, not a target project, and
+they are neither project defaults nor evidence for a project quality decision.
 
 ## Procedure
 
-1. **Inspect effective settings.** Identify project kind and Python/platform targets.
-   For each requested tool, inspect configuration sources/precedence, documented
-   command or CI entry point, installed version, paths, import/test environment, and
-   local/CI context. Distinguish enforced checks from examples. For coverage, inspect
-   source selection, test-file inclusion, exclusions, mode, report artifact, and threshold.
-2. **Choose the requested settings or checks.** Preserve existing configuration and
-   compatibility first, approved local policy next, and proposed defaults only for a
-   new or unconfigured project when choice is allowed. Surface conflicts rather than
-   silently migrating settings.
+1. **Establish the effective analyzed set per tool.** Start from the invocation
+   actually run, its working directory, and the resolved configuration. Establish each
+   requested tool's analyzed or collected set from the tool's documented probe or
+   configuration evidence, and record the probe or evidence used. Do not carry one
+   tool's set into another tool's report. For how each tool establishes its target set
+   and which documented probe exposes it, read
+   [Quality Scope And Mutation](reference/quality-scope-and-mutation.md#establish-each-tools-target-set).
 
-   The nonbinding family proposal is explicit, modest Ruff rules (for example `E`/`F`,
-   `I` by deliberate choice), preview off except for an intentional trial, and no
-   unreviewed `ALL`; Pyright `standard` with explicit targets/paths; pytest/coverage
-   only where suitable. State coverage purpose, denominator, and line/branch choice.
-   These are proposed choices, not comparative findings, a universal sequence, or a
-   family-wide threshold.
-3. **Confirm all effects.** Default to non-writing diagnostics, but inspect cache,
-   coverage-data, and report destinations. Creating or overwriting project artifacts
-   requires the exact output to be requested and separately authorized. Write only
-   requested, separately authorized quality configuration; never use autofix,
-   source-formatting, suppression-generation, or other source/test-writing modes.
-   Do not incidentally change dependencies, locks, or unrelated CI/scripts. Stop
-   out-of-scope effects and name the owner or authorization needed.
-4. **Verify syntax and tool behavior.** Use permitted target-project documentation and
-   resolved versions; reference examples do not establish installed versions. Obtain
-   separate scoped authorization before checking current external primary sources.
-   Record exact source, applicable version, access context/date, and limits; hashes
-   do not prove freshness. If evidence, access, or authorization is missing, name the
-   affected detail and needed source/version, defer it as non-executable, and give a
-   bounded authorized refresh handoff.
-5. **Run and record scoped checks.** Use configured commands and targets, not invented
-   flags or a universal CI gate. For configuration changes, review the diff and validate
-   settings with the actual tools when available. Record exact invocation, version
-   (or unknown), effective config, paths/environment, local/CI context, write status,
-   destinations, and result.
-6. **Interpret results within scope.** Separate tool/config errors, diagnostics, and
-   test failures from skips, unavailable, deferred, or inconclusive work. Compare
-   counts/trends only with comparable versions, configuration, targets, paths,
-   environment, and suppressions, or disclose differences. Coverage results need their
-   measured source universe/denominator, test inclusion, exclusions, line/branch mode,
-   configured threshold, and artifact. Static checks do not prove runtime correctness;
-   tests do not prove assertion adequacy; coverage measures execution, not behavior quality.
+2. **Record the selection that governs the run.** For each Ruff invocation, record the
+   selection triple: selected rules, effective target version, and preview state. For
+   Pyright, record the effective mode and its included, excluded, and strict paths.
+   Record the composition fields beside the triple, including Ruff `extend`, per-file
+   ignores, and `fixable` or `unfixable`, with the configuration file each value comes
+   from. Apply no family-wide rule set, target, mode, or threshold as a default.
+   Preserve the project's existing tool, configuration, and compatibility unless the
+   request authorizes a change, and surface a conflict instead of migrating it silently.
+   For how configuration resolution and precedence choose the governing values, read
+   [Tool Configuration And Target Selection](reference/tool-configuration-and-target-selection.md#ordered-inventory).
+
+3. **Gate every effect against the per-tool write inventory.** Default to a
+   diagnostic-only run. Before running, enumerate the writes the invocation can
+   produce:
+
+   - Ruff: its cache, source rewrites from `--fix` or `ruff format`, and suppression
+     comments from `--add-noqa`.
+   - Pyright: a report file only when a destination was requested.
+   - pytest: caches and plugin artifacts, plus the code and fixtures the run executes.
+   - coverage: `.coverage` data and any report artifact.
+
+   Require the exact destination and a separate authorization for any creation or
+   overwrite; a diagnostic-only request authorizes none of them. Give a proposed fix
+   Ruff's safe or unsafe fix-safety label, and treat the label as intent rather than
+   authorization or proof. For how Ruff classifies fix safety, read
+   [Tool Configuration And Target Selection](reference/tool-configuration-and-target-selection.md#fix-safety-as-an-intent-label).
+   Stop an autofix, formatting, suppression-generation, source-writing, dependency,
+   lock, or unrelated CI or script change and name the authorization or owner it needs.
+   For an authorized configuration change, review the diff and validate the edited
+   setting with the installed tool before reporting it.
+
+4. **Pin the version-sensitive dimensions.** Record the installed version of each tool
+   and plugin, or an explicit unknown. Record the Ruff rules, the effective target
+   version and whether inference or a passed configuration produced it, the preview
+   state, and whether the result depends on the installed version's default rule set;
+   the Pyright mode and the configuration file that took precedence; the fix-safety
+   label of any proposed fix; and coverage line or branch mode, threshold, precision,
+   combining, and plugin versions. If the resolved configuration, installed versions, or
+   target-project documentation cannot establish a version-sensitive detail, name the
+   affected behavior, the version boundary, the command that would settle it, and what
+   remains unestablished until that command runs. Defer the detail as non-executable
+   rather than filling it from an example.
+
+5. **Record the invocation and split the read set from the diagnosed set.** Capture the
+   exact command, the effective argument list after shell expansion, the working
+   directory, the resolved configuration files, and each tool's read set and diagnosed
+   set whenever they differ. Record the analyzed or collected count, the result
+   categories, write status and destinations, and any coverage context. For the report
+   field list, read
+   [Quality Scope And Mutation](reference/quality-scope-and-mutation.md#report-fields).
+   If a scope-relevant value remains unverified, say so instead of inferring it from a
+   clean result.
+
+6. **Separate results and bound the conclusion.** Keep tool or configuration errors,
+   reported diagnostics, and test failures distinct from skips, unavailable commands,
+   deferred checks, and inconclusive work. Compare counts or trends only within the same
+   tool version, configuration, target set, paths, environment, and suppressions, or
+   disclose the difference. If the analyzed, collected, or measured set is empty, report
+   the effective arguments, the zero count, and the observed no-match behavior, or state
+   the gap; a green exit over an empty set is not a pass over the intended source. A
+   green result speaks only for the configured program and the diagnosed set; read
+   `python-project-reference -> reference/quality-scope-and-check-effects.md#a-green-exit-and-the-selected-program`
+   for what a green checker exit records. For coverage, report the measured universe and
+   mode, and do not treat a percentage as a defect rate or as comparable across modes;
+   read
+   `python-project-reference -> reference/test-evidence-and-coverage.md#the-three-claims-a-test-run-supports`
+   for what the number counts and for the branch and import-time qualifications behind a
+   percentage.
 
 ## Self-Validation
 
-- The diff and command effects contain no source/test remediation or unauthorized writes.
-- Conclusions match actual tool scope and disclosed comparison/coverage context, without
-  implying unrun checks, broader compatibility/security, or policy approval.
+- The diff and command effects contain no source or test remediation, unauthorized
+  write, dependency or lock change, or unrelated CI or script change.
+- Every reported check has a non-empty, intended analyzed or collected set. Report a
+  clean result over an empty or unintended target set as a scope gap, not as a pass.
+- Every conclusion stays within the recorded tool, version, configuration, analyzed or
+  diagnosed set, and coverage context; it implies no unrun check, compatibility,
+  security, artifact, or policy approval.
 
 ## Expected Output
 
-Return requested configuration changes, if any, and a scoped report of decisions,
-changed paths, exact check evidence, write effects/destinations, coverage context,
-and failures or gaps. State any blocker and bounded next step. Identify source/test
-remediation for its separate owner rather than performing it.
+Return requested configuration changes, if any, and a scoped report for each check. Name
+the tool and version, or an explicit unknown; the resolved configuration (Ruff selection
+triple, Pyright mode and paths, or coverage settings); the analyzed or collected set and
+the probe or evidence that established it; the exact invocation and effective arguments;
+the read set and diagnosed set when they differ; separated results; write status and
+every destination; and coverage context when applicable. State empty or unintended sets,
+failures, evidence gaps, any blocker, and a bounded next step. Route source, test,
+dependency, or artifact remediation to its owner operation rather than performing it.
 
 ## Docs
 
-- [Configuration and diagnostics](reference/configuration-and-diagnostics.md) — effective
-  settings, diagnostic examples, and incremental adoption.
+- [Quality index](reference/README.md) — start here to choose between the
+  invocation-and-effects question and the configuration-and-selection question; it
+  carries every reader question, page boundary, and applicability limit.
+- [Quality scope and mutation](reference/quality-scope-and-mutation.md) — read when you
+  must establish which files a check actually covered, why a changed file is absent from
+  a green run, whether a command reports or writes, or what a pass may conclude.
+- [Tool configuration and target selection](reference/tool-configuration-and-target-selection.md) —
+  read when the question is which rule set, mode, configuration file, or target
+  expansion a specific Ruff or Pyright invocation applies, or what a proposed tightening
+  commits the project to.
 
 Explicitly load the named documentation skill before reading a relevant module below.
-References supply context, not project commands, permissions, or completion evidence.
+References supply passive context, not project commands, permissions, or completion
+evidence.
 
-- `python-project-reference -> reference/static-quality.md` — Ruff/Pyright configuration
-  and diagnostic limits.
-- `python-project-reference -> reference/testing-and-coverage.md` — test/coverage scope
-  and interpretation.
-- `python-source-style-guide -> reference/python-source-style-guide.md` — only for a
-  requested source-conventions outcome, not every formatter/style-rule request.
+- `python-project-reference -> reference/quality-scope-and-check-effects.md#a-green-exit-and-the-selected-program` —
+  what a green checker exit records and what it leaves unchecked.
+- `python-project-reference -> reference/test-evidence-and-coverage.md#the-three-claims-a-test-run-supports` —
+  what a passing run and a coverage percentage establish.
+- `python-source-style-guide -> reference/python-source-style-guide.md#method-and-decision-order` —
+  only for a requested source-conventions outcome, not every formatter or style-rule
+  request.
+
+A route names an owner and grants no operation, tool, edit, permission, sequence,
+approval, or completion authority.

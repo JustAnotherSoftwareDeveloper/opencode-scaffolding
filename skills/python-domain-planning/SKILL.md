@@ -1,92 +1,114 @@
 ---
 name: python-domain-planning
-description: "Use as planning reference for Python project change work: which operation owns each outcome and how they combine."
+description: "Use as planning reference for Python project change work: which outcome owns a request, what evidence closes a handoff, and which project layer an observation belongs to."
 selection:
   role: reference
   tags:
     actions: [explain, plan]
     inputs: [Python project request]
     outputs: [planning context]
-    topics: [Python change workflow, outcome ownership]
+    topics: [outcome boundaries, Python project layers]
     environments: [Python application, Python service, Python package, Python library]
     constraints: [no side effects]
   use_when:
-    - a request needs Python project change planning, outcome ownership, or multi-outcome sequencing
+    - a request needs Python project change planning, outcome ownership, or project-layer identification
   not_for:
     - executing or editing a Python project, skill, or plan
 class: planning
 ---
-
 # Python Domain Planning Reference
 
 This reference describes how Python project outcomes fit together, which operations
 own them, and what evidence connects their work. It provides planning context, not
 an execution procedure, permission to act, or evidence that a change is complete.
 
-## Domain Context
+## Scope
 
-Existing project configuration and compatibility promises take precedence over
-applicable approved local policy. Proposed defaults apply only to new or unconfigured
-projects when the request permits a choice. An application run from a checkout does
-not automatically need a library's distribution artifacts or public API promises.
-Treat each tool result as scoped evidence: record the effective version, configuration,
-paths, target environment, invocation, and outcome when they affect the conclusion.
-Declared support is not tested support, and a passing local check is not proof for
-untested targets. Any proposed baseline is nonbinding, not approved project policy.
+Scope covers change planning for Python 3.11 and later projects: applications,
+services, packages, and libraries. Within that scope the reference states which
+outcome owns a request, what evidence closes a handoff, and which project layer an
+observation belongs to.
 
-`python-project-reference` supplies nine project topics: layout, API, quality,
-testing, dependencies, distribution, security, logging, and concurrency.
-`python-source-style-guide` supplies five source-convention topics. Neither reference
-chooses a project policy or transfers execution authority.
+Work on Python 3.10 or earlier falls outside this scope, because the workspace's
+version statements begin at 3.11 and an earlier claim would carry no bound.
 
-## Key Considerations
+The repository's deterministic utilities under `scripts/python/` have their own
+script contracts, so their conventions stay repository-local and do not define
+project defaults.
 
-- Production fixes and directly coupled regression tests form one writer outcome;
-  routine validation does not require separate test-writing or quality operations.
-- Independently requested test-only or standalone quality outcomes have distinct owners.
-  A test-only defect report does not authorize a production fix.
-- Quality configuration may change only when explicitly requested and authorized;
-  check-only work preserves configuration. Neither case includes source/test remediation.
-- A dependency decision, its authorized effects, a distribution build, and publication
-  are different outcomes; success in one does not establish the others.
-- Compatibility is project-specific: preserve existing behavior/configuration and
-  supported targets; apply approved local policy where relevant; use proposed defaults
-  only where a new or unconfigured project permits a choice. A version declaration,
-  lock, clean check, or artifact tag each establishes only its own stated scope.
+## Provisional Five-Outcome Roster
 
-## Common Workflows
+These five names fix which outcome owns a request. The roster is provisional: it
+names outcomes, not an orchestration rule, sequence, or delegation contract. The
+procedure, tools, writes, and completion judgment belong to the operation that
+owns the outcome.
 
-- [Feature with new dependency](reference/feature-with-new-dependency.md) — dependency
-  decision and authorized environment effects precede dependent production work.
-- [Brownfield bug fix](reference/brownfield-bug-fix.md) — one writer owns the fix,
-  directly coupled regression tests, and relevant configured validation.
-- [Test-only defect exposure](reference/test-only-defect-exposure.md) — test evidence
-  documents a defect without extending authorization to production changes.
-- [Dependency evaluation](reference/dependency-evaluation.md) — evidence supports a
-  decision independently of permission to change declarations, locks, or environments.
-- [Library distribution](reference/library-distribution.md) — metadata and build
-  choices lead to artifact inspection and target-specific install evidence.
-- [Scoped quality check](reference/scoped-quality-check.md) — check-only reporting or
-  explicitly requested quality configuration, without source/test remediation.
+- **Production behavior.** A caller-visible change in production code, with directly
+  coupled regression tests. Its nearest competitor is test-only work: a failing test
+  is evidence about the behavior, not a request to change tests. Owned by
+  `python-project-writer`.
+- **Test-only work.** Test cases, fixtures, helpers, or layout with production source
+  untouched. Its nearest competitor is production behavior: exposing a defect in a
+  test is not authorization to repair it. Owned by `python-project-test-writer`.
+- **Dependency and environment work.** A decision to add, not add, replace, or defer
+  a distribution, or a change to a declaration, resolution, lock, or environment. Its
+  nearest competitor is package artifact work: a resolved version is not a built
+  artifact. Owned by `python-project-dependencies`.
+- **Standalone quality work.** A scoped check, a report, or explicitly authorized
+  quality configuration with no source or test remediation. Its nearest competitor is
+  production behavior: a diagnostic is a finding for an owner, not a repair
+  authorization. Owned by `python-quality-workflow`.
+- **Package artifact and consumer work.** What a built wheel or sdist contains, or
+  whether an installed distribution imports and exposes its promised entry points. Its
+  nearest competitor is dependency and environment work: resolution can succeed while
+  no artifact exists for the target. Owned by `python-package-distribution`.
 
-## Related Skills
+When a request mixes outcomes or compresses several wishes into one phrase,
+[Outcome Boundaries](reference/outcome-boundaries.md#the-five-outcomes) gives the
+clue that separates each outcome from its nearest competitor, the requested-result
+and authorized-effects split, the decompression inventory, and the cross-owner
+evidence-class roster.
 
-- `python-project-writer` owns production behavior and directly coupled regression tests.
-- `python-project-test-writer` owns independently requested tests, fixtures, helpers,
-  and test layout without production changes.
-- `python-quality-workflow` owns standalone quality configuration or scoped check/report
-  outcomes, not remediation.
-- `python-project-dependencies` owns dependency decisions and authorized declaration,
-  lock, resolution, and environment effects.
-- `python-package-distribution` owns distribution metadata, build configuration,
-  wheel/sdist contents, and installability checks, not publishing or deployment.
+## Passive Contract
 
-Reference use requires an explicit skill-tool load followed by the needed document
-read. The [reference index](reference/README.md#reference-context) identifies focused
-cross-skill destinations; neither a link nor a skill name loads anything transitively.
+This reference states which outcome owns a request, what evidence closes a handoff,
+and where authority stops. It states no procedure, steps, tools, writes, delegation,
+approval, or completion claim, and it creates no planner, execution workflow,
+decision owner, or approval gate.
+
+Existing project configuration and compatibility promises take precedence over any
+proposed default. A proposed default applies only to a new or unconfigured project
+when the request permits a choice.
+
+Executable source-based plan production remains with `plan-writer`. This reference
+supplies the planning vocabulary and the evidence-class roster a plan consults, and
+it does not create, validate, or approve a plan.
+
+## Scope Exclusions
+
+- General source conventions: `python-source-style-guide`, because this workspace
+  names ownership and layer boundaries and source style sits outside both.
+- Tool behaviour, runtime semantics, import mechanics, and API contracts:
+  `python-project-reference`, because that reference carries the publisher-level
+  mechanism and this workspace routes to it rather than restating it.
+- Script authoring under `scripts/python/`: `skill-script-python-writer` and
+  `skill-script-python-test-writer`, because deterministic repository utilities
+  follow their own script contracts.
+- Executing, editing, or approving a change: the operation that owns the outcome,
+  because this reference supplies context and holds no authority.
 
 ## Docs
 
-The [workflow index](reference/README.md) distinguishes the six practices and their
-handoff evidence. Each workflow is descriptive; the consuming operation retains its
-procedure, tools, writes, output, and completion validation.
+The [reference index](reference/README.md) routes a requested outcome to its owner
+entrypoint and to the local page that carries the structural context; a route is
+navigation only and creates no delegation, sequence, or permission.
+
+For the layer question, [Python Project
+Layers](reference/python-project-layers.md#ordered-inventory) gives the layer
+inventory, the observation that identifies each layer, and the mixed-clue worked case
+that resolves a checkout, lock, check, and test result against each other.
+
+For the publisher-level mechanics behind a layer, explicitly load the named
+`python-project-reference -> reference/runtime-and-importability.md#ordered-inventory`
+page; this workspace states the layer distinction and does not restate that
+reference's canonical page.

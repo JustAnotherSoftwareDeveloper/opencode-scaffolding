@@ -9,7 +9,7 @@ contract details.
 - [`planning-pipeline-architecture`][planning-architecture] —
   lifecycle and handoff planning.
 - [`skill-architect`][architect] — skill class boundaries and platform layout.
-- [`python-domain-planning`][python-planning] — Python change ownership and combined workflows.
+- [`python-domain-planning`][python-planning] — Python change ownership, handoff evidence, and project layers.
 - [`node-domain-planning`][node-planning] — Node.js and Bun project structure and outcome boundaries.
 
 ## Documentation References
