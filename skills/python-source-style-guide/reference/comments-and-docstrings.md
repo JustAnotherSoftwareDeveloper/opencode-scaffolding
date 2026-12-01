@@ -1,179 +1,168 @@
 # Comments And Docstrings
 
-## Put The Explanation Where It Helps
+This page answers what a comment and a docstring each establish, where the interpreter stores one and ignores the other, and what a documentation format changes when it is rendered. It refuses the adjacent question of what an annotation means at parse, check, and run time; that question belongs to the annotation page, and this page keeps only the documentation consequence.
 
-Use a comment to explain a non-obvious path, a constraint not apparent from the code,
-or a trade-off that a future maintainer might otherwise undo. Keep it accurate as the
-implementation changes. If the code is hard to follow, first consider whether a clearer
-name or control flow would remove the need for narration.
+## Ordered Inventory
+
+1. The documentation surfaces a reader can confuse: a source comment, a docstring, and the behaviour that executes.
+2. The first-statement rule that decides whether a string literal becomes `__doc__`.
+3. Attribute and additional docstrings, which only a parsing tool can read.
+4. What a markup format changes in rendered output, and what converting one costs.
+5. A worked divergence between a documented promise and implemented behaviour.
+6. What documentation cannot establish about runtime behaviour, delivery, or reader comprehension.
+
+## Comments Address Maintainers, Docstrings Address Callers
+
+A comment is source text for the person reading the file. In Python 3.11+ the parser ignores it; it is not stored on the object, does not appear in `__doc__`, and does not survive into the compiled code object. PEP 8 recommends comments for non-obvious code and warns that an inaccurate comment is worse than none, because a reader trusts it ([PEP 8: Comments](https://peps.python.org/pep-0008/#comments)).
+
+A comment states an intent; it does not enforce one:
 
 ```python
-# Keep the original offset: the downstream API interprets it in the source file.
-offset = parsed_record.source_offset
+# Raises QuantityError when quantity is zero or negative.
+def price_for(quantity: int) -> Decimal:
+    return unit_price * quantity
 ```
 
-The comment records why this value must not be recomputed. By contrast, this only
-repeats the operation:
+The comment promises a failure that no code produces. `price_for(0)` returns `Decimal("0")`, no exception is raised, and a caller never sees the comment. The defect is not that the comment is informally worded; it is that a caller-facing promise was recorded in a surface no caller can observe and no test reads.
 
-```python
-# Add one to count.
-count += 1
-```
+A caller relies on the signature, the behaviour, and the project's public promise. A docstring records part of what the caller can read; a comment records none of it. When a guarantee matters to a caller, put it in the contract surface and make the code keep it, rather than relying on a comment to warn maintainers away. Public API promises are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#what-a-public-promise-covers`; this page does not restate them.
 
-An outdated or contradictory comment is worse than no comment because it can lead a
-reader to trust a false explanation. PEP 8 makes accuracy a direct recommendation
-([PEP 8: Comments](https://peps.python.org/pep-0008/#comments)).
+## The First-Statement Rule And `__doc__`
 
-## Write Docstrings For Caller-Relevant Behavior
-
-PEP 257 defines an ordinary docstring as the first string-literal statement in a module,
-function, class, or method. That string becomes the object's `__doc__`. PEP 257
-recommends a concise summary and, when useful, a blank line followed by detail; it does
-not prescribe a markup system ([PEP 257: What Is A Docstring?](https://peps.python.org/pep-0257/#what-is-a-docstring); [Multi-line Docstrings](https://peps.python.org/pep-0257/#multi-line-docstrings)).
-
-A useful docstring says what callers need beyond what the signature already expresses:
+PEP 257 defines an ordinary docstring as a string literal that is the first statement in a module, function, class, or method definition; that literal becomes the object's `__doc__` ([PEP 257: What Is A Docstring?](https://peps.python.org/pep-0257/#what-is-a-docstring)). The rule is positional: the string must be the first statement, not merely the first text after the signature.
 
 ```python
 def read_invoice(invoice_id: str) -> Invoice:
     """Return the invoice identified by `invoice_id`.
 
-    The returned invoice reflects the latest committed version.
-
-    Args:
-        invoice_id: Stable identifier assigned by the billing system.
-
-    Returns:
-        The matching invoice.
-
-    Raises:
-        InvoiceNotFound: No invoice exists for `invoice_id`.
-        BillingUnavailable: The billing store cannot be reached.
+    The result reflects the latest committed version.
     """
     ...
 ```
 
-The freshness promise and failure cases are not encoded by the annotations. For a real
-API they must match implemented behavior and supported contract; this illustrative
-example makes no promise about an existing billing system. A docstring can be concise
-when the signature and context already answer the reader's question.
+`read_invoice.__doc__` contains that literal. PEP 257 recommends a concise summary and, when useful, a blank line followed by detail; it does not require a markup system ([PEP 257: Multi-line Docstrings](https://peps.python.org/pep-0257/#multi-line-docstrings)).
 
-Avoid repeating a signature without adding behavior:
+Two placement mistakes change the result silently:
 
 ```python
 def read_invoice(invoice_id: str) -> Invoice:
-    """Read invoice_id: str and return Invoice."""
+    invoice = _load(invoice_id)
+    """Return the invoice identified by `invoice_id`."""
+    return invoice
 ```
 
-The reader learns no identifier meaning, consistency guarantee, side effect, or failure
-condition. Do not fill `Args`, `Returns`, or `Raises` sections just because a format
-offers them; include the information that changes how a caller uses the function.
+The string is no longer the first statement, so `read_invoice.__doc__` is `None`. The module still imports and the function still runs.
 
-## Choose A Markup Format With Its Audience And Toolchain
+A second bound is the compile mode. Under CPython 3.11+ the `-OO` command-line option compiles without docstrings, so an object defined in a module compiled in that mode has `__doc__` set to `None` even though the source shows a docstring ([Python command line: `-OO`](https://docs.python.org/3.15/using/cmdline.html#cmdoption-OO)). Code that reads `__doc__` at run time therefore depends on how the module was compiled, not only on what the file contains.
 
-For a new general-purpose project that has no established documentation format, this
-guide proposes a concise summary and Google-style `Args`, `Returns`/`Yields`, and
-`Raises` sections when they add useful detail. Google's format is a practical exemplar,
-not a PEP requirement. NumPy's contributor and API-documentation workflow recommends
-numpydoc with Sphinx and uses section headings such as `Parameters`, `Returns`,
-`Raises`, and `Examples`. PEP 257 deliberately leaves markup open, so retain the
-established format rather than converting a project just to match either example
-([Google Python Style Guide: Comments And Docstrings](https://google.github.io/styleguide/pyguide.html#s3.8-comments-and-docstrings); [NumPy documentation guide](https://numpy.org/doc/stable/dev/howto-docs.html); [numpydoc style guide](https://numpydoc.readthedocs.io/en/stable/format.html)).
+`inspect.getdoc` reads the same attribute, cleans indentation, and can fall back to a base class for a class, method, property, or descriptor when the object has no docstring of its own ([Python 3.15.2 `inspect.getdoc`](https://docs.python.org/3.15/library/inspect.html#inspect.getdoc)). That fallback is a library convenience; it does not make an inherited description accurate for the subclass.
 
-The same hypothetical contract can be presented in a NumPy-style form:
+## Attribute And Additional Docstrings Are Tooling Texts
+
+PEP 257 names two further string positions. A string immediately after a simple assignment at module or class level is an **attribute docstring**, and a string immediately after another docstring is an **additional docstring**; PEP 257 describes them as material for tools that extract documentation from source ([PEP 257: Specification](https://peps.python.org/pep-0257/#specification)). Neither is the object's ordinary first-statement docstring, and the compiler does not attach either one to the attribute it appears to describe.
 
 ```python
-def read_invoice(invoice_id):
+class Invoice:
+    """A billable record."""
+
+    total = Decimal("0")
+    """Net amount before tax."""
+```
+
+`Invoice.__doc__` is the class docstring. The second string is not attached to `Invoice.total`; reading `Invoice.total.__doc__` returns the bound object's own docstring, not this text. A documentation tool can present the attribute text only if that tool deliberately parses attribute docstrings.
+
+An additional string behaves the same way:
+
+```python
+def invoice_total() -> Decimal:
+    """Return the net total."""
+    """Explanation for a tool that extracts additional docstrings."""
+    return Decimal("0")
+```
+
+`invoice_total.__doc__` contains only `Return the net total.` The second literal does not extend it, and a string placed after executable statements is not a docstring at all. Keep information a caller needs inside the first, multi-line docstring unless the project's chosen toolchain deliberately supports another form.
+
+## Markup Changes Rendering, Not `__doc__`
+
+PEP 257 leaves the markup open, so a project's established format is a toolchain and audience decision rather than a language rule. Google's guide uses `Args`, `Returns`, and `Raises` sections; numpydoc uses `Parameters`, `Returns`, and `Raises` headings with underlined section rules ([Google Python Style Guide: Comments And Docstrings](https://google.github.io/styleguide/pyguide.html#s3.8-comments-and-docstrings); [numpydoc format](https://numpydoc.readthedocs.io/en/stable/format.html)). Both are publisher conventions, and both pages are rolling as inspected on 2026-11-16.
+
+```python
+def read_invoice(invoice_id: str) -> Invoice:
     """Return the invoice identified by ``invoice_id``.
 
     Parameters
     ----------
     invoice_id : str
         Stable identifier assigned by the billing system.
-
-    Returns
-    -------
-    Invoice
-        The latest committed invoice.
-
-    Raises
-    ------
-    InvoiceNotFound
-        If the identifier has no record.
     """
     ...
 ```
 
-This demonstrates a formatting choice, not parity with every detail of the Google
-example. Choose a format based on existing reader expectations, documentation
-generation, and project convention. In a NumPy/Sphinx ecosystem, numpydoc sections may
-be the most useful fit; elsewhere, a different established format can be better. The
-NumPy `mean` reference illustrates parameter constraints, return details, notes, and
-examples, but one reference page does not prove that every project needs that level of
-detail ([NumPy `mean` reference](https://numpy.org/doc/stable/reference/generated/numpy.mean.html)).
+In every format, `__doc__` holds the raw text, including the markup. What changes is the generated page: a renderer that implements the format can turn the section into a parameter definition list, link a type, add an index entry, or number a heading; a renderer that does not implement it displays the same characters as ordinary text. Sphinx's Napoleon extension is one example of a parser that reads Google- and NumPy-style sections ([Sphinx Napoleon](https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html)); a different generator may recognize neither.
 
-Use that reference's content choices as prompts rather than copying its headings: does
-an input have shape or value constraints, does the return vary with an option, or does
-precision need explanation? Put behavior needed to call the function in parameter and
-return descriptions; reserve longer reasoning for notes, and show an example when it
-clarifies a non-obvious choice. numpydoc explicitly prioritizes human readability over
-tooling convenience. More sections are not better when they only repeat the signature.
+Conversion cost is therefore not a find-and-replace. Changing a format means rewriting docstrings across the project, changing or adding the generator extension that parses them, rebuilding and reviewing every rendered page for lost sections and broken cross-references, and accepting that any tool reading the old headings sees plain text until it is updated. A format conversion changes build output, not runtime behaviour, and it is not justified by one format being intrinsically clearer. Preserve an established Google, NumPy/numpydoc, reStructuredText, or other documented format unless the project has decided to pay that cost.
 
-## Know What Is And Is Not Available At Runtime
-
-An object's ordinary docstring is available through `__doc__`. PEP 257 also names
-attribute and additional docstrings as string literals that documentation tools may
-extract; they are not the same as the object's first-statement docstring and are not
-exposed as ordinary runtime `__doc__` metadata by the compiler.
+## A Documented Promise That Diverges From Behaviour
 
 ```python
-class Invoice:
-    """A billable record."""
+def read_invoice(invoice_id: str) -> Invoice:
+    """Return the invoice identified by `invoice_id`.
 
-    total = 0
-    """Net amount before tax; documentation tools may extract this text."""
+    The result reflects the latest committed version.
+
+    Raises:
+        InvoiceNotFound: No invoice exists for `invoice_id`.
+    """
+    return _CACHE.get(invoice_id)
 ```
 
-`Invoice.__doc__` is the class docstring. Do not assume the second string becomes
-`Invoice.total.__doc__`; rely on it as documentation only when the project's chosen
-tooling recognizes attribute docstrings ([PEP 257: Specification](https://peps.python.org/pep-0257/#specification)).
+A caller reads the docstring, or the page generated from it, and treats two statements as promises: the result is fresh, and a missing identifier raises `InvoiceNotFound`. Neither promise is implemented. `read_invoice("missing")` returns `None`; no `InvoiceNotFound` is raised; import succeeds; no warning is emitted. `read_invoice.__doc__` and `help(read_invoice)` still display the promise, and the built documentation repeats it.
 
-An additional string immediately after the ordinary docstring is also distinct from
-runtime-visible documentation:
+The failure surfaces later and elsewhere. A caller that writes `try: invoice = read_invoice(key) except InvoiceNotFound: ...` catches nothing, then fails on `invoice.total` with an `AttributeError` whose traceback points at the use site rather than the contract mismatch. A test that only checks the successful path stays green. The docstring is not wrong about syntax or type; it is a promise the code does not keep.
 
-```python
-def invoice_total():
-    """Return the net invoice total."""
-    """Extra explanation for tools that extract additional docstrings."""
-    return 0
-```
+Diagnosing the divergence requires three records kept separate: the documented text, the executed behaviour, and the project's public promise. The interpreter cannot compare them, and the docstring cannot cause the raise. The decision is whether the implementation or the promise is wrong; for a public symbol, that is an API decision owned by the reference API page routed below, not a documentation edit made unilaterally.
 
-`invoice_total.__doc__` contains only `Return the net invoice total.` The second
-literal does not extend it automatically. Keep caller-essential information inside
-the first docstring unless the documentation toolchain deliberately supports another
-form. Similarly, placing a string after executable statements does not make it the
-function's ordinary docstring. Use one multi-line first docstring when both the summary
-and detail need to be visible together.
+## What Documentation Cannot Establish
 
-For a class, explain what the abstraction represents and any important usage or
-lifecycle constraint. For a module, explain its non-obvious purpose or supported entry
-points. Neither needs a prose copy of every attribute and function; document the parts a
-reader cannot infer safely from the names and signatures.
+- **Runtime enforcement.** A docstring that says an argument must be positive does not validate it; the function accepts a negative value and returns whatever the code computes. An annotation is no more enforced at run time; per-construct runtime gaps are stated in [Annotations And Typing Idioms](annotations-and-typing-idioms.md).
+- **Accuracy or freshness.** A docstring records what someone wrote. Only a test, a contract check, or an executed call establishes that the current code keeps it, and the divergence case above shows a stale promise surviving import, `help()`, and a documentation build.
+- **Tool consumption.** An attribute docstring, an additional docstring, or a markup section is read only when the chosen tool implements that parse. The observable check is the rendered output, not the source text.
+- **Delivery.** Whether generated documentation, stubs, or other declared consumer surfaces are built and shipped is a distribution question; it is routed below rather than inferred from a docstring.
+- **Supported versions.** Docstring text can claim any Python range. The statement in the text adds no compatibility promise and is not evidence that the range was tested.
+- **Reader comprehension.** A clear-looking docstring is not evidence that a reader understood it; no comment or docstring format has a measured comprehension guarantee.
 
-## Brownfield Safeguards And Boundaries
+## What Fails
 
-- Preserve a project's existing Google, NumPy/numpydoc, reStructuredText, or other
-  documented format. A docstring-style change can affect rendered output and tooling.
-- Verify any documented return, failure, freshness, side-effect, or lifecycle promise
-  against the actual public contract. Docstrings do not create behavior or API policy.
-- Public API commitments belong to `python-project-reference -> reference/source-and-api.md`;
-  packaged documentation and artifact contents belong to
-  `python-project-reference -> reference/distribution-artifacts.md`.
+Each entry is an observable outcome, not a style preference.
 
-## Evidence Scope
+- A docstring follows an executable statement: the function runs, but `func.__doc__` is `None`.
+- A second string follows the docstring: `__doc__` contains only the first literal, and the extra text is invisible to `help()` and to any tool that reads `__doc__`.
+- An attribute docstring is expected at `obj.attr.__doc__`: the attribute holds the value's own docstring, not the source text, and the attribute description is missing unless a tool parses it.
+- A module is compiled with `-OO`: `__doc__` is `None` at run time although the source still shows the docstring.
+- `help()` or a generated page prints a freshness or failure promise the code does not keep: import, definition, and the successful path raise no signal.
+- A markup section renders as plain text because the generator has no parser for that format: the characters survive, but the heading, list, and links do not.
+- A format conversion drops a section because its heading was not mapped: the loss appears in the rebuilt page, not in a runtime error.
+- A comment contradicts the code and misleads review: no exception, log entry, or test failure reports it; only reading the source exposes it.
 
-PEP 257 supports docstring meaning, summary/detail structure, and the runtime distinction
-for additional strings. Google and NumPy/numpydoc document their own formats; the
-inspected NumPy sources identify the v2.5 Manual, while the numpydoc `stable` page did
-not surface a numbered release. Sources were inspected on 2026-11-07; Google and
-numpydoc are mutable live pages. They do not mandate a markup format for an unrelated
-project or prove that one format improves outcomes universally.
+## Limits And Evidence
+
+This page reports documented mechanism from PEP 257, the CPython 3.15.2 language and library documentation, and the named publisher guides; no interpreter, documentation build, or generator was run for it, so every example is illustrative.
+
+- The first-statement rule and the `__doc__` attribute hold under the Python 3.11+ scope; CPython documentation was rendered as 3.15.2 on 2026-11-16, and a construct introduced later carries its own gate.
+- The `-OO` statement is the CPython command-line behavior documented for 3.15.2. It describes compilation, not source content, and other implementations are not covered here.
+- PEP 257 defines docstring conventions; the interpreter does not enforce them, and the PEP mandates no markup format.
+- Google's guide, numpydoc, and Sphinx are mutable publisher pages inspected on 2026-11-16. The numpydoc `stable` page surfaced no numbered release. They describe their own ecosystems and do not bind an unrelated project.
+- Attribute and additional docstrings are tooling conventions. This page makes no claim about any unnamed tool reading them.
+- The divergence case is hypothetical and was not executed. It shows the mechanism by which a documented promise can survive unchanged while behaviour differs; it does not report a real project.
+- No reader-comprehension measurement exists for this page, and no documentation-generator configuration, theme, or build selection is stated.
+
+## Ownership And Routing
+
+This page owns the documentation-text conventions: the comment-versus-caller-contract boundary for source text, the first-statement rule, `__doc__`, attribute and additional docstrings as tooling texts, markup rendering effects and conversion cost, and the diagnosis of a documented promise that diverges from behaviour. It interprets only and authorizes no documentation edit, build, or configuration change.
+
+- An annotation validates nothing at run time; per-construct runtime gaps are stated in [Annotations And Typing Idioms](annotations-and-typing-idioms.md).
+- The public-API promise and deprecation channels are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#what-a-public-promise-covers`.
+- What a project declares and ships as a consumer documentation surface is a distribution question: `python-package-distribution -> reference/metadata-and-declared-surface.md#static-and-dynamic-metadata`, the `Metadata And Declared Surface` question.
+- Whether a disagreement about a documented form is a hazard or a convention is settled by the evidence order in [Method And Decision Order](python-source-style-guide.md); this page does not set that order.
+
+A route is a reading pointer; it grants no operation, tool, edit, permission, sequence, approval, or completion authority.

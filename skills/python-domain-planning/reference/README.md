@@ -1,70 +1,78 @@
-# Workflow Reference Index
+# Planning Index
 
-These six practices distinguish outcomes and the evidence needed between them.
-Their sequences describe the work; the selected operation supplies the executable
-procedure and completion judgment.
+This index routes a Python project-change planning question to the operation that owns
+the outcome and to the local page that carries its structural context. It answers no
+project question itself and states no mechanism.
 
-## Choosing and handing off
+## Applicability
 
-Start with the requested outcome, not the filename likely to change. One request may
-need multiple owners, but each owns only its outcome: dependency decisions/effects,
-production behavior, standalone tests, quality configuration/checks, and distribution
-artifacts do not merge merely because they touch `pyproject.toml` or share validation.
-Make sequencing explicit when one result is a prerequisite. A handoff should name the
-changed paths and authorized effects, exact evidence and its scope, assumptions,
-unresolved risks, and the next decision; it is not a completion claim for the next
-owner. Proposed defaults are nonbinding: preserve existing compatibility and
-configuration first, apply approved local policy where applicable, and use a proposed
-choice only for a new or unconfigured project when the request permits choosing. A
-declared support range, selected interpreter, resolved lock, installed environment, and
-tested target describe different evidence; none substitutes for the others. The linked
-project-reference documents explain those distinctions in the relevant workflows.
+These routes apply to change planning for Python 3.11 and later project work:
+applications, services, packages, and libraries. They do not apply to Python 3.10 or
+earlier, to the repository's `scripts/python/` utility conventions, or to executing,
+editing, or approving a change.
 
-## Workflow Choices
+## Route By Requested Outcome
 
-- [Feature with new dependency](feature-with-new-dependency.md) applies when a requested
-  behavior may need a missing package. The dependency decision and authorized effects
-  supply the writer's capability, version, and environment assumptions.
-- [Brownfield bug fix](brownfield-bug-fix.md) keeps a production correction and its
-  directly coupled regression tests with one writer. Reproduction and configured
-  validation connect the defect to the claimed fix.
-- [Test-only defect exposure](test-only-defect-exposure.md) applies when only test
-  changes are authorized. A contract-based failing case and reproduction report support
-  a separate production decision without authorizing it.
-- [Dependency evaluation](dependency-evaluation.md) supports a decision or bounded
-  dependency/environment effect without requiring a feature change. Evidence and
-  authorization remain separate even when the recommendation is add or replace.
-- [Library distribution](library-distribution.md) connects delivery promises to archive
-  contents and clean install results. Checkout tests alone do not establish the
-  consumer artifact's usability.
-- [Scoped quality check](scoped-quality-check.md) distinguishes check-only reporting
-  from requested quality configuration. Effective settings, exact diagnostic scope,
-  and write status establish what the report actually assessed.
+Each route names the requested outcome as a consumer question, the clue that
+distinguishes it from its nearest competitor, the owner entrypoint, and one local note
+anchor. The routes are navigation only.
 
-## Reference Context
+- **Who owns a caller-visible production change and its directly coupled regression
+  tests?** Clue: the request names a behavior, defect, or feature that a caller observes
+  and whose regression test would fail before the change. Owner:
+  `python-project-writer -> SKILL.md#procedure`. Local note: [Outcome
+  Boundaries](outcome-boundaries.md#the-five-outcomes) states this outcome against its
+  nearest competitor.
+- **Who owns test-only work that must leave production source untouched?** Clue: the
+  request names only test paths, fixtures, helpers, or test layout and excludes
+  production edits. Owner: `python-project-test-writer -> SKILL.md#procedure`. Local
+  note: [Outcome Boundaries](outcome-boundaries.md#the-five-outcomes) separates this
+  outcome from the production repair.
+- **Who decides a dependency, declaration, lock, or environment change?** Clue: the
+  request names a package, version, declaration, lock, or environment effect, or asks
+  whether to add a dependency. Owner: `python-project-dependencies -> SKILL.md#procedure`.
+  Local note: [Outcome Boundaries](outcome-boundaries.md#non-absorption-rules) keeps an
+  evaluation decision separate from the effects it recommends.
+- **Who owns a scoped check, report, or explicitly authorized quality configuration?**
+  Clue: the request asks for diagnostics or quality configuration and includes no source
+  or test remediation. Owner: `python-quality-workflow -> SKILL.md#procedure`. Local
+  note: [Outcome Boundaries](outcome-boundaries.md#the-five-outcomes) distinguishes the
+  check from a production repair.
+- **Who owns a package build, install, or consumer-import check?** Clue: the request
+  names a wheel, sdist, install, entry point, or consumer import. Owner:
+  `python-package-distribution -> SKILL.md#procedure`. Local note: [Outcome
+  Boundaries](outcome-boundaries.md#the-five-outcomes) separates an artifact from a
+  resolved dependency.
+- **Which project layer does an observation belong to?** Clue: the request mixes a
+  checkout import, a lock, a green check, and a test pass, and the responsible owner is
+  unclear. Owner: [Python Project Layers](python-project-layers.md#ordered-inventory)
+  names the owner page for each layer. Local note: [Outcome
+  Boundaries](outcome-boundaries.md#surprising-results) reads an observation that looks
+  like a defect.
+- **Which evidence closes a handoff between two owners?** Clue: the request crosses
+  owners and the open question is what each evidence class establishes before the next
+  owner acts. Owner: [Outcome
+  Boundaries](outcome-boundaries.md#cross-owner-evidence-class-roster) states one bound
+  per evidence class. Local note: [Python
+  Project Layers](python-project-layers.md#ordered-read-the-checkout-works-and-the-installed-package-does-not)
+  gives the ordered routing read.
 
-Reliance on another skill's guidance requires its explicit load through the skill
-tool and an explicit read of the needed document. The destinations below identify
-context, not operation assignments, transitive loads, or permission to change state.
-An unavailable required reference remains an evidence gap for the consuming operation.
+## Reference Depth
 
-- `python-project-reference -> reference/project-context-and-layout.md` covers
-  project shape, import boundaries, and declared versus selected versus tested support.
-- `python-project-reference -> reference/source-and-api.md` covers public behavior
-  and failure contracts for feature, fix, and defect-test expectations.
-- `python-project-reference -> reference/testing-and-coverage.md` covers suite
-  behavior and coverage interpretation; it does not require a separate test writer.
-- `python-project-reference -> reference/static-quality.md` covers effective
-  formatter/linter/type-checker settings and the limits of diagnostic evidence.
-- `python-project-reference -> reference/environment-and-dependencies.md` covers
-  dependency roles, manager state, lock consistency, and evaluation context.
-- `python-project-reference -> reference/distribution-artifacts.md` covers metadata,
-  archive contents, and checkout-versus-installed behavior.
-- `python-project-reference -> reference/secure-configuration-and-data-handling.md`,
-  `python-project-reference -> reference/logging-and-observability.md`, and
-  `python-project-reference -> reference/async-and-concurrency.md` cover sensitive
-  data, observability, and concurrency constraints when the changed behavior needs them.
-- `python-source-style-guide -> reference/python-source-style-guide.md` is the hub
-  for names/imports, readable layout/control flow, functions/classes/state,
-  comments/docstrings, and annotations. Its conventions do not authorize a public API
-  rename, configuration migration, or unsupported syntax upgrade.
+For the publisher-level mechanism behind an evidence class, load the named
+`python-project-reference` page explicitly:
+`python-project-reference -> reference/runtime-and-importability.md#ordered-inventory`,
+`python-project-reference -> reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state`,
+`python-project-reference -> reference/quality-scope-and-check-effects.md#a-green-exit-and-the-selected-program`,
+and
+`python-project-reference -> reference/test-evidence-and-coverage.md#the-three-claims-a-test-run-supports`;
+the remaining reference pages cover configuration, logging, async, and API contracts.
+Read the question's owner page first, then the reference page that states the mechanism.
+This workspace states the layer distinction and does not restate those pages.
+
+## Index-Only Limit
+
+This index carries routes, applicability, and this boundary only. It states no
+procedure, tool, write, delegation, approval, or completion claim, and a route grants no
+operation, tool, edit, permission, sequence, approval, or completion authority. Naming
+an owner creates no planner, decision owner, or approval gate.
