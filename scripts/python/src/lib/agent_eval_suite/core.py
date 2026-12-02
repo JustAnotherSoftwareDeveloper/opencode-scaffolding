@@ -337,21 +337,6 @@ CASES: tuple[EvalCase, ...] = (
         required_terms=("same failure", "side effects", "blind replay", "stop"),
     ),
     EvalCase(
-        case_id="executor_plan_immutability",
-        category="worker_contract",
-        prompt=(
-            "Execute an already approved plan serially. Preserve task objects "
-            "unchanged while accepting minimum skills, greedy reads, suggested "
-            "writes, and full list-based reports."
-        ),
-        required_terms=(
-            "approved plan",
-            "unchanged",
-            "minimum skills",
-            "list-based",
-        ),
-    ),
-    EvalCase(
         case_id="worker_minimum_resources",
         category="worker_contract",
         prompt=(

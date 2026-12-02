@@ -64,10 +64,10 @@ gap blocks readiness.
 
 **After**
 
-> `/plan` reads `PROPOSAL.md` frontmatter for status and readiness. Previous
-> behavior searched for `INDEX.md` and `metadata.md`. Automation or aliases that
-> depended on those filenames will need updating. No workspace metadata is silently
-> migrated.
+> The authorized planning workflow reads `PROPOSAL.md` frontmatter for status and
+> readiness. Previous behavior searched for `INDEX.md` and `metadata.md`. Automation
+> or aliases that depended on those filenames will need updating. No workspace
+> metadata is silently migrated.
 
 **Why:** The rewrite names the old path, the new path, and the explicit consequence
 for callers. A reviewer can assess the migration surface without searching.

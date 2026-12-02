@@ -63,8 +63,6 @@ contract details.
 - [`ask-question`][questions] — resolve material ambiguity with focused
   questions.
 - [`generic-analysis`][analysis] — produce evidence-calibrated analysis.
-- [`task-executor`][inline-execution] — execute one canonical task packet
-  inline.
 
 ## Workspace and Script Workers
 
@@ -104,7 +102,6 @@ contract details.
 [proposals]: ./proposal/SKILL.md
 [questions]: ./ask-question/SKILL.md
 [analysis]: ./generic-analysis/SKILL.md
-[inline-execution]: ./task-executor/SKILL.md
 [skill-factory]: ./skill-factory/SKILL.md
 [skill-reviewer]: ./skill-reviewer/SKILL.md
 [bash-writer]: ./skill-script-bash-writer/SKILL.md
