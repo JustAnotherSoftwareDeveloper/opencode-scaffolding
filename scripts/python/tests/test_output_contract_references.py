@@ -13,7 +13,6 @@ CONTRACT = "output-contract-template.md"
 CONSUMERS = (
     "agents/worker.md",
     "agents/delegator.md",
-    "agents/executor.md",
     "skills/task-delegation/SKILL.md",
     "skills/dispatch-decompose/SKILL.md",
     "skills/customize-opencode/SKILL.md",
@@ -89,12 +88,10 @@ def test_agents_keep_distinct_contract_read_policies() -> None:
     ):
         assert delegator["read"][pattern] == "deny"
 
-    executor = config["agent"]["executor"]["permission"]
-    assert executor["read"]["*"] == "deny"
-    assert executor["read"][CONTRACT] == "allow"
-    assert executor["read"][f"*/{CONTRACT}"] == "allow"
-    assert executor["external_directory"]["*"] == "deny"
-    assert executor["external_directory"][contract_path] == "allow"
+    assert "executor" not in config["agent"]
+
+    worker = config["agent"]["worker"]["permission"]
+    assert worker["*"] == "allow"
 
 
 def test_structured_fixtures_use_canonical_list_grammar() -> None:

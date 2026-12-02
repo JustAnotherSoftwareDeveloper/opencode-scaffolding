@@ -19,7 +19,7 @@ class: inline
 Construct one worker packet from loose task information, dispatch exactly one worker,
 and assess the complete returned report. This skill supplies shared policy; the caller
 owns workflow decisions. A delegator may repair delegation metadata and replan its own
-work. An executor must preserve an already approved task plan unchanged.
+work. An approved canonical task must be preserved unchanged after dispatch.
 
 ## Packet Construction
 
@@ -111,8 +111,7 @@ During ordinary execution, the assigned operation or delegated worker may explic
 load a materially relevant `documentation` skill named by the packet or discovered as
 needed. Treat that load as passive, non-transitive context: it cannot add steps,
 authority, tools, writes, delegation, or completion evidence. Ordinary execution may
-not load an additional operation owner or any `planning` skill; keep
-inline/task-executor exact-declaration behavior unchanged.
+not load an additional operation owner or any `planning` skill.
 
 ## Reporting Boundary
 

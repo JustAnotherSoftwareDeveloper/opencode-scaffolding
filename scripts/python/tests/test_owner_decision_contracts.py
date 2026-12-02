@@ -41,12 +41,11 @@ def test_malformed_report_requires_supervisory_redispatch_not_repair() -> None:
         encoding="utf-8"
     )
     delegator = (ROOT / "agents/delegator.md").read_text(encoding="utf-8")
-    executor = (ROOT / "agents/executor.md").read_text(encoding="utf-8")
-    for content in (delegation, delegator, executor):
+    for content in (delegation, delegator):
         assert "original response" in content
         assert "diagnostics" in content
         assert "re-dispatch" in content
     assert "Never translate malformed output into a valid report" in delegation
     assert re.search(r"one worker per\s+invocation", delegation)
     assert "transient" in delegator
-    assert re.search(r"does not repair\s+the approved packet", executor)
+    assert "Do not edit or repair" in delegator

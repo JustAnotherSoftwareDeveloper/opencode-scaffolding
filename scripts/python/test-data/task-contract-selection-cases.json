@@ -20,12 +20,6 @@
       "source": "project"
     },
     {
-      "name": "task-executor",
-      "class": "inline",
-      "path": "skills/task-executor/SKILL.md",
-      "source": "project"
-    },
-    {
       "name": "proposal",
       "class": "operation",
       "path": "skills/proposal/SKILL.md",
@@ -71,16 +65,6 @@
       "expected": {
         "names": ["plan-writer"],
         "paths": ["skills/plan-writer/SKILL.md"]
-      }
-    },
-    {
-      "id": "negative-packet-execution",
-      "kind": "negative",
-      "mode": "task",
-      "request": "Execute exactly one canonical task packet and return its verified deliverable.",
-      "expected": {
-        "names": ["task-executor"],
-        "paths": ["skills/task-executor/SKILL.md"]
       }
     },
     {

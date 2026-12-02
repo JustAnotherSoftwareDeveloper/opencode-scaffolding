@@ -14,7 +14,7 @@ selection:
   not_for:
     - Code or non-prose work with no authored prose.
     - Mechanical edits or deterministic rendering that does not author or revise prose.
-  supports: [agent-factory, command-factory, generic-analysis, generic-research, proposal, skill-factory, skill-reviewer, plan-writer, breakdown-tasks, task-delegation, dispatch-decompose, generic-executor, task-executor]
+  supports: [agent-factory, command-factory, generic-analysis, generic-research, proposal, skill-factory, skill-reviewer, plan-writer, breakdown-tasks, task-delegation, dispatch-decompose, generic-executor]
 class: documentation
 ---
 

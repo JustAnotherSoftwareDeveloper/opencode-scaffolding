@@ -36,35 +36,6 @@ def test_delegator_is_smart_read_only_supervisor() -> None:
     assert "Never use shell, edit, implementation, or research tools" in text
 
 
-def test_executor_is_approved_plan_runner_subset() -> None:
-    """Verify the executor follows the approved plan-runner contract."""
-    text = _text("executor.md")
-
-    assert "execution-only subset of `delegator`" in text
-    assert "task-packet.schema.json" in text
-    assert "inspect its declared `dependencies`" in text
-    assert (
-        "A failure in one branch does not automatically stop "
-        "an independent branch" in " ".join(text.split())
-    )
-    assert (
-        "Do not inspect ordinary repository files to second-guess the plan"
-        in text
-    )
-    assert "Do not merge, split, rewrite, reassign, or" in text
-
-
-def test_executor_simple_runs_approved_tasks_inline() -> None:
-    """Verify the simple executor runs approved tasks inline."""
-    text = _text("executor-simple.md")
-
-    assert "inline counterpart to `executor`" in text
-    assert "inspect its declared `dependencies`" in text
-    assert "load `task-executor`" in text
-    assert "Do not invoke the `task` tool" in text
-    assert "All actual task work occurs inline through `task-executor`" in text
-
-
 def test_planner_is_direct_multi_skill_agent() -> None:
     """Verify the planner is a direct multi-skill agent."""
     text = _text("planner.md")
@@ -101,37 +72,21 @@ def test_godmode_is_intentionally_unrestricted() -> None:
     assert "Delegate when specialization" in text
 
 
-def test_inline_task_executor_accepts_current_task_packet_and_skill_shape() -> (
-    None
-):
-    """Verify the inline executor accepts the canonical packet and skills."""
-    text = (ROOT / "skills" / "task-executor" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-
-    assert "conforming to the `TaskPacket` definition" in text
-    assert "exactly one `class: operation` owner" in text
-    assert "zero to two `class: documentation` skills" in text
-    assert "Documentation skills are passive context" in text
-    assert (
-        "must not reconstruct collector metadata that is absent from "
-        "the task packet." in " ".join(text.split())
-    )
-
-
-def test_executor_config_can_validate_canonical_packet() -> None:
-    """Verify executor permissions can validate canonical task packets."""
+def test_live_agent_config_matches_delegator_and_worker_surface() -> None:
+    """Verify the live delegator and worker configuration is intact."""
     config = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
-    executor = config["agent"]["executor"]
     delegator = config["agent"]["delegator"]
+    worker = config["agent"]["worker"]
 
+    assert "executor" not in config["agent"]
     assert (
-        executor["permission"]["read"][
+        delegator["permission"]["read"][
             "skills/breakdown-tasks/schema/task-packet.schema.json"
         ]
         == "allow"
     )
-    assert config["model"] == "openai/gpt-6.1-sol"
-    assert "model" not in delegator
-    assert "variant" not in delegator
     assert delegator["permission"]["glob"] == "allow"
+    assert delegator["permission"]["task"] == {"*": "deny", "worker": "allow"}
+    assert worker["mode"] == "subagent"
+    assert worker["permission"]["task"] == "deny"
+    assert worker["permission"]["question"] == "deny"

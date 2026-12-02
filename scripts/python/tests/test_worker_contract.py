@@ -57,48 +57,12 @@ def test_delegation_uses_flexible_resource_semantics_and_list_envelope() -> (
     assert "malformed report is not a deliverable" in content
 
 
-def test_executor_preserves_approved_plan_without_status_only_routing() -> None:
-    """Verify the executor preserves the plan rather than routing by status."""
-    content = normalized("agents/executor.md")
-    assert "preserve the approved canonical packet root, packet slug" in content
-    assert "preserve the complete validated envelope unchanged" in content
-    assert (
-        "predecessor `partial` satisfies the edge only when the report clearly "
-        "establishes" in content
-    )
-    assert (
-        "dispatch a task only when all of its dependency edges are satisfied"
-        in content
-    )
-    assert (
-        "process the approved task graph in packet order, one worker at a time"
-        in content
-    )
+def test_live_delegation_contracts_preserve_supplied_identity() -> None:
+    """Verify the live delegator and worker contracts preserve task identity."""
+    delegator = normalized("agents/delegator.md")
+    assert "preserve the slug unchanged" in delegator
+    assert "accepted canonical packets unchanged" in delegator
 
-
-def test_executor_contract_requires_and_preserves_the_supplied_slug() -> None:
-    """Verify executor contracts require and preserve the supplied slug."""
-    for relative in (
-        "agents/executor.md",
-        "agents/executor-simple.md",
-        "agents/delegator.md",
-    ):
-        content = normalized(relative)
-        assert "slug" in content
-        assert "preserve" in content
-
-
-def test_inline_execution_does_not_turn_planning_into_authority() -> None:
-    """Verify inline execution leaves planning context non-authoritative."""
-    content = normalized("skills/task-executor/SKILL.md")
-    assert "exactly one `class: operation` owner" in content
-    assert "zero to two `class: documentation` skills" in content
-    assert (
-        "no planning, delegated, or inline skill as a task assignment"
-        in content
-    )
-    assert (
-        "must not reconstruct collector metadata that is absent from the task "
-        "packet" in content
-    )
-    assert "do not load skills outside the declared `skills` array" in content
+    worker = normalized("agents/worker.md")
+    assert "one stateless delegation packet" in worker
+    assert "eight sections" in worker

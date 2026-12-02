@@ -65,7 +65,6 @@ def test_worker_contract_cases_cover_required_categories() -> None:
         "delegator_feedback_redecomposition",
         "delegator_report_review",
         "delegator_non_convergence",
-        "executor_plan_immutability",
         "worker_minimum_resources",
         "worker_flexible_resources",
         "worker_authoritative_fields",
