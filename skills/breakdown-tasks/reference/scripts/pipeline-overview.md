@@ -94,10 +94,11 @@ evidence needed to proceed.
    `summary`, an author-selected `slug`, `tasks`, and required `boundaryReview`;
    `tasks` is a non-empty list, not the root itself. Each task requires
    `taskId`, `purpose`, `context`, `filesToRead`, `filesToWrite`, `skills`,
-   `executionInstructions`, `expectedOutput`, `verificationCoverage`,
-   `dependencies`, `antiPatternSignals`, and `purposeOutputAlignment`. Optional
-   fields include `verification`, the top-level checks for the complete
-   deliverable (distinct from per-step checks), and `couplingRationale`. The boundary
+   `executionInstructions`, `verification`, `expectedOutput`,
+   `verificationCoverage`, `dependencies`, `antiPatternSignals`, and
+   `purposeOutputAlignment`. `verification` holds the top-level checks for the
+   complete deliverable, distinct from per-step checks. Optional fields include
+   `couplingRationale`. The boundary
    review contains `requestResultInventory`, `taskReviews`, and
    `warningDispositions`. Inventory records state `result`, `kind`
    (`immediate` or `necessary-intermediate`), and `disposition`

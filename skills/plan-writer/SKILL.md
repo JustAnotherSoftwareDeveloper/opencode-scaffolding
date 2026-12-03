@@ -4,13 +4,13 @@ description: "Use when creating a source-based plan workspace or correcting boun
 selection:
   role: owner
   tags:
-    actions: [create executable plan, correct plan-owned audit findings]
+    actions: [create source-preserving plan, correct plan-owned audit findings]
     inputs: [source documents, existing plan workspace, audit report, finding IDs, proposal baseline, input manifest]
-    outputs: [plan workspace, executable task JSON, corrected task packet]
+    outputs: [plan workspace, source-preserving task JSON, corrected task packet]
     topics: [implementation planning, audit finding correction]
     constraints: [source grounded, same-workspace correction]
   use_when:
-    - source documents must become an executable plan workspace
+    - source documents must become a source-preserving plan workspace
     - a caller requests bounded correction of plan-writer-owned findings in an existing plan
   not_for: [general analysis or decision proposal authoring]
 class: operation
@@ -18,7 +18,7 @@ class: operation
 
 # Plan Writer
 
-Steps 1–16 cover source-based initial creation and always create a new plan workspace. For audit findings against an existing plan, use the separate bounded correction mode below; never set up or publish a replacement workspace for a correction.
+Steps 1–16 cover source-based initial creation and always create a new plan workspace. For audit findings against an existing plan, use the separate bounded correction mode below; never set up or publish a replacement workspace for a correction. A published plan is advisory until a canonical packet is published under `.tasks/` through the existing delegator decomposition route and accepted by the delegator; this skill adds no separate execution route, `.tasks/` emitter, or saved-packet entry.
 
 ## Initial Creation Input Contract
 
@@ -135,21 +135,17 @@ Continue only when the proposal records an accepted lifecycle state, or when it 
     executing that future task's operation. Verify every contract matches its task.
     Block on a stale or substituted path, class mismatch, or required load failure.
 
-12. **Write the completed draft.** Write the completed canonical packet root with
-    every task's `skills` populated to the workspace as `draft.json`, retaining the
+12. **Write the completed draft.** Run `mktemp "${TMPDIR:-/tmp}/opencode-plan.XXXXXX.json"`,
+    capture the returned unique path as `DRAFT_PATH`, and write the completed canonical
+    packet root with every task's `skills` populated to that path, retaining the
     author-selected packet slug unchanged.
 
-13. **Publish.** Run from the workspace directory:
-
-    ```bash
-    uv run --project ~/.config/opencode/scripts/python init-task-packet \
-      --output-dir . < draft.json
-    ```
-
+13. **Publish.** Run `init-task-packet` as specified in [the script contract](reference/scripts.md),
+    reading the `mktemp` draft from `$DRAFT_PATH` and moving the printed path to
+    `tasks.json` in the workspace root.
      Use the supplied packet slug for the filename, write atomically, and capture
      the printed output path.
-    Move the published file to `tasks.json` in the workspace root.
-    Block on non-zero exit.
+    Block on non-zero exit; remove the temporary draft on success or failure.
 
 14. **Validate and fix.** Run in a loop until valid:
 
@@ -179,8 +175,6 @@ Continue only when the proposal records an accepted lifecycle state, or when it 
     Do not use `--overwrite` for initial publication; use correction-mode step 4 for an existing plan.
 
 16. **Validate the workspace.** Confirm every task purpose appears in `tasks.md` in order.
-    Confirm all copied sources exist.
-    Confirm `tasks.json` is present and readable.
 
 ### Bounded Audit-Finding Correction
 

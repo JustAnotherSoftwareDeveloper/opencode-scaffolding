@@ -23,10 +23,9 @@ proposal-derived audit lifecycle is described in the
 
 1. `Proposal recorded` is owned by `proposal` and is represented by the proposal
    workspace, its source set, and its authoritative baseline.
-2. `Proposal authorization confirmed` is the required gate before planning. It
-   requires either a recorded accepted lifecycle state or `decision-ready` plus
-   explicit planning authorization from the recorded decision authority. Recording,
-   publication, validation, `review-ready`, and recency do not cause this transition.
+2. `Proposal authorization confirmed` is the required gate before planning; the
+   `plan-writer` skill's Initial Creation Input Contract owns the authorization
+   conditions and the states that do not cause this transition.
 3. `Plan authored` is owned by `plan-writer` and is represented by the plan workspace
    with `tasks.json`, `tasks.md`, and preserved source context.
 4. A published proposal-derived plan transitions to `Audit pending`, owned by

@@ -30,4 +30,4 @@ Proposal records the decision from explicit source documents.
 - Only unresolved decisions required from the responsible engineer remain labeled as `Open Question:` in the proposal workspace.
 - Researchable uncertainty remains in the analysis artifact rather than becoming a proposal open question.
 - Unverified material remains labeled as `Assumption:` in the proposal workspace.
-- This workflow ends after decision recording unless executable planning is required.
+- This workflow ends after decision recording unless source-preserving planning is required.

@@ -404,7 +404,7 @@ def test_active_callers_lifecycle_mappings_and_fixtures_use_new_identity() -> (
     assert "Require a fresh independent `plan-audit`" in planner
     index = _text("skills/README.md")
     assert (
-        "[`plan-writer`][plan-writing] — create executable plan workspaces."
+        "[`plan-writer`][plan-writing] — create source-preserving plan workspaces."
         in index
     )
     assert "[plan-writing]: ./plan-writer/SKILL.md" in index

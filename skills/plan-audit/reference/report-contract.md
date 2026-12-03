@@ -23,13 +23,17 @@ The report is one UTF-8 Markdown file with these semantic sections, in order:
 
 Every diagnostic includes its stable ID, status, criterion, location, observed and
 expected evidence, impact, and confidence. Its status may be a check disposition
-(`PASS`, `CONDITIONAL PASS`, `FAIL`, or `BLOCKED`), `WARNING`, or `NOT OBSERVABLE`.
+(`PASS`, `CONDITIONAL PASS`, `FAIL`, or `BLOCKED`), `WARNING`, `NOT OBSERVABLE`, or
+`HINT`.
 
 `PASS` means that all applicable evidence ran without a warning or violation. A
 `CONDITIONAL PASS` has only a non-blocking warning or optional non-observable
 criterion. `FAIL` has stable observable contract violations. `BLOCKED` lacks stable
-evidence or detected input integrity. Overall precedence is `BLOCKED`, `FAIL`,
-`CONDITIONAL PASS`, then `PASS`.
+evidence or detected input integrity. `HINT` is a visible non-blocking lexical signal;
+it does not participate in check disposition or overall precedence and is not
+execution evidence. Visible `HINT` diagnostics therefore do not change a `PASS`.
+Overall precedence is `BLOCKED`, `FAIL`, `CONDITIONAL PASS`, then `PASS`.
 
 The report is evidence, not approval, acceptance, readiness, implementation
-completion, or permission to repair.
+completion, execution proof, or permission to repair; the audit does not execute plans
+or prove execution.

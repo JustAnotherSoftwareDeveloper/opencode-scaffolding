@@ -143,7 +143,7 @@
       "type": "string"
     },
     "TaskPurpose": {
-      "description": "Single sentence describing what this task accomplishes. Must be actionable and self-contained.",
+      "description": "Actionable, self-contained description of what this task accomplishes.",
       "type": "string"
     },
     "TaskContext": {
@@ -292,7 +292,7 @@
           "required": ["status", "evidence"]
         }
       },
-      "required": ["taskId", "purpose", "context", "filesToRead", "filesToWrite", "skills", "executionInstructions", "expectedOutput", "verificationCoverage", "dependencies", "antiPatternSignals", "purposeOutputAlignment"]
+      "required": ["taskId", "purpose", "context", "filesToRead", "filesToWrite", "skills", "executionInstructions", "verification", "expectedOutput", "verificationCoverage", "dependencies", "antiPatternSignals", "purposeOutputAlignment"]
     }
   }
 }

@@ -1,12 +1,12 @@
 # Analysis To Plan
 
-`analysis-to-plan` - `generic-analysis`, `plan-writer` - Moves from documented assessment to executable planning without a decision workspace.
+`analysis-to-plan` - `generic-analysis`, `plan-writer` - Moves from documented assessment to source-preserving planning without a decision workspace.
 
 **Use when:** An assessment resolves the planning question and no durable decision record or approval gate is required.
 
 ## Purpose
 
-This workflow converts analysis evidence into executable planning.
+This workflow converts analysis evidence into source-preserving planning.
 The persisted analysis document supplies planning context alongside any other relevant source documents.
 
 ## Sequence
@@ -15,7 +15,7 @@ The persisted analysis document supplies planning context alongside any other re
 2. Analysis produces a conclusion, material uncertainty, and next actions.
 3. The analysis result is persisted as a source document alongside other relevant evidence.
 4. Together, the persisted analysis and evidence form the source set for a plan workspace.
-5. The plan workspace records executable task JSON and rendered task documentation.
+5. The plan workspace records source-preserving task JSON and rendered task documentation.
 
 ## Artifacts
 

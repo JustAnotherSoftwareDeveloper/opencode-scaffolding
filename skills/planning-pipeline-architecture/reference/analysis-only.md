@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This workflow resolves uncertainty without committing to a decision artifact or executable plan.
+This workflow resolves uncertainty without committing to a decision artifact or source-preserving plan.
 The analysis result distinguishes observations, inferences, assumptions, uncertainties, and recommendations.
 
 ## Sequence

@@ -14,7 +14,7 @@ The proposal workspace contains copies of those documents and records the decisi
 1. Use existing source documents to establish the decision context.
 2. Build a proposal workspace from that source set.
 3. Record the requested decision and supporting evidence in the workspace.
-4. End the planning lifecycle here unless executable planning is required later.
+4. End the planning lifecycle here unless source-preserving planning is required later.
 
 ## Artifacts
 

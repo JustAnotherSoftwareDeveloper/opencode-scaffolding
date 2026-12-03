@@ -53,15 +53,6 @@ If more than one specialized operation initially appears relevant, determine
 which one owns the bounded result. Do not publish two operation owners or change
 an accepted boundary merely because skill coverage overlaps.
 
-Reconcile every selected assignment against the collector-winning `name`,
-`class`, and `path`. Confirm exactly one operation owner and zero to two
-documentation skills before publication. Load selected documentation with the
-skill tool before relying on it; reading `SKILL.md` is not a load. Inspect the
-collector-winning operation contract without executing its future task. Block
-on an absent name, stale or substituted path, class mismatch, failed required
-load, unresolved assignment, no operation owner, more than one operation owner,
-or more than two documentation skills.
-
 Any later `task-contract` reference is an explicit read, not an automatic
 recursive load.
 

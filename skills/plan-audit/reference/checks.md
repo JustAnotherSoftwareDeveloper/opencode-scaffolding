@@ -30,7 +30,10 @@ Traceability checks use these proposal heading names: `Recommendation`,
 Details`, `Verification Criteria`, and `Sources`. Implementation traceability
 validates that `Implementation Details` section terms appear in the plan;
 verification traceability validates that `Verification Criteria` section terms
-appear in the plan.
+appear in the plan. These two lexical-overlap diagnostics are visible `HINT`
+signals: they remain in the report but are excluded from the check disposition and
+overall rollup. Lexical overlap is not execution evidence, and the audit does not
+execute plans or prove execution.
 
 ## Task Atomicity
 

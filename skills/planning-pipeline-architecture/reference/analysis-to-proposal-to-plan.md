@@ -1,8 +1,8 @@
 # Analysis To Proposal To Plan
 
-`analysis-to-proposal-to-plan` - `generic-analysis`, `proposal`, `plan-writer`, `plan-audit` - Connects assessment, decision recording, executable planning, and proposal-derived audit handoffs.
+`analysis-to-proposal-to-plan` - `generic-analysis`, `proposal`, `plan-writer`, `plan-audit` - Connects assessment, decision recording, source-preserving planning, and proposal-derived audit handoffs.
 
-**Use when:** The request begins with material uncertainty, requires a durable decision, and ends with an executable plan.
+**Use when:** The request begins with material uncertainty, requires a durable decision, and ends with a source-preserving plan.
 
 ## Purpose
 
@@ -19,7 +19,7 @@ Each stage adds its own artifact without replacing any earlier stage's artifact.
    decision authority. Recording, validation, `review-ready`, and recency do not
    authorize the transition.
 5. The authorized proposal workspace and source evidence form plan sources.
-6. The plan workspace records executable tasks and rendered task documentation.
+6. The plan workspace records source-preserving tasks and rendered task documentation.
 7. The published proposal-derived plan enters the audit-pending state. `plan-audit`
    produces an independent, read-only report under the repository-root `.audit/`,
    recording either a pass or findings.
@@ -52,7 +52,7 @@ reports; `plan-writer` alone owns bounded plan correction.
 - Each stage retains a different purpose and output contract.
 - The analysis artifact supplies reasoning context.
 - The proposal artifact supplies the decision record.
-- The plan artifact supplies executable task planning.
+- The plan artifact supplies source-preserving task planning.
 - The audit artifact is a distinct report under repository-root `.audit/` and supplies
   an independent pass or finding disposition. Findings return to a bounded
   `plan-writer` correction in the same existing plan workspace, followed by mandatory

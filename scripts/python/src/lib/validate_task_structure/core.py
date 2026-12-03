@@ -327,9 +327,6 @@ def validate(packet: Any, schema: dict[str, Any]) -> tuple[bool, list[str]]:
     Performs both JSON Schema validation (via *jsonschema*) and custom checks:
 
     * required keys present per the TaskPacket definition
-    * ``purpose`` maxLength 200
-    * ``context`` maxLength 8000
-    * ``expectedOutput`` maxLength 2000
     * ``executionInstructions`` steps are sequential starting at 1
     * ``filesToRead`` / ``filesToWrite`` entries are unique, non-empty strings
     * (empty arrays are allowed)

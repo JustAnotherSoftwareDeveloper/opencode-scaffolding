@@ -14,8 +14,7 @@ Load `proposal` and create one proposal workspace from the topic, decision owner
 4. When persisted research is supplied for a material research need, require a complete packet with its scope and limitations (`README.md`), findings and synthesis (`answer.md`), source register and discovery record (`sources.md`), and decision-driving claim record (`claims.md`). Check completeness before authoring; if any required component is missing or inadequately documented, block as in step 3. A documented unresolved or unavailable finding is a valid research result, not by itself an incomplete packet; carry it forward as an `Evidence Gap:`. Include each supplied packet file as an explicit source path alongside the other declared sources.
 5. Follow the proposal skill's source-safety, evidence, Questions, readiness, and historical-boundary rules without adding delegation. Establish readiness from the supplied and persisted evidence; retain blocking unavailable evidence as `Evidence Gap:` and do not present the proposal as decision-ready.
 6. Create `.proposals/<epoch-ms>-<summary-slug>/PROPOSAL.md` as the only authored proposal document and copy each declared source into its category directory.
-7. Validate the complete workspace with proposal-directory Markdown lint and the proposal self-validation contract.
-8. Report the workspace path, lifecycle status, readiness fact, copied-source manifest, and validation result.
+7. Report the workspace path, lifecycle status, readiness fact, copied-source manifest, the proposal skill's validation result, and its separate human-review note.
 
 ## Constraints
 

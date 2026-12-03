@@ -45,7 +45,7 @@ contract details.
 - [`generic-research`][research] — answer bounded questions requiring
   external evidence discovery.
 - [`plan-audit`][plan-audit] — audit an immutable proposal-derived plan.
-- [`plan-writer`][plan-writing] — create executable plan workspaces.
+- [`plan-writer`][plan-writing] — create source-preserving plan workspaces.
 - [`proposal`][proposals] — create evidence-based decision proposals.
 - [`python-project-writer`][python-production] — production behavior and directly coupled regression tests.
 - [`python-project-test-writer`][python-project-tests] — standalone test-only changes.

@@ -34,7 +34,7 @@ analysis, proposal, plan, and audit work.
 - Analysis concerns assessment, conclusions, comparisons, recommendations, and
   uncertainty resolution.
 - Proposal concerns a durable decision record and its evidence.
-- `plan-writer` concerns executable task planning from source documents.
+- `plan-writer` concerns source-preserving task planning from source documents.
 - `plan-audit` concerns an independent audit report for a proposal-derived plan
   snapshot.
 - Assumptions, evidence gaps, open questions, and source evidence remain labeled
@@ -61,8 +61,6 @@ non-redundant, and scoped.
 
 ## Self-Validation
 
-- Confirm the description uses `Use as planning reference`.
-- Confirm the profile uses the current `selection.role` and grouped-tag contract.
 - Confirm the proposal-derived audit lifecycle and direct plan-only boundary remain
   represented in the references.
 - Confirm no execution or side-effect authority appears.

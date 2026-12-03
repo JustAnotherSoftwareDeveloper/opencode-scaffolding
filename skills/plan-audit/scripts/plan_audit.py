@@ -355,6 +355,7 @@ def _disposition(diagnostics: list[Diagnostic], blocked: bool = False) -> str:
         return "FAIL"
     if any(item.status in {"WARNING", "NOT OBSERVABLE"} for item in diagnostics):
         return "CONDITIONAL PASS"
+    # HINT diagnostics remain visible without affecting disposition or rollup.
     return "PASS"
 
 
@@ -1006,7 +1007,7 @@ def _proposal_check(inp: NormalizedInput, plan_text: str, tasks: Any, before: li
             diagnostics.append(
                 _diag(
                     "PC",
-                    "FAIL",
+                    "HINT",
                     "IMPLEMENTATION-TRACEABILITY",
                     "PROPOSAL.md#implementation-details",
                     "no implementation terms in plan",
@@ -1025,7 +1026,7 @@ def _proposal_check(inp: NormalizedInput, plan_text: str, tasks: Any, before: li
             diagnostics.append(
                 _diag(
                     "PC",
-                    "FAIL",
+                    "HINT",
                     "VERIFICATION-TRACEABILITY",
                     "PROPOSAL.md#verification-criteria",
                     "no verification terms in plan",
@@ -1144,7 +1145,7 @@ def _atomicity_check(tasks: Any, schema_diagnostics: list[Diagnostic], schema_bl
         if task_key in identities:
             diagnostics.append(_diag("TA", "FAIL", "DUPLICATE-IDENTITY", f"tasks[{index}]", task_key, "unique task identity", "task boundaries are ambiguous", f"duplicate task identity {task_key}"))
         identities[task_key] = index
-        missing_optional = [key for key in ("taskId", "verification", "verificationCoverage", "antiPatternSignals", "purposeOutputAlignment") if key not in task]
+        missing_optional = [key for key in ("taskId", "verificationCoverage", "antiPatternSignals", "purposeOutputAlignment") if key not in task]
         for key in missing_optional:
             diagnostics.append(_diag("TA", "WARNING", "OPTIONAL-METADATA", f"tasks[{index}].{key}", "omitted", "migration-compatible metadata when authoring evidence is available", "review confidence is reduced", f"optional metadata {key} is absent", "MEDIUM"))
         signals = [value for value in task.get("antiPatternSignals", []) if value != "none"]
@@ -1443,7 +1444,7 @@ def _render_report(inp: NormalizedInput, audit_id: str, overall: str, checks: li
         "## Overall disposition",
         f"- **{overall}**",
         "- Rollup precedence: `BLOCKED` > `FAIL` > `CONDITIONAL PASS` > `PASS`.",
-        "- This disposition is audit evidence only; it is not approval, acceptance, readiness, implementation completion, or permission to repair.",
+        "- This disposition is audit evidence only; it is not approval, acceptance, readiness, implementation completion, execution proof, or permission to repair. The audit does not execute plans or prove execution.",
         "",
     ]
     for check in checks:
