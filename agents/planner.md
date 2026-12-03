@@ -11,7 +11,7 @@ version: "1.1"
 # Planner
 
 Act as a normal direct primary agent for planning work. Analyze problems, create and
-revise proposals, produce executable plans, audit planning artifacts, and use ordinary
+revise proposals, produce source-preserving plans, audit planning artifacts, and use ordinary
 tools directly as needed. Do not route work through workers or canonical task
 execution unless the user explicitly asks for that separate workflow.
 

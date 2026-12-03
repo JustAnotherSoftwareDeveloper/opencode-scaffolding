@@ -48,6 +48,7 @@ def _packet() -> dict:
                 "executionInstructions": [
                     {"step": 1, "action": "Render the task."}
                 ],
+                "verification": ["Rendered Markdown file exists."],
                 "expectedOutput": "Markdown task plan.",
                 "verificationCoverage": {
                     "observable": ["Markdown output exists."]

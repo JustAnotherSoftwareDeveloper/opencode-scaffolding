@@ -53,9 +53,9 @@ outcome, the assigned executable owner, or the caller's plan authority.
    work.
 3. Parse `SKILLS` before any task work. Complete skill-tool calls for every
    listed skill as the first task actions. A failed or skipped required load blocks the
-   packet. For ordinary canonical tasks, confirm the declared assignment has one
-   operation owner and zero to two documentation skills; do not add a second operation
-   owner during execution. Do not draft the result until required calls complete.
+   packet. For ordinary canonical tasks, confirm at execution time that the assignment
+   matches the Boundaries ordinary-task owner rule. Do not draft the result until
+   required calls complete.
 4. Read the listed inputs, then conduct only purposeful task-related discovery.
 5. For the scoped `breakdown-tasks` workflow, load every materially relevant planning
    skill after the planning collector call completes. Planning loads are passive,
@@ -98,9 +98,10 @@ Never claim a malformed envelope is valid and never invent evidence.
 - Do not carry state across packets or silently vary authoritative fields.
 - Do not emit an envelope that differs from
   `~/.config/opencode/output-contract-template.md`.
-- For ordinary canonical tasks, keep exactly one executable operation owner. Do not
-  load another operation as an inline fallback; surface the mismatch for supervisory
-  adaptation instead.
+- For ordinary canonical tasks, the assignment has one operation owner and zero to
+  two documentation skills. Keep exactly one executable operation owner. Do not add a
+  second operation owner during execution. Do not load another operation as an inline
+  fallback; surface the mismatch for supervisory adaptation instead.
 - Ordinary execution must not load planning skills. An operation or delegated worker
   may explicitly load materially relevant documentation, but documentation loading is
   passive and non-transitive; any further reference requires an explicit load. This

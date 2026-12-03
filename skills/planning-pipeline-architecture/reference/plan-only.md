@@ -2,7 +2,7 @@
 
 `plan-only` - `plan-writer` - Produces an evidence-preserving plan workspace from explicit source documents without a proposal-derived audit by default.
 
-**Use when:** Existing requirements, decisions, or source evidence require executable task planning without new analysis or a proposal workspace.
+**Use when:** Existing requirements, decisions, or source evidence require source-preserving task planning without new analysis or a proposal workspace.
 
 ## Purpose
 

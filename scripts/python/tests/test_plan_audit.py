@@ -98,6 +98,23 @@ def _proposal(root: Path, *, drift: bool = False) -> None:
     )
 
 
+def _untraceable_proposal(proposal: Path) -> None:
+    """Replace traceability sections with terms absent from the plan."""
+    path = proposal / "PROPOSAL.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Implementation Details")
+    end = text.index("## Sources")
+    path.write_text(
+        text[:start]
+        + "## Implementation Details\n"
+        + "Zephyrometry calibrates quartzite lattice fixtures.\n\n"
+        + "## Verification Criteria\n"
+        + "Xyloglyphic validation proves the quartzite invariant.\n\n"
+        + text[end:],
+        encoding="utf-8",
+    )
+
+
 def _task(
     *, skills: list[str] | None = None, compound: bool = False
 ) -> dict[str, Any]:
@@ -312,6 +329,76 @@ def test_clean_report_is_composite_and_read_only(tmp_path: Path) -> None:
     )
 
 
+def test_no_lexical_overlap_is_a_visible_nonblocking_hint(
+    tmp_path: Path,
+) -> None:
+    """Verify lexical hints are visible but do not change an otherwise valid PASS."""
+    raw, _plan, proposal = _input(tmp_path)
+    _untraceable_proposal(proposal)
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda cwd: _collector(cwd),
+    )
+    assert result.overall == "PASS"
+    assert result.checks[0].disposition == "PASS"
+    hints = [
+        item
+        for item in result.checks[0].diagnostics
+        if item.criterion
+        in {"IMPLEMENTATION-TRACEABILITY", "VERIFICATION-TRACEABILITY"}
+    ]
+    assert {item.criterion for item in hints} == {
+        "IMPLEMENTATION-TRACEABILITY",
+        "VERIFICATION-TRACEABILITY",
+    }
+    assert all(item.status == "HINT" for item in hints)
+    assert "IMPLEMENTATION-TRACEABILITY" in result.report
+    assert "VERIFICATION-TRACEABILITY" in result.report
+    assert "`HINT`" in result.report
+
+
+def test_independent_failure_controls_despite_traceability_hints(
+    tmp_path: Path,
+) -> None:
+    """Verify an independent FAIL still drives the check and overall result."""
+    raw, plan, proposal = _input(tmp_path)
+    _untraceable_proposal(proposal)
+    _plan(plan, [_task(compound=True)])
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda cwd: _collector(cwd),
+    )
+    assert result.overall == "FAIL"
+    assert result.checks[1].disposition == "FAIL"
+    assert any(
+        item.criterion == "COMPOUND-SIGNAL"
+        for item in result.checks[1].diagnostics
+    )
+    assert any(item.status == "HINT" for item in result.checks[0].diagnostics)
+
+
+def test_independent_blocker_controls_despite_traceability_hints(
+    tmp_path: Path,
+) -> None:
+    """Verify an independent BLOCKED still drives overall disposition."""
+    raw, _plan, proposal = _input(tmp_path)
+    _untraceable_proposal(proposal)
+    failed = plan_audit.CollectorResult(
+        False, [], stderr="collector unavailable", returncode=1
+    )
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda _cwd: failed,
+    )
+    assert result.overall == "BLOCKED"
+    assert result.checks[0].disposition == "PASS"
+    assert result.checks[2].disposition == "BLOCKED"
+    assert any(item.status == "HINT" for item in result.checks[0].diagnostics)
+
+
 def test_missing_packet_slug_fails_closed_as_a_schema_error(
     tmp_path: Path,
 ) -> None:
@@ -351,8 +438,8 @@ def test_compound_task_fails_only_atomicity_and_keeps_sections(
     assert result.checks[2].disposition == "PASS"
 
 
-def test_optional_verification_omission_is_conditional(tmp_path: Path) -> None:
-    """Verify omitted optional verification yields a conditional pass."""
+def test_missing_required_verification_fails_schema(tmp_path: Path) -> None:
+    """Verify omitted required verification fails schema validation."""
     raw, plan, _ = _input(tmp_path)
     task = _task()
     task.pop("verification")
@@ -362,8 +449,12 @@ def test_optional_verification_omission_is_conditional(tmp_path: Path) -> None:
         workspace_root=tmp_path,
         collector_runner=lambda cwd: _collector(cwd),
     )
-    assert result.overall == "CONDITIONAL PASS"
-    assert result.checks[1].disposition == "CONDITIONAL PASS"
+    assert result.overall == "FAIL"
+    assert result.checks[1].disposition == "FAIL"
+    assert any(
+        item.criterion == "PACKET-SCHEMA" and "verification" in item.message
+        for item in result.checks[1].diagnostics
+    )
 
 
 def test_blocked_collector_does_not_hide_other_checks(tmp_path: Path) -> None:

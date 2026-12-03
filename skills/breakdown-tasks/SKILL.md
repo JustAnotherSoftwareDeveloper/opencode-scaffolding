@@ -146,27 +146,25 @@ constraints, files, and expected outcome. Block if either field is absent.
    assignment is independent of the pre-authoring passive load and does not
    transfer its guidance transitively to a worker.
 
-   Reconcile every selected skill, including `generic-executor`, against the winning
-   `name`, `class`, and `path`. Before publication, confirm the reconciled assignment
-   contains exactly one operation and zero to two documentation skills. If multiple
-   specialized operations appear relevant, resolve which one owns the bounded result;
-   do not publish multiple operation owners and do not change an accepted task boundary
-   merely because skill coverage overlaps. Block on an absent name, stale or
-   substituted path, class mismatch, unresolved assignment, failed required load, no
-   operation owner, more than one operation owner, or more than two documentation
-   skills. Do not use `generic-executor` to conceal collector failure, a broken
-   specialized collector record, a failed selected skill load, malformed task
+   **Verify selected contracts.** Reconcile every selected skill, including
+   `generic-executor`, against the winning `name`, `class`, and `path`. Load each
+   selected documentation skill with the skill tool before relying on its guidance;
+   reading its `SKILL.md` is not a load. For operation assignments, inspect the
+   collector-winning `SKILL.md` without executing that future task's operation.
+   Verify every contract matches its task. Before publication, confirm the reconciled
+   assignment contains exactly one operation and zero to two documentation skills.
+   If multiple specialized operations appear relevant, resolve which one owns the
+   bounded result; do not publish multiple operation owners and do not change an
+   accepted task boundary merely because skill coverage overlaps. Block on an absent
+   name, stale or substituted path, class mismatch, unresolved assignment, failed
+   required load, no operation owner, more than one operation owner, or more than two
+   documentation skills. Do not use `generic-executor` to conceal collector failure, a
+   broken specialized collector record, a failed selected skill load, malformed task
    metadata, or execution failure inside a specialized operation that clearly owns
    the task. Do not score, rank, rerank, clip, repair, or use lexical or similarity
    fallback.
 
-8. **Verify selected contracts.** Load each selected documentation skill with the
-   skill tool before relying on its guidance; reading its `SKILL.md` is not a load.
-   For operation assignments, inspect the collector-winning `SKILL.md` without
-   executing that future task's operation. Verify every contract matches its task.
-   Block on a stale or substituted path, class mismatch, or required load failure.
-
-9. **Write the completed draft.** Add the reconciled `skills` arrays without
+8. **Write the completed draft.** Add the reconciled `skills` arrays without
     changing boundaries or metadata. Require the author to select one packet slug.
     Run `mktemp "${TMPDIR:-/tmp}/opencode-breakdown.XXXXXX.json"`, capture the
     returned unique path as `DRAFT_PATH`, and write the schema-valid canonical packet
@@ -174,7 +172,7 @@ constraints, files, and expected outcome. Block if either field is absent.
     The canonical root fields and slug constraints are owned by
     [the task-packet schema](schema/task-packet.schema.json), not this workflow.
 
-10. **Publish the candidate packet.** Run:
+9. **Publish the candidate packet.** Run:
 
    ```bash
    uv run --project ~/.config/opencode/scripts/python init-task-packet \
@@ -188,7 +186,7 @@ constraints, files, and expected outcome. Block if either field is absent.
    draft on success or failure. Block on non-zero exit. This publication does not
    accept the packet for display or dispatch.
 
-11. **Validate structure and close final request-aware acceptance.** Run structural
+10. **Validate structure and close final request-aware acceptance.** Run structural
     validation in a loop until valid. Treat repairable structural diagnostics as
     warnings before hard failure. Revalidate task coverage, boundaries, dependencies,
     and skills after any split:

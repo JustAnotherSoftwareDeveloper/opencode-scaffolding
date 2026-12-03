@@ -167,12 +167,14 @@ def _assert_planning_load_obligations(text: str) -> None:
     assert "reference/writing-quality.md" in shared_section
 
     verification_match = re.search(
-        r"(?ms)^\s*\d+\. \*\*Verify selected contracts\.?\*\*\.?"
-        r"(.*?)(?=^\s*\d+\. )",
+        r"(?ims)\bverify selected contracts\b(.*?)(?=^\s*\d+\. |\Z)",
         text,
     )
     assert verification_match
-    verification = " ".join(verification_match.group(1).split()).lower()
+    assert text.lower().count("verify selected contracts") == 1
+    verification = " ".join(
+        ("verify selected contracts" + verification_match.group(1)).split()
+    ).lower()
     assert "documentation skill" in verification
     assert "skill tool" in verification
     assert "reading" in verification and "skill.md" in verification

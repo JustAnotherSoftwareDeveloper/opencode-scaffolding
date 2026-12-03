@@ -17,10 +17,10 @@ validation procedure and diagnostics; they do not replace that passive reference
   fields are not allowed.
 - **Required task fields** — Every task requires `taskId`, `purpose`, `context`,
   `filesToRead`, `filesToWrite`, `skills`, `executionInstructions`,
-  `expectedOutput`, `verificationCoverage`, `dependencies`,
+  `verification`, `expectedOutput`, `verificationCoverage`, `dependencies`,
   `antiPatternSignals`, and `purposeOutputAlignment`. Additional task fields are
-  not allowed. `verification` and `couplingRationale` are optional and must
-  satisfy their schema definitions when present.
+  not allowed. `couplingRationale` is optional and must satisfy its schema
+  definition when present.
 - **Schema constraints** — Use the schema for field types, nested structures,
   requiredness, enums, array bounds, and string constraints. Do not substitute a
   partial local field list for schema validation.

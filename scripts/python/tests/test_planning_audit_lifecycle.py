@@ -110,6 +110,29 @@ def test_proposal_derived_lifecycle_has_the_mandatory_reaudit_loop() -> None:
     ) in collapsed
 
 
+def test_authorization_gate_remains_in_owners_and_reference_points_to_them() -> (
+    None
+):
+    """Verify the gate survives in planner/plan-writer and the reference points there."""
+    planner = " ".join(_text("agents/planner.md").split())
+    plan_writer = " ".join(_text("skills/plan-writer/SKILL.md").split())
+    reference = " ".join(
+        _text(
+            "skills/planning-pipeline-architecture/reference/proposal-to-plan.md"
+        ).split()
+    )
+
+    for owner in (planner, plan_writer):
+        assert "accepted lifecycle state" in owner
+        assert "`decision-ready`" in owner
+        assert "recorded decision authority" in owner
+    assert "Initial Creation Input Contract" in reference
+    assert "plan-writer" in reference
+    assert "recorded accepted lifecycle state" not in reference
+    assert "`decision-ready`" not in reference
+    assert "recorded decision authority" not in reference
+
+
 def test_audit_reports_are_external_read_only_and_root_routed() -> None:
     """Verify reports stay outside audited plans and under .audit/."""
     text = _text(

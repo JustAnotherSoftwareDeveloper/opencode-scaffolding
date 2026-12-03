@@ -31,6 +31,8 @@ def _documentation_records() -> list[dict[str, object]]:
             "collect-skills",
             "--class",
             "documentation",
+            "--config-dir",
+            str(ROOT),
         ],
         cwd=ROOT,
         check=True,
@@ -249,6 +251,7 @@ def _task(task_id: str, result: str) -> dict[str, object]:
         "filesToWrite": [],
         "skills": ["generic-analysis"],
         "executionInstructions": [{"step": 1, "action": result}],
+        "verification": ["Fixture assertion passes."],
         "expectedOutput": result,
         "verificationCoverage": {
             "observable": ["Fixture assertion."],

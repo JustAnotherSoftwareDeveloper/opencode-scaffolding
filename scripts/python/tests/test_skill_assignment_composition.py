@@ -35,9 +35,10 @@ def test_breakdown_assignment_requires_one_operation_plus_optional_docs() -> (
     assert "select exactly one `class: operation` execution owner" in assignment
     assert "select zero to two `class: documentation` skills" in assignment
     assert "do not publish two operation owners" in assignment
-    assert "no operation owner" in assignment
-    assert "more than two documentation skills" in assignment
-    assert "stale or substituted path" in assignment
+    assert "documentation relevance" in assignment
+    assert "semantic fallback only" in assignment
+    assert "do not score, rank" in assignment
+    assert "reconcile every selected assignment" not in assignment
 
     assert "select exactly one `class: operation` execution owner" in workflow
     assert (
@@ -48,6 +49,9 @@ def test_breakdown_assignment_requires_one_operation_plus_optional_docs() -> (
     assert (
         "exactly one operation and zero to two documentation skills" in workflow
     )
+    assert "stale or substituted path" in workflow
+    assert "no operation owner" in workflow
+    assert "more than two documentation skills" in workflow
 
 
 def test_plan_writer_uses_same_assignment_composition() -> None:

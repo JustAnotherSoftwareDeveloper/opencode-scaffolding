@@ -19,12 +19,10 @@ Render canonical `breakdown-tasks` output into a Markdown table with only safe u
 
 ## Input
 
-Accept exactly one canonical `breakdown-tasks` JSON object.
-Validate the complete canonical root, including its author-selected packet slug,
-against `skills/breakdown-tasks/schema/task-packet.schema.json`. Do not restate or
+Accept exactly one canonical `breakdown-tasks` JSON object,
+including its author-selected packet slug. Do not restate or
 locally validate slug grammar.
 The `tasks` array must contain task objects with `purpose`, `context`, `filesToRead`, `filesToWrite`, `skills`, `executionInstructions`, and `expectedOutput`.
-Task objects may also contain `verification`.
 Reject plaintext packets, bare JSON arrays, single task objects, and non-canonical fields.
 
 ## Output
@@ -54,11 +52,10 @@ One row per item in `tasks`.
 ## Execution Plan
 
 1. Parse input as JSON.
-2. Validate the parsed value as the complete canonical packet root.
-3. Verify `tasks` is a non-empty array.
-4. Reject the input with `BLOCKED: display-tasks requires canonical breakdown-tasks JSON output.` if any check fails.
-5. Extract fields per [Extraction Rules](#extraction-rules) for each task.
-6. Produce output per [Output Format](#output-format).
+2. Verify `tasks` is a non-empty array.
+3. Reject the input with `BLOCKED: display-tasks requires canonical breakdown-tasks JSON output.` if any check fails.
+4. Extract fields per [Extraction Rules](#extraction-rules) for each task.
+5. Produce output per [Output Format](#output-format).
 
 ## Guardrails
 
@@ -73,11 +70,3 @@ One row per item in `tasks`.
 - Preserve the packet slug unchanged in memory. Do not render it until the repository
   maintainer decides its display policy.
 - Do not normalize arrays, single task objects, or plaintext packets.
-
-## Writing Guidance
-
-When authoring or substantively revising explanatory prose in this skill, load
-`markdown-writing-guide` as passive context and read
-`markdown-writing-guide -> reference/writing-quality.md`. Apply the guidance only to
-that prose; do not style extracted packet values or alter the required single-table
-output.

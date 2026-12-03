@@ -157,6 +157,7 @@ def minimal_task() -> dict:
             {"step": 1, "action": "Load the schema"},
             {"step": 2, "action": "Validate invariants"},
         ],
+        "verification": ["Validation report exists and passes review."],
         "expectedOutput": "Validation report",
         "verificationCoverage": {"observable": ["Validation report exists"]},
         "dependencies": [],
@@ -170,7 +171,7 @@ def minimal_task() -> dict:
 
 @pytest.fixture
 def full_task() -> dict:
-    """A full valid task packet including optional ``verification`` field."""
+    """A full valid task packet including ``verification`` checks."""
     return {
         "taskId": "full",
         "purpose": "Full task with verification checks",
@@ -240,7 +241,7 @@ class TestValidPackets:
     def test_full_packet_with_verification(
         self, task_validator: jsonschema.Draft7Validator, full_task: dict
     ) -> None:
-        """A full task with optional ``verification`` is valid."""
+        """A full task with ``verification`` is valid."""
         task_validator.validate(full_task)
 
     def test_multiple_tasks_in_root(
@@ -442,6 +443,7 @@ class TestSchemaStructuralInvariants:
             "filesToWrite",
             "skills",
             "executionInstructions",
+            "verification",
             "expectedOutput",
             "taskId",
             "verificationCoverage",
@@ -460,15 +462,17 @@ class TestSchemaStructuralInvariants:
         task_def = schema_dict["definitions"]["TaskPacket"]
         assert task_def.get("additionalProperties") is False
 
-    def test_task_packet_has_optional_verification(
+    def test_task_packet_has_required_verification(
         self, schema_dict: dict
     ) -> None:
-        """``verification`` is an optional field in TaskPacket properties."""
-        props = schema_dict["definitions"]["TaskPacket"]["properties"]
+        """``verification`` is a required field in TaskPacket."""
+        task_def = schema_dict["definitions"]["TaskPacket"]
+        props = task_def["properties"]
         assert "verification" in props
         assert props["verification"]["type"] == "array"
         assert props["verification"]["minItems"] == 1
         assert props["verification"]["uniqueItems"] is True
+        assert "verification" in task_def["required"]
 
     def test_task_packet_enforces_context_and_instruction_limits(
         self, schema_dict: dict
@@ -498,6 +502,7 @@ class TestSchemaStructuralInvariants:
             "executionInstructions": [
                 {"step": 1, "action": "Create the result"}
             ],
+            "verification": ["Result file exists at the expected path."],
             "expectedOutput": "One result file",
             "verificationCoverage": {"observable": ["Result file exists"]},
             "dependencies": [],
@@ -722,13 +727,10 @@ class TestSchemaStructuralInvariants:
         assert "$schema" in schema_dict
         assert "draft-07" in schema_dict["$schema"]
 
-    def test_required_fields_not_in_required_list_if_optional(
+    def test_coupling_rationale_remains_optional(
         self, schema_dict: dict
     ) -> None:
-        """Fields not in 'required' list are indeed optional.
-
-        Checks that ``verification`` is optional.
-        """
+        """``couplingRationale`` stays optional in TaskPacket."""
         task_def = schema_dict["definitions"]["TaskPacket"]
-        assert "verification" in task_def["properties"]
-        assert "verification" not in task_def["required"]
+        assert "couplingRationale" in task_def["properties"]
+        assert "couplingRationale" not in task_def["required"]

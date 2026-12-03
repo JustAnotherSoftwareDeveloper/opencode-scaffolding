@@ -54,6 +54,8 @@ properties.
 - **`executionInstructions`** — Required array with one to five step objects.
   Each step requires an integer `step` of at least 1 and a string `action`; its
   string `verification` is optional. The operation owns the ordered procedure.
+- **`verification`** — Required array of unique strings with at least one item.
+  These are the top-level completion checks the worker runs before finishing.
 - **`expectedOutput`** — Required string describing the precise `Deliverable`
   payload.
 - **`verificationCoverage`** — Required object with an `observable` array of at
@@ -69,8 +71,6 @@ properties.
 
 ## Optional TaskPacket Fields
 
-- **`verification`** — Optional array of unique strings. If present, it must
-  contain at least one item.
 - **`couplingRationale`** — Optional object. It requires non-empty string values
   for `rationale`, `sharedResult`, and `verification`; the non-empty string
   `group` is optional.

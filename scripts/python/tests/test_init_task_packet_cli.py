@@ -45,6 +45,7 @@ def _packet(**overrides: object) -> dict[str, object]:
                 "filesToWrite": [],
                 "skills": ["demo"],
                 "executionInstructions": [{"step": 1, "action": "Run it."}],
+                "verification": ["Packet validates against the canonical schema."],
                 "expectedOutput": "A packet file.",
                 "verificationCoverage": {"observable": ["Packet file exists."]},
                 "dependencies": [],
