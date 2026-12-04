@@ -44,8 +44,8 @@ contract details.
   specialized operation owns it.
 - [`generic-research`][research] — answer bounded questions requiring
   external evidence discovery.
-- [`plan-audit`][plan-audit] — audit an immutable proposal-derived plan.
-- [`plan-writer`][plan-writing] — create source-preserving plan workspaces.
+- [`plan-audit`][plan-audit] — independent read-only review when requested: a targeted review of a proposal-linked plan snapshot.
+- [`plan-writer`][plan-writing] — create source-preserving plan workspaces with authoritative tasks.json and generated tasks.md.
 - [`proposal`][proposals] — create evidence-based decision proposals.
 - [`python-project-writer`][python-production] — production behavior and directly coupled regression tests.
 - [`python-project-test-writer`][python-project-tests] — standalone test-only changes.

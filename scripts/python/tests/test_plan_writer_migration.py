@@ -111,6 +111,7 @@ def test_workspace_move_preserves_the_complete_relative_reference_subtree() -> (
     expected = {
         "SKILL.md",
         "reference/README.md",
+        "reference/boundary-review.md",
         "reference/scripts.md",
         "reference/task-authoring.md",
         "reference/workspace-contract.md",
@@ -165,13 +166,49 @@ def test_frontmatter_and_shared_contract_are_cut_over_before_authoring() -> (
 
     assert "name: plan-writer" in frontmatter
     assert "class: operation" in frontmatter
-    assert (
-        "correcting bounded audit findings in an existing plan" in frontmatter
+    description = (
+        "Use when creating a standalone or proposal-linked source-preserving "
+        "plan workspace or making ordinary bounded corrections to an existing "
+        "plan."
     )
-    assert "correct plan-owned audit findings" in frontmatter
-    assert "same-workspace correction" in frontmatter
+    assert f'description: "{description}"' in frontmatter
+    assert (
+        "actions: [create source-preserving plan workspace, correct plan "
+        "workspace in place]"
+    ) in frontmatter
+    assert (
+        "inputs: [topic or summary, source documents, existing plan workspace, "
+        "optional PROPOSAL.md, correction request]"
+    ) in frontmatter
+    assert (
+        "outputs: [authoritative tasks.json, generated tasks.md, "
+        "copied-source workspace, corrected plan workspace]"
+    ) in frontmatter
+    assert (
+        "topics: [plan workspace authoring, breakdown-tasks++ planning, "
+        "boundary review, in-place correction]"
+    ) in frontmatter
+    assert (
+        "constraints: [source preserving, standalone or proposal-linked, "
+        "no audit prerequisite]"
+    ) in frontmatter
     assert "name: plan\n" not in frontmatter
     assert "# Plan Writer" in workflow
+    assert "standalone or proposal-linked" in workflow
+    assert (
+        "A plan is standalone when the source set contains no `PROPOSAL.md`"
+        in workflow
+    )
+    assert (
+        "Continue only when the proposal records an accepted lifecycle state"
+        in workflow
+    )
+    assert (
+        "`tasks.json` as the authoritative, editable plan artifact" in workflow
+    )
+    assert "generates `tasks.md` from that JSON" in workflow
+    assert "boundaryReview" in workflow
+    assert "[Boundary review](reference/boundary-review.md)" in workflow
     assert "Load shared documentation before authoring" in workflow
     assert workflow.index("Load shared documentation before authoring") < (
         workflow.index("**Author tasks.**")
@@ -220,51 +257,49 @@ def test_script_reference_matches_publication_and_validation_contract() -> None:
     assert "render-task-markdown" in workflow
 
 
-def test_bounded_correction_stays_in_place_and_requires_fresh_reaudit() -> None:
-    """Keep initial creation distinct from correction of an audited plan."""
+def test_bounded_correction_is_in_place_with_optional_audit() -> None:
+    """Keep initial creation distinct from ordinary in-place correction."""
     workflow = _text("skills/plan-writer/SKILL.md")
     scripts = _text("skills/plan-writer/reference/scripts.md")
     initial, correction = workflow.split(
-        "### Bounded Audit-Finding Correction", maxsplit=1
+        "### Ordinary Bounded Correction", maxsplit=1
     )
     correction_scripts = scripts.split(
         "For a bounded plan-owned correction", maxsplit=1
     )[1]
 
-    assert "always create a new plan workspace" in initial
+    assert "Initial creation always creates a new plan workspace" in initial
     assert "Create `.plans/<epoch-ms>-<workspace-slug>/`" in initial
     assert "init-task-packet" in initial
     assert "Do not use `--overwrite` for initial publication" in initial
 
     assert (
-        "Require the existing plan-directory path, exact audit report (or a "
-        "finding extract that retains its run identity and complete input "
-        "manifest), finding IDs, and proposal baseline."
+        "Require the existing plan-directory path and the correction request."
     ) in correction
     assert (
-        "manifest identifies this target's pre-correction `tasks.json` and "
-        "`tasks.md` and all supplied baseline files by path and recorded "
-        "SHA-256"
-    ) in correction
-    assert "block missing, ambiguous, or mismatched identity" in correction
-    assert "Correct only reported findings owned by plan-writer" in correction
-    assert "preserve unrelated task content and packet identity" in correction
-    assert (
-        "The only writable files are that `tasks.json` and its `tasks.md`. "
-        "Never modify copied sources or the proposal baseline; block findings "
-        "that require those edits."
+        "a proposal baseline, an audit report, an audit manifest, and a fresh "
+        "re-audit are not preconditions"
     ) in correction
     assert (
-        "Validate the revised `tasks.json` with the state-file command from "
-        "step 14, omitting `--auto-fix`"
+        "Use any supplied report or finding extract as context without "
+        "treating it as approval."
     ) in correction
+    assert "Work in either standalone or proposal-linked mode." in correction
     assert (
-        "Inspect each diff and fix only finding-authorized violations. Change "
-        "`skills` entries only when the finding authorizes those changes"
+        "The only writable files are that `tasks.json` and its `tasks.md`"
     ) in correction
+    assert "never modify copied sources or an optional proposal" in correction
     assert (
         "Do not create `draft.json`, invoke `init-task-packet`, or create, "
         "rename, or replace a plan workspace."
+    ) in correction
+    assert (
+        "Validate the revised `tasks.json` with the state-file command from "
+        "step 15, omitting `--auto-fix`"
+    ) in correction
+    assert (
+        "Inspect each diff and fix only request-authorized or "
+        "finding-authorized violations"
     ) in correction
     assert (
         "rerender from the existing `tasks.json` with `--overwrite`"
@@ -272,14 +307,19 @@ def test_bounded_correction_stays_in_place_and_requires_fresh_reaudit() -> None:
     )
     assert "output path must be exactly `$PLAN_DIR/tasks.md`" in correction
     assert (
-        "copied sources and the proposal baseline remain unchanged"
+        "copied sources and any proposal baseline remain unchanged"
+        in correction
+    )
+    assert "Recheck only the affected `boundaryReview` entries" in correction
+    assert (
+        "A targeted `plan-audit` is optional only on an explicit audit request"
         in correction
     )
     assert (
-        "Require a fresh independent `plan-audit` of the corrected plan "
-        "and the "
-        "same baseline"
-    ) in correction
+        "it remains read-only and must not apply or self-certify corrections"
+        in correction
+    )
+    assert "fresh independent `plan-audit`" not in correction
 
     assert '--state-file "$PLAN_DIR/tasks.json"' in correction_scripts
     assert "--auto-fix" not in correction_scripts
@@ -288,9 +328,15 @@ def test_bounded_correction_stays_in_place_and_requires_fresh_reaudit() -> None:
     assert '--output "$PLAN_DIR/tasks.md"' in correction_scripts
     assert "--overwrite" in correction_scripts
     assert (
-        "Correction does not invoke `init-task-packet` or create a new plan "
-        "workspace."
-    ) in correction_scripts
+        "A proposal baseline, an audit report, an audit manifest, and a fresh "
+        "re-audit are not correction preconditions"
+    ) in " ".join(correction_scripts.split())
+    assert (
+        "A targeted `plan-audit` is optional only when the caller requests it"
+    ) in " ".join(correction_scripts.split())
+    assert "neither mode requires a proposal baseline" in (
+        " ".join(correction_scripts.split())
+    )
 
 
 def test_documented_state_file_validator_form_executes(tmp_path: Path) -> None:
@@ -394,19 +440,32 @@ def test_active_callers_lifecycle_mappings_and_fixtures_use_new_identity() -> (
     )
     planner = " ".join(_text("agents/planner.md").split())
     assert (
-        "`plan-writer` - Create copied-source task-plan workspaces and make "
-        "bounded corrections to an existing plan workspace."
+        "`plan-writer` - Create source-preserving breakdown-tasks++ plan "
+        "workspaces in standalone or proposal-linked mode, and make ordinary "
+        "bounded in-place corrections to an existing plan."
+    ) in planner
+    assert (
+        "`tasks.json` stays authoritative and `tasks.md` is generated from it."
     ) in planner
     assert (
         "to make only bounded corrections in the same existing plan workspace"
         in planner
     )
-    assert "Require a fresh independent `plan-audit`" in planner
+    assert (
+        "Run `plan-audit` only when the caller explicitly requests a targeted "
+        "review"
+    ) in planner
+    assert "not required for publication or for ordinary correction" in planner
+    assert (
+        "A follow-up audit is optional and occurs only on a new explicit "
+        "request."
+    ) in planner
+    assert "Require a fresh independent `plan-audit`" not in planner
     index = _text("skills/README.md")
     assert (
-        "[`plan-writer`][plan-writing] — create source-preserving plan workspaces."
-        in index
-    )
+        "[`plan-writer`][plan-writing] — create source-preserving plan "
+        "workspaces with authoritative tasks.json and generated tasks.md."
+    ) in index
     assert "[plan-writing]: ./plan-writer/SKILL.md" in index
     assert "supports: [breakdown-tasks, plan-writer]" in _text(
         "skills/task-contract/SKILL.md"
@@ -418,6 +477,7 @@ def test_active_callers_lifecycle_mappings_and_fixtures_use_new_identity() -> (
         "skills/planning-pipeline-architecture/reference/analysis-to-plan.md",
         "skills/planning-pipeline-architecture/reference/proposal-to-plan.md",
         "skills/planning-pipeline-architecture/reference/analysis-to-proposal-to-plan.md",
+        "skills/planning-pipeline-architecture/reference/proposal-derived-audit-lifecycle.md",
     )
     for relative in lifecycle_files:
         text = _text(relative)
@@ -445,6 +505,8 @@ def test_migrated_reference_map_resolves_current_contracts() -> None:
     for relative in (
         "workspace-contract.md",
         "task-authoring.md",
+        "boundary-review.md",
+        "writing-integration.md",
         "scripts.md",
     ):
         assert f"](./{relative})" in index

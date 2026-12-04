@@ -22,10 +22,13 @@ analysis, proposal, plan, and audit work.
 
 - `proposal` owns the recorded decision, its source evidence, and the authoritative
   proposal baseline.
-- `plan-writer` owns proposal-derived plan publication, bounded finding fixes, and
-  revised plan publication.
-- `plan-audit` owns the independent external audit report for an immutable
-  proposal-derived plan snapshot. It does not repair findings or approve work.
+- `plan-writer` owns source-based plan publication and ordinary bounded correction in
+  standalone or proposal-linked mode.
+- `plan-audit` owns an independent, read-only audit report when an explicit audit is
+  requested. It does not repair findings, approve work, or create an automatic
+  obligation.
+- A proposal link adds decision context and constraints rather than approval or
+  execution authority.
 - This planning reference is passive and non-transitive. It grants no execution,
   tool, write, delegation, skill-loading, approval, or completion authority.
 
@@ -34,9 +37,12 @@ analysis, proposal, plan, and audit work.
 - Analysis concerns assessment, conclusions, comparisons, recommendations, and
   uncertainty resolution.
 - Proposal concerns a durable decision record and its evidence.
-- `plan-writer` concerns source-preserving task planning from source documents.
-- `plan-audit` concerns an independent audit report for a proposal-derived plan
-  snapshot.
+- `plan-writer` concerns source-preserving task planning from source documents,
+  standalone or linked to a proposal.
+- `plan-audit` concerns an independent, read-only audit report; audit is optional and
+  occurs only on an explicit request.
+- A proposal link supplies decision context and constraints, not approval or execution
+  authority.
 - Assumptions, evidence gaps, open questions, and source evidence remain labeled
   through later stages.
 - Stages remain independently selectable; the full lifecycle is not required.

@@ -68,37 +68,33 @@ def test_selection_fixture_uses_exact_current_owners_and_paths() -> None:
             assert inventory[name]["path"] == path, case["id"]
 
 
-def test_proposal_derived_lifecycle_has_the_mandatory_reaudit_loop() -> None:
-    """Verify planning preserves its mandatory re-audit loop."""
+def test_proposal_derived_lifecycle_keeps_audit_optional() -> None:
+    """Verify the lifecycle keeps audit optional and explicit only."""
     text = _text(
-        "skills/planning-pipeline-architecture/reference/proposal-derived-audit-lifecycle.md"
+        "skills/planning-pipeline-architecture/reference/"
+        "proposal-derived-audit-lifecycle.md"
     )
     states = [
-        "Proposal recorded",
-        "Proposal authorization confirmed",
-        "Plan authored",
-        "Audit pending",
-        "Audit passed",
-        "Audit findings",
-        "Bounded plan-owned correction",
-        "Revised plan",
-        "Mandatory re-audit",
+        "**Proposal recorded** —",
+        "**Proposal authorization confirmed** —",
+        "**Plan authored** —",
+        "**Audit requested** —",
+        "**Audit passed** —",
+        "**Audit findings** —",
+        "**Bounded plan-owned correction** —",
+        "**Revised plan** —",
+        "**Optional follow-up review** —",
     ]
     positions = [text.index(state) for state in states]
     assert positions == sorted(positions)
+    collapsed = " ".join(text.split())
+    lowered = collapsed.lower()
+
     assert "proposal" in text
     assert "plan-writer" in text
     assert "plan-audit" in text
-    assert "mandatory re-audit" in text.lower()
     assert "review-ready" in text
-    assert "do not cause this transition" in text
     assert "decision-ready" in text
-    assert "recorded\n  `decision-owner`" in text
-    collapsed = " ".join(text.split())
-    assert (
-        "The revised snapshot transitions to **Mandatory re-audit** rather than"
-        " directly to a passed state."
-    ) in collapsed
     assert "recorded accepted lifecycle state" in collapsed
     assert (
         "`decision-ready` plus explicit planning authorization"
@@ -108,6 +104,24 @@ def test_proposal_derived_lifecycle_has_the_mandatory_reaudit_loop() -> None:
         "Publication, validation, `review-ready`, baseline stability, recency,"
         " and invocation do not cause this transition."
     ) in collapsed
+    assert "A stable baseline does not authorize planning." in collapsed
+    assert "An explicit audit request is the only audit trigger." in collapsed
+    assert (
+        "Publication does not, on its own, enter an audit state or create an"
+        " audit obligation; the published plan may remain the terminal"
+        " artifact of this path."
+    ) in collapsed
+    assert (
+        "The state has two permitted report outcomes: **Audit passed** or"
+        " **Audit findings**."
+    ) in collapsed
+    assert (
+        "A pass creates no correction, approval, or follow-up obligation;"
+        " any later review requires a new explicit request."
+    ) in collapsed
+    assert "mandatory" not in lowered
+    assert "audit pending" not in lowered
+    assert "no automatic audit obligation" in lowered
 
 
 def test_authorization_gate_remains_in_owners_and_reference_points_to_them() -> (
@@ -136,7 +150,8 @@ def test_authorization_gate_remains_in_owners_and_reference_points_to_them() -> 
 def test_audit_reports_are_external_read_only_and_root_routed() -> None:
     """Verify reports stay outside audited plans and under .audit/."""
     text = _text(
-        "skills/planning-pipeline-architecture/reference/proposal-derived-audit-lifecycle.md"
+        "skills/planning-pipeline-architecture/reference/"
+        "proposal-derived-audit-lifecycle.md"
     )
     collapsed = " ".join(text.split())
 
@@ -159,12 +174,19 @@ def test_audit_reports_are_external_read_only_and_root_routed() -> None:
         "`plan-audit` remains read-only and does not apply or self-certify the"
         " correction."
     ) in collapsed
+    assert "A finding does not authorize a repair" in collapsed
+    assert (
+        "An audit report is bound to the immutable snapshot and its manifest;"
+        " manifest agreement establishes integrity, not correctness, approval,"
+        " or execution authority."
+    ) in collapsed
 
 
-def test_correction_is_bounded_in_the_same_workspace_before_reaudit() -> None:
-    """Verify findings lead to an in-place fix and mandatory re-audit."""
+def test_correction_is_ordinary_in_place_without_audit_or_baseline() -> None:
+    """Verify correction is ordinary and does not require audit or baseline."""
     text = _text(
-        "skills/planning-pipeline-architecture/reference/proposal-derived-audit-lifecycle.md"
+        "skills/planning-pipeline-architecture/reference/"
+        "proposal-derived-audit-lifecycle.md"
     )
     collapsed = " ".join(text.split())
 
@@ -173,45 +195,72 @@ def test_correction_is_bounded_in_the_same_workspace_before_reaudit() -> None:
         " `tasks.json` and `tasks.md`"
     ) in collapsed
     assert (
-        "bounded by the exact finding IDs, proposal decision, source evidence,"
-        " and stated impact."
+        "A finding-driven correction is bounded by the exact finding IDs,"
+        " proposal decision, source evidence, and stated impact."
     ) in collapsed
-    assert "copied sources and proposal context are preserved" in collapsed
     assert (
-        "does not expand the proposal scope or "
-        "replace its decision." in collapsed
+        "Correction does not require an audit report, a proposal baseline,"
+        " or a re-audit."
+    ) in collapsed
+    assert (
+        "The same path covers ordinary in-place correction when no audit"
+        " exists: it remains limited to the plan-owned files and preserved"
+        " source context."
+    ) in collapsed
+    assert "The audit report remains immutable." in collapsed
+    assert (
+        "does not expand the proposal scope or replace its decision."
+        in collapsed
     )
     assert (
         "`plan-writer` owns the revised snapshot in that same existing"
-        " plan workspace" in collapsed
-    )
+        " plan workspace"
+    ) in collapsed
     assert (
-        "The revised snapshot transitions to **Mandatory re-audit** rather than"
-        " directly to a passed state."
+        "Publication of the revised snapshot does not enter an audit state"
+        " and does not create a re-audit obligation."
+    ) in collapsed
+    assert (
+        "an optional independent follow-up review occurs only on a new"
+        " explicit request naming the revised immutable snapshot."
+    ) in collapsed
+    assert (
+        "without a new request, the revised plan remains unchanged and no"
+        " report is created."
     ) in collapsed
 
 
-def test_proposal_derived_workflows_keep_audits_and_fixes_in_scope() -> None:
-    """Verify workflow summaries retain external audits and in-place fixes."""
+def test_proposal_derived_workflows_keep_optional_audits_and_in_place_fixes(
+) -> None:
+    """Verify workflow summaries retain optional audits and in-place fixes."""
     references = (
         "skills/planning-pipeline-architecture/reference/proposal-to-plan.md",
-        "skills/planning-pipeline-architecture/reference/analysis-to-proposal-to-plan.md",
+        "skills/planning-pipeline-architecture/reference/"
+        "analysis-to-proposal-to-plan.md",
     )
     for relative in references:
         collapsed = " ".join(_text(relative).split())
         lowered = collapsed.lower()
         assert ".audit/" in collapsed
         assert "same existing plan workspace" in collapsed
-        assert "mandatory" in lowered
-        assert "re-audit" in lowered
+        assert "explicit audit request" in collapsed
+        assert "no audit report is created" in collapsed
+        assert (
+            "does not require an audit report or a proposal baseline"
+            in collapsed
+        )
+        assert "creates no re-audit obligation" in collapsed
+        assert "follow-up review is optional" in collapsed
         assert "read-only" in lowered
+        assert "mandatory" not in lowered
 
 
 def test_blocked_handoffs_preserve_exact_needed_input_and_impact() -> None:
     """Verify blocked handoffs specify exact inputs and resulting impacts."""
     data = _fixture()
     text = _text(
-        "skills/planning-pipeline-architecture/reference/proposal-derived-audit-lifecycle.md"
+        "skills/planning-pipeline-architecture/reference/"
+        "proposal-derived-audit-lifecycle.md"
     )
     lowered = _normalized(text)
     assert "exact needed input" in lowered

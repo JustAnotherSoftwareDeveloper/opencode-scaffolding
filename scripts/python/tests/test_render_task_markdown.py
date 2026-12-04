@@ -81,10 +81,106 @@ def test_render_task_markdown_renders_valid_full_schema_packet(
     )
     content = output.read_text()
     assert output == tmp_path / "tasks.md"
-    assert "## Task 1\n\nPurpose: Render Markdown." in content
+    assert "## Task 1 — render\n\nPurpose: Render Markdown." in content
     assert content.startswith("# Task Plan\n")
     assert packet["slug"] == "render-a-plan"
     assert "render-a-plan" not in content
+
+
+def test_render_task_markdown_renders_dependency_with_reason(
+    tmp_path: Path,
+) -> None:
+    """Verify a dependency edge renders its task ID and reason."""
+    packet = _packet()
+    packet["tasks"][0]["dependencies"] = [
+        {"taskId": "design", "reason": "Needs the design contract."}
+    ]
+
+    content = render_task_markdown(packet, tmp_path / "tasks.md").read_text()
+
+    assert "### Task 1 Dependencies" in content
+    assert "- `design` - Needs the design contract." in content
+
+
+def test_render_task_markdown_renders_dependency_without_reason(
+    tmp_path: Path,
+) -> None:
+    """Verify a dependency edge renders its task ID when no reason is given."""
+    packet = _packet()
+    packet["tasks"][0]["dependencies"] = [{"taskId": "design"}]
+
+    content = render_task_markdown(packet, tmp_path / "tasks.md").read_text()
+
+    assert "\n- `design`\n" in content
+    assert "- `design` - " not in content
+
+
+def test_render_task_markdown_renders_empty_dependencies_as_none(
+    tmp_path: Path,
+) -> None:
+    """Verify a task without dependency edges renders the empty case."""
+    content = render_task_markdown(_packet(), tmp_path / "tasks.md").read_text()
+
+    dependencies = content.split("### Task 1 Dependencies\n\n", 1)[1]
+
+    assert dependencies.split("\n\n", 1)[0] == "- None."
+
+
+def test_render_task_markdown_renders_verification_coverage_observables(
+    tmp_path: Path,
+) -> None:
+    """Verify verification-coverage observables render without a label."""
+    packet = _packet()
+    packet["tasks"][0]["verificationCoverage"] = {
+        "observable": [
+            "Markdown output exists.",
+            "Heading contains the task ID.",
+        ]
+    }
+
+    content = render_task_markdown(packet, tmp_path / "tasks.md").read_text()
+
+    assert "### Task 1 Verification Coverage" in content
+    assert "- Markdown output exists." in content
+    assert "- Heading contains the task ID." in content
+    assert "- Coverage:" not in content
+
+
+def test_render_task_markdown_renders_optional_coverage_label(
+    tmp_path: Path,
+) -> None:
+    """Verify the optional coverage label renders before observables."""
+    packet = _packet()
+    packet["tasks"][0]["verificationCoverage"] = {
+        "observable": ["Markdown output exists."],
+        "coverage": "partial",
+    }
+
+    content = render_task_markdown(packet, tmp_path / "tasks.md").read_text()
+
+    assert "- Coverage: partial" in content
+    assert content.index("- Coverage: partial") < content.index(
+        "- Markdown output exists."
+    )
+
+
+def test_render_task_markdown_is_deterministic(tmp_path: Path) -> None:
+    """Verify equivalent packets render byte-identical Markdown."""
+    packet = _packet()
+    packet["tasks"][0]["dependencies"] = [
+        {"taskId": "design", "reason": "Line one\nline two."}
+    ]
+    packet["tasks"][0]["verificationCoverage"] = {
+        "observable": ["First check.", "Second check."],
+        "coverage": "complete",
+    }
+
+    first = render_task_markdown(packet, tmp_path / "first.md").read_text()
+    second = render_task_markdown(packet, tmp_path / "second.md").read_text()
+
+    assert first == second
+    assert "- `design` - Line one line two." in first
+    assert "- Coverage: complete" in first
 
 
 def test_render_task_markdown_uses_unique_headings_and_preserves_task_content(
@@ -116,6 +212,8 @@ def test_render_task_markdown_uses_unique_headings_and_preserves_task_content(
     content = output.read_text()
     headings = [line for line in content.splitlines() if line.startswith("#")]
     assert len(headings) == len(set(headings))
+    assert "## Task 1 — render" in headings
+    assert "## Task 2 — review" in headings
     assert all(
         not heading.endswith((".", "!", "?", ":", ";")) for heading in headings
     )

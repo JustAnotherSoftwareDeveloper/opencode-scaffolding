@@ -31,7 +31,7 @@
       "id": "proposal-derived-forward-lifecycle",
       "kind": "supported-planning",
       "mode": "planning",
-      "request": "Describe the proposal-recorded, plan-writer, audit-pending, findings, bounded-fix, revised-plan, and mandatory re-audit lifecycle.",
+      "request": "Describe the proposal-recorded, plan-writer, optional explicit audit, pass-or-findings, ordinary bounded correction, revised-plan, and optional follow-up review lifecycle.",
       "expected": {
         "names": ["planning-pipeline-architecture"],
         "paths": ["skills/planning-pipeline-architecture/SKILL.md"]
@@ -51,7 +51,7 @@
       "id": "bounded-finding-fix-handoff",
       "kind": "supported-planning",
       "mode": "planning",
-      "request": "Identify the plan-writer-owned bounded fix and mandatory re-audit after an independent plan-audit finding.",
+      "request": "Identify the plan-writer-owned ordinary correction after an independent plan-audit finding and the separate optional follow-up review.",
       "expected": {
         "names": ["planning-pipeline-architecture"],
         "paths": ["skills/planning-pipeline-architecture/SKILL.md"]
@@ -113,25 +113,25 @@
       "id": "changed-proposal-decision",
       "owner": "proposal",
       "needed_input": "the revised authoritative proposal section, decision delta, and supporting evidence identity",
-      "impact": "the existing plan snapshot is stale for audit and cannot enter a plan-writer fix"
+      "impact": "the existing plan snapshot is stale for audit and cannot enter a plan-writer fix until a new proposal baseline is available, a requested audit or a finding-driven correction remains blocked until then; no automatic audit obligation follows from the change"
     },
     {
       "id": "missing-evidence",
       "owner": "proposal",
       "needed_input": "named source path or an explicit Evidence Gap: disposition identifying what is unavailable",
-      "impact": "the affected decision, plan traceability, or audit criterion remains blocked"
+      "impact": "the affected decision, plan traceability, or audit criterion remains blocked and no claim can be promoted from Assumption: to evidence; a requested audit or a finding-driven correction that depends on the missing evidence remains blocked"
     },
     {
       "id": "baseline-drift",
       "owner": "plan-audit",
       "needed_input": "authoritative proposal baseline plus the changed-file identity and manifest/digest evidence",
-      "impact": "the immutable snapshot is not auditable, so no pass or finding-driven fix handoff is valid"
+      "impact": "the immutable snapshot is not auditable, so no pass or finding-driven fix handoff is valid until the baseline and plan context are reconciled; a requested audit or a finding-driven correction remains blocked; ordinary plan-owned correction is unaffected"
     },
     {
       "id": "unavailable-exact-collector-capability",
       "owner": "plan-audit",
       "needed_input": "a fresh collector-backed record naming the exact plan-audit operation, class, and SKILL.md path",
-      "impact": "audit remains pending and blocked, with no fallback assignment, passive planning reference, pass, or finding result"
+      "impact": "a requested audit remains pending and blocked, with no fallback assignment, passive planning reference, pass, or finding result"
     }
   ]
 }

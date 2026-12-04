@@ -60,7 +60,7 @@ def _render(data: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                f"## Task {index}",
+                f"## Task {index} — {task['taskId']}",
                 "",
                 f"Purpose: {task['purpose']}",
                 "",
@@ -68,6 +68,24 @@ def _render(data: dict[str, Any]) -> str:
                 "",
                 task["context"],
             ]
+        )
+        lines.extend(["", f"### Task {index} Dependencies", ""])
+        for dependency in task["dependencies"]:
+            if "reason" in dependency:
+                lines.append(
+                    f"- `{dependency['taskId']}` - "
+                    f"{_inline_text(dependency['reason'])}"
+                )
+            else:
+                lines.append(f"- `{dependency['taskId']}`")
+        if not task["dependencies"]:
+            lines.append("- None.")
+        coverage = task["verificationCoverage"]
+        lines.extend(["", f"### Task {index} Verification Coverage", ""])
+        if "coverage" in coverage:
+            lines.append(f"- Coverage: {coverage['coverage']}")
+        lines.extend(
+            f"- {_inline_text(item)}" for item in coverage["observable"]
         )
         for heading, key in (
             ("Files To Read", "filesToRead"),
