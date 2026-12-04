@@ -1,59 +1,65 @@
 # Writing Methods By Task
 
-The [canonical writing-quality reference](./writing-quality.md) governs cross-cutting choices about reader fit, evidence, and format. These optional methods and examples address particular tasks; use only what helps the reader, not as a checklist. Publisher guidance linked below describes those publishers' practices, not proven effects or universal rules. Examples marked hypothetical are illustrative, not factual claims.
+The [canonical writing-quality reference](./writing-quality.md) owns the cross-cutting method: lead with the decision, make plain claims, state each obligation once, use structure only when it does real work, and revise in one pass. This page applies that method to four document forms. Cases are hypothetical illustrations, not factual claims, required templates, or additions to make mechanically. Publisher guidance linked below describes those publishers' practices, not proven effects or universal rules.
 
 ## Procedures
 
-At the point of action, include the context and detail needed for a reader to take the step and recognize what follows. Depending on the task, that may mean a goal, command or placeholder explanation, expected result, rationale, or a clear indication that a step is optional. Split an unwieldy step or link to a repeated procedure rather than making every step carry every detail. Google's [developer-procedure guidance](https://developers.google.com/style/procedures) describes these as choices for its technical documentation, not general Markdown requirements.
+Google's [developer-procedure guidance](https://developers.google.com/style/procedures) describes choices for its technical documentation, not general Markdown requirements. Apply the canonical decision and structure guidance to what belongs at the point of action.
 
-**Hypothetical contrast:**
+**Hypothetical how-to, before:**
 
-- **Too thin:** “Export the report.”
-- **At the point of action:** “To save a CSV copy, run `tool export --format csv`. The command writes `report.csv` in the current directory. This step is optional if you only need the on-screen report.”
+> To export a report, follow these steps. Step 1: Consider whether you need a CSV copy. Step 2: Run `tool export --format csv`. Step 3: The command writes `report.csv` in the current directory. Step 4: This step is optional if you only need the on-screen report.
 
-The second version supplies a goal, action, expected location, and optionality because those details help the imagined reader complete and verify this task. A real procedure should use its actual command and behavior; do not infer output or prerequisites from the example.
+**After:**
 
-## Recommendations
+> To save a CSV copy, run `tool export --format csv`. The command writes `report.csv` in the current directory. Skip this step if you only need the on-screen report.
 
-Make the force of a statement clear in its own context: is it a binding requirement, advice, or one available option? When recommending action, give enough support to connect the evidence to an actor and feasible next action. Do not adopt a universal modal-word policy or a fixed recommendation template. Google's distinctions among requirements, recommendations, and options reflect its [prescriptive developer-documentation guidance](https://developers.google.com/style/prescriptive-documentation); SMART criteria and audit-specific wording belong to their respective evaluation and audit settings.
+The revision states the goal and expected result before the action, removes a four-step scaffold that carried no real sequence, and states the optional condition once at the point of use. It keeps the command and output location. A real procedure should use its actual command and behavior; do not infer output or prerequisites from the example.
 
-**Hypothetical contrast:**
+## Policies And README Instructions
 
-- **Vague:** “The team should improve onboarding.”
-- **Recommendation:** “In this hypothetical pilot review, five support cases involved the same setup step. We recommend that the onboarding team add an example at that step before the next pilot; estimate implementation effort before committing to a release date.”
+Google's distinctions among requirements, recommendations, and options reflect its [prescriptive developer-documentation guidance](https://developers.google.com/style/prescriptive-documentation); SMART criteria and audit-specific wording belong to their respective evaluation and audit settings. Apply the canonical plain-claim and single-obligation guidance to the force and placement of each statement.
 
-The example labels its invented evidence and action as a recommendation, not a requirement. A stronger commitment would need support from the relevant policy, evidence, authority, and implementation constraints.
+**Hypothetical README policy, before:**
 
-## Analysis And Comparison
+> Our onboarding process delivers a seamless, world-class experience. All contributors must run the setup check before opening a pull request. First complete the setup check. Next open the pull request. Remember: you must run the setup check before opening a pull request. Before opening a pull request, always run the setup check.
 
-For analytical prose, distinguish observed results from interpretation when that difference matters, and explain method, uncertainty, or scope limits when they affect what readers may conclude. A comparison can contextualize a result when a suitable baseline exists, but do not force one or imply causality the evidence cannot establish. Government analysis and report-writing guidance offers examples for data and report settings ([Government Analysis Function](https://analysisfunction.civilservice.gov.uk/policy-store/writing-about-data/), [Department for Education](https://assets.publishing.service.gov.uk/media/67489b9d5ba46550018cebd8/Research_reports_guidance.pdf), and [GOV.UK evaluation guidance](https://www.gov.uk/guidance/use-your-results-evaluating-digital-health-products)); it does not prescribe one report structure for all prose. These baseline comparisons differ from the option-choice example below.
+**After:**
 
-**Hypothetical before-and-after example:**
+> Run the setup check before opening a pull request. It verifies the local toolchain and reports missing dependencies. The pull request may proceed when the check passes.
 
-- **Overclaim:** “The release made the service more reliable.”
-- **Evidence-calibrated:** “In this hypothetical sample, recorded failures fell from 12 of 100 requests before the release to 8 of 100 afterward. That is a four-percentage-point decline in the observed samples; without a suitable comparison or other causal evidence, these figures alone do not show that the release caused it.”
+The revision replaces evaluative framing with the concrete requirement and its purpose, states the obligation once at the point of action, and removes the introduction, checklist, and closing restatements. The safety reason stays next to the requirement, and the canonical safety-repetition exception applies if the rule must appear in more than one place.
 
-The second version names the comparison, states the observation, and limits the inference. In another task, a relevant comparison might be a prior period, another group, or a target—or no comparison may be suitable. Keep findings, interpretations, and recommendations distinct when blending them would hide the reasoning.
+## Reports And Proposals
 
-### Comparing Options
+Government analysis and report-writing guidance offers examples for data and report settings ([Government Analysis Function](https://analysisfunction.civilservice.gov.uk/policy-store/writing-about-data/), [Department for Education](https://assets.publishing.service.gov.uk/media/67489b9d5ba46550018cebd8/Research_reports_guidance.pdf), and [GOV.UK evaluation guidance](https://www.gov.uk/guidance/use-your-results-evaluating-digital-health-products)); it does not prescribe one report structure for all prose. Apply the canonical decision, analysis, and option-comparison guidance in [Writing quality](./writing-quality.md#support-the-point).
 
-When a reader must choose among alternatives, identify the decision and the criteria that matter to it. Compare options on a common basis only where the evidence permits; make material trade-offs visible and state uncertainty or missing evidence that could change the choice. This is an optional editorial method, not a publisher-prescribed framework; the sources cited above address contextualizing results against baselines, not a universal method for ranking alternatives. No matrix, single score, or winner is required.
+**Hypothetical proposal, before:**
 
-**Hypothetical option comparison:** Suppose a team is choosing between two proposed approaches. Approach A would take less effort to set up but allow fewer local adjustments; approach B would allow more adjustments but require more ongoing maintenance. Compare those trade-offs against the team's actual priorities. If its maintenance capacity is uncertain, state whether that uncertainty could change the choice; recommend an approach only if the priorities and available evidence support doing so.
+> Phase 1: Context. Phase 2: Observations. Phase 3: Analysis. Phase 4: Recommendation. The pilot was a transformative success that significantly improved the workflow. In the sampled teams, completion time fell from 14 days to 11 days.
 
-## Reference Entries
+**After:**
 
-For lookup-oriented reference, answer likely questions about the specific element's behavior and boundaries rather than restating its name or type. Defaults, conditions, return behavior, prerequisites, errors, and exceptions are useful only where they apply. Microsoft's [reference-documentation guidance](https://learn.microsoft.com/en-us/style-guide/developer-content/reference-documentation) and Google's [API-reference guidance](https://developers.google.com/style/api-reference-comments) concern software/API material; their fields are not a template for unrelated prose.
+> Adopt the pilot for the next quarter. In the sampled teams, median completion time fell from 14 days to 11 days. The sample measured speed, not quality, so the recommendation covers speed only.
 
-**Hypothetical API-entry contrast:**
+The revision puts the recommendation first, replaces phase scaffolding and an evaluative claim with the observed comparison, and names the limit that qualifies the decision. The figures are hypothetical; a real report should use its inspected evidence and keep findings, interpretations, and recommendations distinct.
 
-- **Thin:** `retryLimit`: integer.
-- **More useful lookup detail:** `retryLimit` is an integer from 0 to 5; the default is 0, which disables retries. A positive value allows that many retries after a timeout. Permission errors are not retried.
+## Reference And Explanation
 
-The added detail makes the fictional field's default, range, behavior, and exception findable. Include only behavior verified for the actual API; link to a tutorial for broader conceptual or procedural explanation when that better serves the reader.
+Microsoft's [reference-documentation guidance](https://learn.microsoft.com/en-us/style-guide/developer-content/reference-documentation) and Google's [API-reference guidance](https://developers.google.com/style/api-reference-comments) concern software and API material; their fields are not a template for unrelated prose. Apply the canonical plain-claim and structure guidance to whether a lookup needs steps.
 
-## Layered Detail And Document Forms
+**Hypothetical field reference, before:**
 
-When one surface cannot serve distinct reader needs without hiding the main point or omitting needed depth, consider a concise summary with technical detail in the body or an appendix, a link to deeper material, or separate outputs for genuinely different audiences. Keep essential meaning on the main path and make optional depth findable. Public-sector report guidance describes such options in its own settings ([Department for Education](https://assets.publishing.service.gov.uk/media/67489b9d5ba46550018cebd8/Research_reports_guidance.pdf) and [ATSDR](https://www.atsdr.cdc.gov/pha-guidance/putting_it_all_together/tips-for-preparing-written-documents.html)); it does not mean every document needs an appendix or multiple versions.
+> Step 1: Understand `retryLimit`. Step 2: Note that it is an integer. Step 3: Values range from 0 to 5. Step 4: The default is 0, which disables retries.
 
-**Hypothetical choice:** A public summary might state the principal finding and its material limitation, while a linked technical appendix explains sampling and calculations needed by specialist readers. If the added layer would not answer a distinct reader need—or would make a key qualification harder to find—keep the explanation together instead.
+**After:**
+
+> `retryLimit` is an integer from 0 to 5. The default is 0, which disables retries. A positive value allows that many retries after a timeout. Permission errors are not retried.
+
+The revision removes steps that describe a lookup rather than a sequence, states behavior and boundaries directly, and keeps the exception findable. Include only behavior verified for the actual API; link to a tutorial for broader conceptual or procedural explanation when that better serves the reader.
+
+## Placement And Layered Detail
+
+Placement and layering are supporting concerns. The binding keep-or-split rule lives in [Writing quality](./writing-quality.md#keep-or-split-deliberately); this page does not restate it. Use that rule only after the main point is visible and the substance is complete.
+
+**Hypothetical choice:** A public summary might state the principal finding and its material limitation, while a linked technical appendix explains sampling and calculations needed by specialist readers. If the added layer would not answer a distinct reader need, or would make a key qualification harder to find, keep the explanation together instead.

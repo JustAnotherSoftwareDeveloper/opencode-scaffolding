@@ -1,6 +1,6 @@
 ---
 name: markdown-writing-guide
-description: "Use as passive guidance when authoring or substantively revising prose in Markdown or Markdown-like content."
+description: "Use as passive guidance when authoring or substantively revising prose in Markdown or Markdown-like content, including decision visibility, plain claims, single obligations, and purposeful structure."
 selection:
   role: reference
   tags:
@@ -22,10 +22,12 @@ class: documentation
 
 Use this passive reference when a task asks you to author or substantively revise prose in Markdown or Markdown-like content. Select it because of the prose work, not a `.md` path, artifact type, or skill class.
 
+The working method is to lead with the decision, make plain claims, state each obligation once, use structure only when it does real work, and finish with a revision pass. [Writing quality](reference/writing-quality.md) owns that method and its limits. [Writing methods by task](reference/writing-methods-by-task.md) shows the method on instructional and non-instructional forms.
+
 ## Documentation Files
 
-- [Writing quality](reference/writing-quality.md) — reader fit, substance, evidence, specificity, concision, tone, examples, and format fit.
-- [Writing methods by task](reference/writing-methods-by-task.md) — optional methods and examples for particular tasks and document forms.
+- [Writing quality](reference/writing-quality.md) — the canonical method for decision visibility, plain claims, single obligations, purposeful structure, and revision, plus reader fit, substance, evidence, specificity, concision, tone, and format fit.
+- [Writing methods by task](reference/writing-methods-by-task.md) — compact before-and-after cases for procedures, policies and READMEs, reports and proposals, reference and explanation, and supporting placement.
 
 ## Keep Local Contracts Authoritative
 
@@ -36,5 +38,3 @@ This skill is passive: it owns no workflow or authority, does not load reference
 ## Docs
 
 See the [Documentation Files](#documentation-files) listing above for file descriptions.
-
-Base directory for this skill: `file:///home/michael/.config/opencode/skills/markdown-writing-guide`

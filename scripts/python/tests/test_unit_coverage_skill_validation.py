@@ -161,41 +161,45 @@ def test_frontmatter_name_description_and_class_checks_report_contracts(
     assert not checks.check_description_prefix(bad_planning.parent).passed
 
 
-def test_docs_examples_and_reference_index_checks_cover_empty_and_present_cases(
+def test_docs_examples_and_reference_route_checks_cover_present_cases(
     tmp_path: Path,
 ) -> None:
-    """Check final Docs sections, forbidden Examples, and reference indexes."""
+    """Check forbidden Examples and reference route presence and absence."""
     skill = _write_skill(tmp_path)
-    assert checks.check_docs_last_section(skill.parent).passed
     assert checks.check_no_examples_section(skill.parent).passed
-    assert checks.check_reference_readme_exists(skill.parent).passed
+    assert checks.check_reference_route(skill.parent).passed
 
     skill.write_text(
         skill.read_text(encoding="utf-8") + "## Examples\nExample.\n## Later\n",
         encoding="utf-8",
     )
-    assert not checks.check_docs_last_section(skill.parent).passed
     assert not checks.check_no_examples_section(skill.parent).passed
 
     references = skill.parent / "reference"
     references.mkdir()
-    assert checks.check_reference_readme_exists(skill.parent).passed
+    assert checks.check_reference_route(skill.parent).passed
     (references / "guide.md").write_text("# Guide\n", encoding="utf-8")
-    missing_index = checks.check_reference_readme_exists(skill.parent)
-    assert not missing_index.passed
-    assert "README.md" in missing_index.detail
+    missing_route = checks.check_reference_route(skill.parent)
+    assert not missing_route.passed
+    assert "names no route" in missing_route.detail
+    skill.write_text(
+        skill.read_text(encoding="utf-8") + "[Guide](./reference/guide.md)\n",
+        encoding="utf-8",
+    )
+    assert checks.check_reference_route(skill.parent).passed
     (references / "README.md").write_text("# Index\n", encoding="utf-8")
-    assert checks.check_reference_readme_exists(skill.parent).passed
+    assert checks.check_reference_route(skill.parent).passed
 
     empty = tmp_path / "empty"
     empty.mkdir()
-    assert not checks.check_docs_last_section(empty).passed
     assert not checks.check_no_examples_section(empty).passed
+    assert checks.check_reference_route(empty).passed
 
     no_headings = tmp_path / "no-headings"
     no_headings.mkdir()
     (no_headings / "SKILL.md").write_text("Plain content.\n", encoding="utf-8")
-    assert "No H2" in checks.check_docs_last_section(no_headings).detail
+    assert checks.check_no_examples_section(no_headings).passed
+    assert checks.check_reference_route(no_headings).passed
 
 
 def test_voice_and_placeholder_checks_honor_prose_and_skip_rules(
@@ -347,14 +351,37 @@ def test_registry_omits_physical_line_rule_and_keeps_other_checks(
         "name-matches-dir",
         "description-prefix",
         "class-valid",
-        "docs-last-section",
-        "reference-readme-exists",
+        "reference-route",
         "no-examples-section",
         "no-declarative-voice",
         "no-placeholders",
         "cross-references-exist",
     ]
     assert all(result["passed"] for result in checks_result)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Body without a navigation heading.\n",
+        "## Procedure\n1. First step.\n2. Second step.\n"
+        "## Guardrails\nKeep scope.\n",
+    ],
+    ids=["no-h2", "later-non-navigation-h2"],
+)
+def test_short_skill_without_navigation_section_passes(
+    tmp_path: Path, body: str
+) -> None:
+    """Accept short skills with no navigation heading and no final rule."""
+    skill = _write_skill(tmp_path, body=body)
+
+    results = registry.run_all(skill.parent)["checks"]
+    names = [result["name"] for result in results]
+
+    assert "docs-last-section" not in names
+    assert "reference-route" in names
+    assert all(result["passed"] for result in results)
+    assert checks.check_reference_route(skill.parent).passed
 
 
 def test_cross_reference_check_resolves_root_and_file_relative_links(

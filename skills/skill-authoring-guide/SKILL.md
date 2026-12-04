@@ -18,8 +18,9 @@ class: documentation
 
 # Skill Authoring Guide
 
-Use this guide to create or review one valid, readable profile for direct semantic
-selection. Factory and template maintenance are separate operations.
+Use this guide to create or review one valid, readable skill: its selection profile,
+authored body, and entry-point/reference structure. Factory and template maintenance are
+separate operations.
 
 ## Reference Files
 
@@ -33,10 +34,10 @@ selection. Factory and template maintenance are separate operations.
   examples, and discrimination rules for filled content.
 - [Skill cross-references](./reference/cross-references.md) — Explicit skill loading
   and the canonical skill-to-document reference syntax.
-- [Progressive disclosure](./reference/progressive-disclosure.md) — Compact entry
-  points, deterministic conformance evidence, and `TABLE-001`'s narrow exception for
-  only the exact fenced `Output Format` example in `display-tasks/SKILL.md` and its
-  required single Markdown table renderer output with no surrounding commentary.
+- [Progressive disclosure](./reference/progressive-disclosure.md) — When instructions
+  stay in `SKILL.md` or move to references, the reader and loader route, mandatory
+  common-path retention, one-hop discoverability, and the enforcement status of the
+  conformance rules, including `TABLE-001`'s narrow exception.
 
 Read the relevant reference before editing. Validate the completed profile and examples
 with the repository skill validator.

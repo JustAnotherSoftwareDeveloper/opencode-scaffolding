@@ -30,4 +30,7 @@ Describe `selection` as evidence for direct selection. Name the six tag groups e
 
 Do not describe cues, signatures, facets, registries, rankers, renderers, compatibility
 routing, popularity, or scoring. Do not make a heading or tag restate the skill name.
-Put detailed rules in reference files and keep `SKILL.md` as an index.
+Keep `SKILL.md` as the operative entry point: keep short, mandatory, common-path rules
+visible, move only detail a distinct reader, task, depth, or maintenance need justifies,
+and make moved material reachable in one hop. See
+[Progressive disclosure](./progressive-disclosure.md).

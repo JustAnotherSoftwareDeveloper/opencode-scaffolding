@@ -9,7 +9,7 @@ selection:
     outputs: [reference context]
     topics: [<<reference-subject>>]
     environments: [<<environment>>]
-     constraints: [passive, no side effects]
+    constraints: [passive, no side effects]
   aliases: [<<alias>>] # optional recognition-only wording
   use_when: [the request needs <<domain-context>> reference material]
   not_for: [executing a workflow or changing the referenced artifact]
@@ -69,11 +69,19 @@ corresponding declaration bullet instead of substituting it.
   URI retains its current form.
 -->
 
+# Shared Reference Library
+
+This skill owns the `<<domain>>` reference store and supplies its contents on request;
+it performs no execution, procedures, or side effects.
+
 `aliases` is optional recognition-only metadata. Use it only for alternate wording
 that should resolve to this skill's canonical `name`; it must not create another
 skill, change ownership or class, or authorize routing, delegation, or loading.
 
-# Shared Reference Library
+> **Normative scaffold (template-only note; remove after instantiation):** This file is
+> the normative documentation-class scaffold for a new workspace. Copy it and substitute
+> every declared placeholder. Blocks marked **Illustrative** are examples only and are
+> not normative substitution content.
 
 > **Editorial constraint:** Do not use Markdown tables in filled content. Use bullets
 > for peer rules, paragraphs for connected reasoning, definition lists for
@@ -110,3 +118,9 @@ Choose and read only the listed files relevant to what you need to learn or refe
 
 See the [Documentation Files](#documentation-files) listing above for file descriptions.
 Base directory for this skill: `file:///<<path-to-skill-directory>>`
+
+> **Optional history and fixture section (template-only note; remove after
+> instantiation):** A completed workspace may add `## History and Fixture Notes` as its
+> final section to record history, version snapshots, or fixture notes. The section is
+> optional: do not add an empty section just to satisfy this convention. It must not
+> contain operative instructions.

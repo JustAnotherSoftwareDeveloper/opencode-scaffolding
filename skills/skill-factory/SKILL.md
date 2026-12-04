@@ -27,47 +27,34 @@ class: operation
 
 Create or update one skill workspace and validate its direct-selection profile.
 
-## Normalize Input
+## Required Loads
 
-1. Determine the skill name, mode, class, requirements, and source material.
-2. Load `skill-authoring-guide` and read its relevant canonical references for
-   frontmatter, tags, authoring style, trigger evaluation, and progressive disclosure.
-   Use `skill-authoring-guide -> reference/cross-references.md` for shared pointers.
-   Reading a skill's `SKILL.md` never replaces its skill-tool load.
-   Load relevant class and maintenance references; use template guidance separately
-   when needed. The guide owns authoring policy; these references do not replace this
-   factory workflow. When authoring or substantively revising filled Markdown prose in
-   the one selected workspace, apply the shared guide only where compatible with
-   `skill-authoring-guide`, applicable class templates and profile policy,
-   semantic-form and `TABLE-001` rules, disclosure limits, and the local artifact
-   contract. For direct use outside canonical-packet execution, load
-   `markdown-writing-guide` and read
-   `markdown-writing-guide -> reference/writing-quality.md` before drafting. For
-   canonical packets, read that reference before drafting only when
-   `markdown-writing-guide` is explicitly assigned and successfully loaded. Do not
-   self-load an undeclared guide; have the task author resolve its fit within the
-   packet's two-documentation-skill maximum.
-3. Derive the profile from the owned request, inputs, outputs, and nearest competitors,
-   applying `skill-authoring-guide -> reference/tagging-guide.md` and
-   `skill-authoring-guide -> reference/trigger-evaluation.md`.
+- `skill-authoring-guide` — required; owns frontmatter, tags, triggers, authoring
+  style, and progressive disclosure. Read its progressive-disclosure reference for the
+  structure decision.
+- `skill-template-library` — required single passive load; read only the exact class
+  template the detailed procedure names. It grants no write, execution, delegation, or
+  transitive authority.
+- `markdown-writing-guide` — conditional; load it only when a canonical packet declares
+  it and it loads successfully, or for direct use outside a canonical packet when prose
+  is authored or substantively revised. Read
+  `markdown-writing-guide -> reference/writing-quality.md` before drafting. Do not
+  self-load an undeclared guide.
 
 ## Procedure
 
-1. Read `./reference/workflow-create-update.md` in full. Confirm the request is
-   limited to one workspace.
-2. Create or update only the `name`, `description`, `selection`, and `class`
-   frontmatter fields. Add supported profile fields only when explicitly required.
-   Follow `skill-authoring-guide -> reference/frontmatter-rules.md`.
-3. Apply `skill-authoring-guide -> reference/tagging-guide.md` and `skill-authoring-guide -> reference/trigger-evaluation.md` when deriving grouped tags and selection conditions from the request contract.
-4. Preserve the skill body. Update all examples or evaluation cases relevant to the
-   profile.
-5. For changed filled content, apply `skill-authoring-guide -> reference/authoring-style.md`
-   and `skill-authoring-guide -> reference/progressive-disclosure.md`, including
-   semantic form and `TABLE-001` policy.
-6. Before handoff, validate every changed `SKILL.md` with the shared profile validator.
-7. Run the repository's Markdown lint command on every modified Markdown file.
-8. Perform a separate human review of semantic form choice; lint does not establish
-   prose clarity, comprehension, navigation quality, or task success.
+1. Read `./reference/workflow-create-update.md` in full. It is the single normative
+   procedure for the profile decisions, the structure decision, the class-template copy
+   test, the decision-and-claim reconciliation, blockers, validation, and review.
+2. Confirm the request is limited to one workspace under `skills/<name>/`. The factory
+   writes only that workspace and never edits the template library.
+3. Apply the procedure and keep its evidence: actual template source paths, declared
+   substitutions or omissions, copy and validation commands and results, and the final
+   artifact path that passed. Report an open judgment item as a review dependency, not
+   as completion.
+4. Run both validators and the per-file Markdown lint recorded in the procedure.
+5. Perform the separate human review; validator and lint evidence does not establish
+   prose clarity, decision completeness, or task success.
 
 Family migration is a workflow applied as bounded updates through this operation;
 there is no standalone migration operation. Taxonomy, ownership policy, review, and
@@ -75,17 +62,15 @@ passive reference authority belong to their canonical owners.
 
 ## Self-Validation
 
-- Review the profile against `skill-authoring-guide -> reference/frontmatter-rules.md`,
-  `skill-authoring-guide -> reference/tagging-guide.md`, and
-  `skill-authoring-guide -> reference/trigger-evaluation.md`. Correct profile
-  discrepancies in the target workspace. Report canonical-policy conflicts without
-  changing the guide under this task.
-- Review changed filled content against `skill-authoring-guide -> reference/authoring-style.md`
-  and `skill-authoring-guide -> reference/progressive-disclosure.md`, including
-  semantic form and `TABLE-001`.
-- Keep deterministic lint evidence separate from human clarity judgment.
-- Confirm the shared validator passes before declaring the workspace complete.
+- Confirm the detailed procedure was read and its structure, copy-test, reconciliation,
+  and validation evidence exists.
+- Confirm the structure decision names the main path, the moved material and its
+  reason, a one-hop route when references exist, the hidden-mandatory-rule check, and
+  the duplication check.
+- Confirm the class step shape recorded in the detailed procedure holds.
+- Confirm both validators pass and per-file Markdown lint is clean, kept separate from
+  human judgment.
 
 ## Docs
 
-See `./reference/workflow-create-update.md` for detailed create and update procedures.
+See `./reference/workflow-create-update.md` for the single normative procedure.
