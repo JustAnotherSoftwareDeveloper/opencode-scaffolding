@@ -1,22 +1,24 @@
 # Proposal To Plan
 
-`proposal-to-plan` - `proposal`, `plan-writer`, `plan-audit` - Traces an authorized proposal decision through a source-preserving plan and its proposal-derived audit handoffs.
+`proposal-to-plan` - `proposal`, `plan-writer`, `plan-audit` - Traces an authorized proposal decision through a source-preserving plan workspace, an optional audit, and ordinary in-place correction.
 
 **Use when:** A decision record and its supporting evidence require a source-preserving task plan.
 
 ## Purpose
 
-This workflow preserves decision evidence through plan publication and the audit
-handoff. The proposal workspace provides decision context, scope boundaries,
-requirements, and open engineering decisions for `plan-writer`.
+This workflow preserves decision evidence through plan publication. The proposal
+workspace provides decision context, scope boundaries, requirements, and open
+engineering decisions for `plan-writer`. Publication and correction do not require an
+audit; an explicit audit request is the only condition that adds an audit handoff.
 
 ## Passive Boundary
 
 This reference describes workflow states, artifacts, owners, and handoffs only. It is
 passive and non-transitive: it grants no executable steps, tools, writes, delegation,
-skill loading, approval, or completion authority. `plan-audit` is an independent,
-read-only report owner; `plan-writer` alone owns bounded plan correction. The full
-proposal-derived audit lifecycle is described in the
+skill loading, approval, or completion authority. `plan-writer` alone owns plan
+authoring and bounded correction. When an audit is explicitly requested, `plan-audit`
+is an independent, read-only report owner. The optional audit, correction, and
+follow-up states are described in the
 [proposal-derived audit lifecycle](./proposal-derived-audit-lifecycle.md).
 
 ## Sequence
@@ -28,18 +30,28 @@ proposal-derived audit lifecycle is described in the
    conditions and the states that do not cause this transition.
 3. `Plan authored` is owned by `plan-writer` and is represented by the plan workspace
    with `tasks.json`, `tasks.md`, and preserved source context.
-4. A published proposal-derived plan transitions to `Audit pending`, owned by
-   `plan-audit`, with the exact plan snapshot and proposal baseline identified.
-5. `plan-audit` produces either `Audit passed` or `Audit findings` in a new external
+4. `Plan published` is owned by `plan-writer`. Publication is represented by the plan
+   workspace and its task artifacts. Publication does not, on its own, enter an audit
+   state or create an audit obligation; the published plan may remain the terminal
+   artifact of this route.
+5. Audit is optional. An explicit audit request is the only condition that adds an
+   audit handoff. On request, `plan-audit` reviews the exact plan snapshot and proposal
+   baseline and produces either `Audit passed` or `Audit findings` in a new external
    Markdown report under repository-root `.audit/`:
    - **`Audit passed`:** the report records the pass disposition.
    - **`Audit findings`:** the read-only report identifies bounded remediation by
      stable finding ID and impact; it does not change the audited plan.
-6. For findings, `plan-writer` makes a bounded correction to `tasks.json` and
-   `tasks.md` in the same existing plan workspace, preserving its proposal and source
-   context. The resulting revised snapshot requires a new `plan-audit` report under
-   `.audit/`; this mandatory re-audit is read-only and applies to that revised
-   snapshot. The full state description is in the
+   Without an explicit audit request, no audit report is created and no audit state is
+   entered.
+6. Correction is owned by `plan-writer` and occurs in the same existing plan
+   workspace. An ordinary correction edits `tasks.json` and `tasks.md` while
+   preserving the plan's proposal and source context; it does not require an audit
+   report or a proposal baseline and creates no re-audit obligation. When an audit
+   produced findings, the correction remains bounded by the exact finding IDs and
+   stated impact. A follow-up review is optional and occurs only on a new explicit
+   request naming the revised snapshot; `plan-audit` then produces a new read-only
+   report under `.audit/` for that snapshot. Without a new request, the revised plan
+   remains unchanged and no report is created. The full state description is in the
    [proposal-derived audit lifecycle](./proposal-derived-audit-lifecycle.md).
 
 ## Artifacts
@@ -47,10 +59,9 @@ proposal-derived audit lifecycle is described in the
 - Proposal workspace.
 - Proposal source documents and any additional planning evidence.
 - Plan workspace containing `tasks.json` and `tasks.md`.
-- External audit report under repository-root `.audit/`, containing the pass or
-  finding disposition.
-- Revised plan snapshot in the same existing plan workspace when a bounded finding
-  correction exists.
+- External audit report under repository-root `.audit/` when an audit is explicitly
+  requested, containing the pass or finding disposition.
+- Revised plan snapshot in the same existing plan workspace when a correction exists.
 
 ## Notes
 
@@ -60,5 +71,8 @@ proposal-derived audit lifecycle is described in the
 - Unverified material remains labeled as `Assumption:` in task context.
 - Proposal-derived requirements, decisions, constraints, and verification criteria
   retain a `Proposal-derived:` label in plan context.
+- A correction preserves the plan's proposal and source traceability.
 - Audit findings retain their exact finding IDs and the impact that bounds any
-  plan-writer fix.
+  `plan-writer` fix.
+- An audit pass creates no approval, correction, or follow-up obligation; a later
+  review requires a new explicit request.

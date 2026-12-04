@@ -5,6 +5,6 @@
 - [Plan Only](./plan-only.md) creates a source-preserving plan from explicit source documents, with no proposal-derived audit by default.
 - [Analysis To Proposal](./analysis-to-proposal.md) turns a persisted assessment into an evidence-backed decision workspace.
 - [Analysis To Plan](./analysis-to-plan.md) turns a persisted assessment into a source-preserving plan without a decision workspace.
-- [Proposal To Plan](./proposal-to-plan.md) requires proposal authorization before planning and enters audit pending when the proposal-derived plan is published.
-- [Analysis To Proposal To Plan](./analysis-to-proposal-to-plan.md) covers the full path from assessment through authorized decision and plan to proposal-derived audit handoffs.
-- [Proposal-Derived Audit Lifecycle](./proposal-derived-audit-lifecycle.md) defines audit, bounded-fix, revised-plan, and mandatory re-audit handoffs for proposal-derived plans.
+- [Proposal To Plan](./proposal-to-plan.md) traces an authorized proposal decision into a source-preserving plan workspace with optional audit and ordinary in-place correction.
+- [Analysis To Proposal To Plan](./analysis-to-proposal-to-plan.md) covers the full path from assessment through authorized decision and source-preserving planning, with optional audit review.
+- [Proposal-Derived Audit Lifecycle](./proposal-derived-audit-lifecycle.md) defines optional audit, ordinary bounded correction, revised-plan, and optional follow-up review states for proposal-derived plans.

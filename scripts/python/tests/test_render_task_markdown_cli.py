@@ -70,7 +70,12 @@ def test_cli_renders_markdown(tmp_path: Path) -> None:
     with runner.isolated_filesystem(temp_dir=tmp_path):
         input_file = Path.cwd() / "tasks.json"
         output_file = Path.cwd() / "tasks.md"
-        input_file.write_text(json.dumps(_packet()))
+        packet = _packet()
+        packet["tasks"][0]["dependencies"] = [
+            {"taskId": "source", "reason": "Consumes the source packet."}
+        ]
+        packet["tasks"][0]["verificationCoverage"]["coverage"] = "complete"
+        input_file.write_text(json.dumps(packet))
         result = runner.invoke(
             main,
             [
@@ -83,8 +88,35 @@ def test_cli_renders_markdown(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     assert output_file.is_file()
     content = output_file.read_text()
-    assert "## Task 1\n\nPurpose: Render Markdown." in content
+    assert "## Task 1 — render\n\nPurpose: Render Markdown." in content
     assert "### Task 1 Context" in content
+    assert "### Task 1 Dependencies" in content
+    assert "- `source` - Consumes the source packet." in content
+    assert "### Task 1 Verification Coverage" in content
+    assert "- Coverage: complete" in content
+    assert "- Markdown output exists." in content
+
+
+def test_cli_preserves_existing_output_without_overwrite_flag(
+    tmp_path: Path,
+) -> None:
+    """Verify the CLI leaves existing Markdown intact without the flag."""
+    runner = CliRunner()
+    with runner.isolated_filesystem(temp_dir=tmp_path):
+        input_file = Path.cwd() / "tasks.json"
+        output_file = Path.cwd() / "tasks.md"
+        input_file.write_text(json.dumps(_packet()))
+        output_file.write_text("preserve\n")
+
+        result = runner.invoke(
+            main,
+            ["--input", str(input_file), "--output", str(output_file)],
+        )
+
+        assert result.exit_code == 3
+        assert "Error:" in result.stderr
+        assert "Traceback" not in result.output
+        assert output_file.read_text() == "preserve\n"
 
 
 def test_cli_overwrites_only_with_explicit_flag(tmp_path: Path) -> None:

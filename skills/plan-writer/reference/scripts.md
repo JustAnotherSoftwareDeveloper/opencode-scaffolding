@@ -1,6 +1,6 @@
 # Script Contracts
 
-During initial creation, skill step 12 writes the completed draft to a `mktemp` file.
+During initial creation, skill step 13 writes the completed draft to a `mktemp` file.
 Run `init-task-packet` with that populated `DRAFT_PATH`; the sequence stops on a
 publication error and removes the draft on success or failure. Move the published
 packet to `tasks.json`, validate the state file, then render `tasks.md` from it.
@@ -22,14 +22,21 @@ uv run --project ~/.config/opencode/scripts/python render-task-markdown \
   --output "$PLAN_DIR/tasks.md"
 ```
 
-`DRAFT_PATH` is the caller's populated temporary draft from skill step 12, removed
+`DRAFT_PATH` is the caller's populated temporary draft from skill step 13, removed
 after publication. `PUBLISHED_PATH` is the path printed by `init-task-packet`.
 Validation uses the state-file form only; do not combine a positional input path with
 `--state-file`.
 
-For a bounded plan-owned correction after an audit finding, validate the revised
-`tasks.json` in the existing `$PLAN_DIR` without automatic edits. Inspect any diff and
-apply only fixes authorized by the exact finding before retrying validation:
+## Bounded Correction
+
+For a bounded plan-owned correction from a caller request or optional findings,
+work in the existing `$PLAN_DIR` and change only its `tasks.json` and `tasks.md`.
+The request, a supplied finding extract, or an optional audit report defines what
+may change. Proposal linkage is context only: the same sequence applies to a
+standalone plan and to a proposal-linked plan, and neither mode requires a proposal
+baseline.
+
+Validate the existing `tasks.json` in place without automatic edits:
 
 ```bash
 uv run --project ~/.config/opencode/scripts/python validate-task-structure \
@@ -37,7 +44,12 @@ uv run --project ~/.config/opencode/scripts/python validate-task-structure \
   --schema ~/.config/opencode/skills/breakdown-tasks/schema/task-packet.schema.json
 ```
 
-After validation succeeds, rerender only that workspace's existing `tasks.md`:
+Inspect any errors and diff, apply only the fixes the request or exact finding IDs
+authorize, and retry until validation succeeds. Block if a required fix falls
+outside plan-writer's write scope.
+
+After validation succeeds, regenerate only that workspace's existing `tasks.md` from
+the authoritative `tasks.json`:
 
 ```bash
 uv run --project ~/.config/opencode/scripts/python render-task-markdown \
@@ -48,4 +60,9 @@ uv run --project ~/.config/opencode/scripts/python render-task-markdown \
 
 `--overwrite` is limited to the existing rendered task document in the same plan
 workspace. It is not used for initial publication or to replace any other artifact.
-Correction does not invoke `init-task-packet` or create a new plan workspace.
+
+A proposal baseline, an audit report, an audit manifest, and a fresh re-audit are
+not correction preconditions, and correction never republishes the packet or creates
+a new plan workspace. A targeted `plan-audit` is optional only when the caller
+requests it and is never a routine step. These steps add no command or flag beyond
+the existing validator and renderer options shown above.
