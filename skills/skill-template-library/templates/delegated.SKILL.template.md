@@ -9,18 +9,26 @@ selection:
     outputs: [bounded deliverable]
     topics: [<<task subject>>]
     environments: [OpenCode worker]
-     constraints: [declared files, declared skills]
+    constraints: [declared files, declared skills]
   aliases: [<<alias>>] # optional recognition-only wording
   use_when: [an orchestrator delegates <<owned-operation>>]
   not_for: [interactive orchestration or unbounded discovery]
 class: delegated
 ---
 
+# Delegated Worker
+
+This skill's purpose is to <<owned-operation>>, and it owns its bounded deliverable; it
+does not orchestrate.
+
 `aliases` is optional recognition-only metadata. Use it only for alternate wording
 that should resolve to this skill's canonical `name`; it must not create another
 skill, change ownership or class, or authorize routing, delegation, or loading.
 
-# Delegated Worker
+> **Normative scaffold (template-only note; remove after instantiation):** This file is
+> the normative delegated-class scaffold for a new workspace. Copy it and substitute
+> every declared placeholder. Blocks marked **Illustrative** are examples only and are
+> not normative substitution content.
 
 > **Editorial constraint:** Do not use Markdown tables when filling this template. Use bullet lists, definition lists, or subsection headings for structured data.
 
@@ -122,3 +130,9 @@ The worker agent contract remains the authority for the surrounding result envel
 ## Docs
 
 See `./reference/README.md` for documentation of supporting files.
+
+> **Optional history and fixture section (template-only note; remove after
+> instantiation):** A completed workspace may add `## History and Fixture Notes` as its
+> final section to record history, version snapshots, or fixture notes. The section is
+> optional: do not add an empty section just to satisfy this convention. It must not
+> contain operative instructions.

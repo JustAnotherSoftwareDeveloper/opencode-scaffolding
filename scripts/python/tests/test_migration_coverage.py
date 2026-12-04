@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -33,13 +35,12 @@ from lib.skill_validator.checks import (
     check_class_valid,
     check_cross_references_exist,
     check_description_prefix,
-    check_docs_last_section,
     check_frontmatter_valid,
     check_name_matches_dir,
     check_no_declarative_voice,
     check_no_examples_section,
     check_no_placeholders,
-    check_reference_readme_exists,
+    check_reference_route,
 )
 from lib.skill_validator.registry import run_all
 from lib.validate_skill_meta.core import (
@@ -332,23 +333,31 @@ def test_validate_skill_meta_core_and_cli(tmp_path: Path) -> None:
 def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
     """Verify skill validator checks and CLI error reporting."""
     skill = write_skill(tmp_path)
-    (skill.parent / "reference").mkdir()
-    (skill.parent / "reference" / "README.md").write_text(
-        "# docs", encoding="utf-8"
+    reference_dir = skill.parent / "reference"
+    reference_dir.mkdir()
+    (reference_dir / "README.md").write_text(
+        "# docs\n\n- [Details](./details.md)\n", encoding="utf-8"
+    )
+    (reference_dir / "details.md").write_text("# Detail\n", encoding="utf-8")
+    skill.write_text(
+        skill.read_text(encoding="utf-8")
+        + "- [Reference index](./reference/README.md)\n",
+        encoding="utf-8",
     )
     assert check_frontmatter_valid(skill.parent).passed
     assert check_name_matches_dir(skill.parent).passed
     assert check_description_prefix(skill.parent).passed
     assert check_class_valid(skill.parent).passed
-    assert check_docs_last_section(skill.parent).passed
-    assert check_reference_readme_exists(skill.parent).passed
+    assert check_reference_route(skill.parent).passed
     assert check_no_examples_section(skill.parent).passed
-    assert "one-sentence-per-line" not in {
-        check["name"] for check in run_all(skill.parent)["checks"]
-    }
+    names = {check["name"] for check in run_all(skill.parent)["checks"]}
+    assert "one-sentence-per-line" not in names
+    assert "docs-last-section" not in names
     assert check_no_declarative_voice(skill.parent).passed
     assert check_no_placeholders(skill.parent).passed
     assert check_cross_references_exist(skill.parent).passed
+    result = CliRunner().invoke(validator_main, [str(skill.parent)])
+    assert result.exit_code == 0, result.output
     bad = tmp_path / "bad"
     bad.mkdir()
     (bad / "SKILL.md").write_text(
@@ -357,7 +366,6 @@ def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert not check_frontmatter_valid(bad).passed
-    assert not check_docs_last_section(bad).passed
     assert not check_no_examples_section(bad).passed
     assert not check_no_declarative_voice(bad).passed
     assert not check_no_placeholders(bad).passed
@@ -365,6 +373,61 @@ def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
     assert run_all(bad)["checks"]
     result = CliRunner().invoke(validator_main, [str(bad)])
     assert result.exit_code == 1
+
+
+@pytest.mark.integration
+def test_skill_validator_cli_reports_route_exit_codes(
+    tmp_path: Path,
+) -> None:
+    """Return real process exits for routed and missing-route skills."""
+    valid = write_skill(tmp_path, "route-valid")
+    (valid.parent / "reference").mkdir()
+    (valid.parent / "reference" / "details.md").write_text(
+        "# Details\n", encoding="utf-8"
+    )
+    valid.write_text(
+        valid.read_text(encoding="utf-8")
+        + "- [Details](./reference/details.md)\n",
+        encoding="utf-8",
+    )
+    project_root = Path(__file__).resolve().parents[1]
+    passed = subprocess.run(
+        [sys.executable, "-m", "cli.skill_validator", str(valid.parent)],
+        cwd=project_root,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert passed.returncode == 0, passed.stderr
+    passed_payload = json.loads(passed.stdout)
+    assert next(
+        check
+        for check in passed_payload["checks"]
+        if check["name"] == "reference-route"
+    )["passed"]
+
+    invalid = write_skill(tmp_path, "route-invalid")
+    invalid.write_text(
+        invalid.read_text(encoding="utf-8")
+        + "- [Missing](./reference/missing.md)\n",
+        encoding="utf-8",
+    )
+    failed = subprocess.run(
+        [sys.executable, "-m", "cli.skill_validator", str(invalid.parent)],
+        cwd=project_root,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert failed.returncode == 1
+    failed_payload = json.loads(failed.stdout)
+    route_result = next(
+        check
+        for check in failed_payload["checks"]
+        if check["name"] == "reference-route"
+    )
+    assert route_result["passed"] is False
+    assert "reference/missing.md" in route_result["detail"]
 
 
 @pytest.mark.unit
@@ -395,45 +458,64 @@ def test_validator_voice_check_preserves_documentation_class_facts(
 
 
 @pytest.mark.unit
-def test_reference_readme_is_required_only_for_local_reference_files(
+def test_reference_route_requires_a_named_resolvable_route(
     tmp_path: Path,
 ) -> None:
-    """Verify a reference README is required only for local documents."""
+    """Verify a route is required only for local reference files."""
     skill_dir = write_skill(tmp_path).parent
-    assert check_reference_readme_exists(skill_dir).passed
+    assert check_reference_route(skill_dir).passed
     assert all(check["passed"] for check in run_all(skill_dir)["checks"])
 
     reference_dir = skill_dir / "reference"
     reference_dir.mkdir()
-    (reference_dir / "empty").mkdir()
-    assert check_reference_readme_exists(skill_dir).passed
+    assert check_reference_route(skill_dir).passed
 
     index_path = reference_dir / "README.md"
-    index_path.write_text("# Reference Index\n", encoding="utf-8")
-    assert check_reference_readme_exists(skill_dir).passed
-    index_path.unlink()
+    index_path.write_text(
+        "# Reference Index\n\n- `details.md`\n", encoding="utf-8"
+    )
+    (reference_dir / "details.md").write_text("# Details\n", encoding="utf-8")
+    orphan = check_reference_route(skill_dir)
+    assert not orphan.passed
+    assert "names no route" in orphan.detail
 
-    nested = reference_dir / "nested"
-    nested.mkdir()
-    (nested / "rules.md").write_text("# Rules\n", encoding="utf-8")
-    missing_index = check_reference_readme_exists(skill_dir)
-    assert not missing_index.passed
-    assert "reference/README.md" in missing_index.detail
-    assert not all(check["passed"] for check in run_all(skill_dir)["checks"])
-
-    index_path.write_text("# Reference Index\n", encoding="utf-8")
-    assert check_reference_readme_exists(skill_dir).passed
+    skill_file = skill_dir / "SKILL.md"
+    skill_file.write_text(
+        skill_file.read_text(encoding="utf-8")
+        + "- [Reference index](./reference/README.md)\n",
+        encoding="utf-8",
+    )
+    assert check_reference_route(skill_dir).passed
     assert all(check["passed"] for check in run_all(skill_dir)["checks"])
+
+    index_path.write_text(
+        "# Reference Index\n\n- [Details](./details.md)\n- `missing.md`\n",
+        encoding="utf-8",
+    )
+    missing_detail = check_reference_route(skill_dir)
+    assert not missing_detail.passed
+    assert "reference/missing.md" in missing_detail.detail
 
 
 @pytest.mark.unit
-def test_reference_readme_condition_does_not_waive_docs_last_section(
+def test_reference_route_does_not_require_a_navigation_section(
     tmp_path: Path,
 ) -> None:
-    """Verify a reference README does not waive the final-docs-section rule."""
+    """Verify a direct route passes with no final navigation heading."""
     skill = write_skill(tmp_path)
     skill.write_text(
-        skill.read_text(encoding="utf-8") + "## Guardrails\n", encoding="utf-8"
+        skill.read_text(encoding="utf-8").replace(
+            "# Demo\nUse it.\n## Docs\nDocumentation.\n",
+            "# Demo\nUse it.\n",
+        )
+        + "- [Details](./reference/details.md)\n",
+        encoding="utf-8",
     )
-    assert check_reference_readme_exists(skill.parent).passed
-    assert not check_docs_last_section(skill.parent).passed
+    reference_dir = skill.parent / "reference"
+    reference_dir.mkdir()
+    (reference_dir / "details.md").write_text("# Details\n", encoding="utf-8")
+
+    assert check_reference_route(skill.parent).passed
+    results = run_all(skill.parent)["checks"]
+    assert all(check["passed"] for check in results)
+    assert "docs-last-section" not in {check["name"] for check in results}

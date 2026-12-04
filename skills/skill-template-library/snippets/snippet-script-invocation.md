@@ -1,5 +1,11 @@
 # Script Invocation
 
+> **Illustrative snippet (snippet-only note; remove after instantiation):** This
+> snippet is an illustrative template, not a normative description of a specific
+> workspace. Replace every `<...>` placeholder with the concrete name or path
+> declared by the containing skill before use. An unresolved placeholder is not a
+> valid invocation.
+
 ## Decision Criteria: When to Use Each Runtime
 
 Choose a script runtime based on objective criteria. Scripts are appropriate when work is deterministic, repeatable, token-intensive, or has well-defined I/O.
@@ -50,23 +56,23 @@ uv run --project ~/.config/opencode/scripts/python <entry-point> [args]
 - `src/cli/` — CLI entry points, using click decorators.
 - `src/lib/` — Library logic, organized by domain.
 - `tests/` — Tests, using pytest with CliRunner for CLI integration tests.
-- Coverage target: 100% (`fail_under = 100` in pyproject.toml).
+- Coverage target: 85% (`fail_under = 85` in `scripts/python/pyproject.toml`).
 - Non-interactive; exit non-zero on failure; errors to stderr.
 
 ### Node Invocation
 
-Before invoking, replace `<script-name>` with the selected script's kebab-case **Script name** input. It must match the script key in `~/.config/opencode/scripts/node/package.json` and the basename in `src/cli/<script-name>.ts`; use that same concrete name in the command and every `<script-name>` path below.
+Before invoking, replace `<script-name>` with the exact key registered under `"scripts"` in `~/.config/opencode/scripts/node/package.json`, and replace `<file-stem>` with the kebab-case stem of that script's CLI file under `src/cli/`. For a new script the key and stem normally coincide, but they need not: the checked-in `lint:md` key runs `src/cli/lint-md.ts`. Use the concrete key in the command and the concrete stem in every `<file-stem>` path below.
 
 ```shell
 bun run --cwd ~/.config/opencode/scripts/node <script-name> [args]
 ```
 
 **Directory layout conventions:**
-- `src/cli/<script-name>.ts` — CLI entry points, using cleye.
-- `src/lib/<script-name>/` — Per-script library packages.
+- `src/cli/<file-stem>.ts` — CLI entry points, using cleye.
+- `src/lib/<file-stem>/` — Per-script library packages.
 - `src/lib/shared/` — Shared utilities for cross-script use.
-- `tests/<script-name>.test.ts` — Unit tests.
-- `tests/<script-name>.cli.test.ts` — CLI integration tests.
+- `tests/<file-stem>.test.ts` — Unit tests.
+- `tests/<file-stem>.cli.test.ts` — CLI integration tests.
 - `package.json`, `tsconfig.json`, `biome.json` — Tooling configuration.
 - Non-interactive; exit non-zero on failure; errors to stderr.
 

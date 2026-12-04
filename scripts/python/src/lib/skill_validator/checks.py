@@ -184,50 +184,147 @@ def check_class_valid(skill_dir: Path) -> CheckResult:
     )
 
 
-def check_docs_last_section(skill_dir: Path) -> CheckResult:
-    """Check 5: SKILL.md ends with a Docs or References navigation section."""
-    content = _read_skill_md(skill_dir)
-    if content is None:
-        return CheckResult("docs-last-section", False, "SKILL.md not found")
+_FENCED_CODE_PATTERN = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
+_HTML_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.DOTALL)
+_MARKDOWN_DESTINATION_PATTERN = re.compile(
+    r"(!?)\[[^\]]*\]\(([^)\s]+\.md(?:#[^)]*)?)\)"
+)
+_INLINE_CODE_PATH_PATTERN = re.compile(r"`([^`\s]+\.md(?:#[^`\s]*)?)`")
 
-    # Find all H2 section headings (## ...)
-    headings = re.findall(r"^##\s+(.+)$", content, re.MULTILINE)
-    if not headings:
-        return CheckResult(
-            "docs-last-section", False, "No H2 sections found in SKILL.md"
-        )
 
-    last_heading = headings[-1].strip()
-    if last_heading in {"Docs", "References"}:
-        return CheckResult(
-            "docs-last-section", True, f"Last H2 section is '## {last_heading}'"
-        )
-    return CheckResult(
-        "docs-last-section",
-        False,
-        f"Last H2 section is '## {last_heading}', expected '## Docs' or "
-        "'## References'",
+def _named_md_targets(text: str) -> list[str]:
+    """Return relative .md destinations named by links or inline code.
+
+    Fenced code blocks and HTML comments are not live prose, so their
+    example links do not count as routes.
+    """
+    live = _FENCED_CODE_PATTERN.sub("", text)
+    live = _HTML_COMMENT_PATTERN.sub("", live)
+    targets = [
+        match.group(2)
+        for match in _MARKDOWN_DESTINATION_PATTERN.finditer(live)
+        if not match.group(1)
+    ]
+    targets.extend(
+        match.group(1) for match in _INLINE_CODE_PATH_PATTERN.finditer(live)
+    )
+    return targets
+
+
+def _relative_md_path(raw: str) -> str | None:
+    """Return a cleaned local relative path, or None for external targets."""
+    target = raw.strip()
+    if not target or target.startswith(("http://", "https://", "mailto:", "/")):
+        return None
+    target = target.split("#", 1)[0].split("?", 1)[0]
+    while target.startswith("./"):
+        target = target[2:]
+    if not target:
+        return None
+    return target
+
+
+def _resolve_within(base: Path, target: str) -> Path | None:
+    """Resolve target under base, or None when it escapes base."""
+    resolved = (base / target).resolve()
+    try:
+        resolved.relative_to(base.resolve())
+    except ValueError:
+        return None
+    return resolved
+
+
+def _is_named_reference_path(target: str) -> bool:
+    return target == "reference" or target.startswith("reference/")
+
+
+def check_reference_route(skill_dir: Path) -> CheckResult:
+    """Check 6: SKILL.md routes local reference files without an index."""
+    reference_dir = skill_dir / "reference"
+    has_reference_files = reference_dir.is_dir() and any(
+        candidate.is_file() for candidate in reference_dir.rglob("*")
     )
 
-
-def check_reference_readme_exists(skill_dir: Path) -> CheckResult:
-    """Check 6: local reference files have a root reference/README.md index."""
-    reference_dir = skill_dir / "reference"
-    path = reference_dir / "README.md"
-    if path.is_file():
+    content = _read_skill_md(skill_dir)
+    if content is None:
+        if has_reference_files:
+            return CheckResult("reference-route", False, "SKILL.md not found")
         return CheckResult(
-            "reference-readme-exists", True, "reference/README.md exists"
+            "reference-route", True, "No local reference files to route"
         )
-    if not reference_dir.is_dir() or not any(
-        candidate.is_file() for candidate in reference_dir.rglob("*")
-    ):
+
+    reference_root = reference_dir.resolve()
+    readme_path = (reference_dir / "README.md").resolve()
+    missing: list[str] = []
+    direct_route: str | None = None
+    readme_named = False
+
+    for raw in _named_md_targets(content):
+        target = _relative_md_path(raw)
+        if target is None or not _is_named_reference_path(target):
+            continue
+        resolved = _resolve_within(skill_dir, target)
+        if resolved is None or not resolved.is_file():
+            missing.append(target)
+            continue
+        if resolved == readme_path:
+            readme_named = True
+        else:
+            try:
+                resolved.relative_to(reference_root)
+            except ValueError:
+                continue
+            if direct_route is None:
+                direct_route = target
+
+    index_route = False
+    if readme_named:
+        readme_text = (reference_dir / "README.md").read_text(encoding="utf-8")
+        for raw in _named_md_targets(readme_text):
+            target = _relative_md_path(raw)
+            if target is None:
+                continue
+            resolved = _resolve_within(reference_dir, target)
+            if resolved is None:
+                continue
+            if not resolved.is_file():
+                missing.append(f"reference/{target}")
+                continue
+            if resolved != readme_path:
+                index_route = True
+
+    missing = list(dict.fromkeys(missing))
+    if missing:
+        detail_lines = missing[:5]
+        if len(missing) > 5:
+            detail_lines.append(f"... and {len(missing) - 5} more")
         return CheckResult(
-            "reference-readme-exists", True, "No local reference files to index"
+            "reference-route",
+            False,
+            "Named local reference path does not resolve: "
+            + "; ".join(detail_lines),
+        )
+    if not has_reference_files:
+        return CheckResult(
+            "reference-route", True, "No local reference files to route"
+        )
+    if direct_route is not None:
+        return CheckResult(
+            "reference-route",
+            True,
+            f"Entrypoint routes local reference detail: {direct_route}",
+        )
+    if index_route:
+        return CheckResult(
+            "reference-route",
+            True,
+            "Entrypoint routes reference/README.md with resolvable files",
         )
     return CheckResult(
-        "reference-readme-exists",
+        "reference-route",
         False,
-        "Local reference files exist but reference/README.md is missing",
+        "Local reference files exist but SKILL.md names no route to a detail "
+        "file or a non-empty reference/README.md",
     )
 
 

@@ -1,39 +1,48 @@
 # Schema Index
 
-Skill metadata has one shared top-level shape:
+Skill metadata has one shared profile contract. The detailed authoring contract is
+`../reference/selection-profile.md`, and the machine schema is
+`skills/skill-architect/references/skill-selection-profile.schema.json`. This page is a
+concise pointer, not a second binding source.
+
+## Illustrative Shape
+
+The block below is an illustrative shape example, not a validated profile and not a
+claim of validator support. Replace every value with the declaring skill's own.
 
 ```yaml
-name: skill-name
+name: example-skill
 selection:
-  role: owner | reference | support
+  role: owner
   tags:
-    actions: [verb]
-    inputs: [noun]
+    actions: [produce]
+    inputs: [request]
     outputs: [artifact]
-    topics: [domain]
-    environments: [context]
-    constraints: [boundary]
-  aliases: [alternate phrase]
-  use_when: [positive condition]
-  not_for: [explicit boundary]
-  supports: [skill-name]
-class: inline | planning | operation | documentation | delegated
+    topics: [example domain]
+    environments: [repository]
+    constraints: [bounded writes]
+  aliases: [example operation]
+  use_when: [the request asks for the example artifact]
+  not_for: [unrelated documentation lookup]
+  supports: [skill-template-library]
+class: operation
 ```
 
-`name`, `description`, `selection`, and `class` are required. Optional profile
-groups may be omitted when they have no useful values; empty groups are not a
-substitute for authoring a value. Lists preserve authored order and contain
-canonical, unique strings. `aliases` is optional recognition-only metadata: it may
-provide alternate wording for requests owned by the same skill, but it does not
-create a canonical identity, inventory entry, ownership boundary, routing rule,
-score, rank, threshold, delegation path, or compatibility route. The `name` remains
-the sole canonical identity and must match the skill directory. `supports` is
-directional and must not point to the skill itself.
+## Required Decisions
 
-This index documents the shared metadata contract; the presence of an alias example
-here does not by itself establish validator support.
+A new workspace records four decisions through existing fields:
 
-Class behavior and role invariants are documented in
-`../reference/selection-profile.md` and `skills/skill-architect/class-taxonomy.md`.
-Per-skill output schemas remain part of the producing skill's contract; this
-directory indexes metadata profiles rather than copying those schemas.
+- **Trigger** — `description` plus `selection.use_when`.
+- **Non-trigger** — `selection.not_for`.
+- **Ownership role** — `selection.role`.
+- **Scope** — `selection.use_when`, `selection.not_for`, `tags.constraints`, and
+  `tags.environments`.
+
+`name`, `description`, `selection`, and `class` are required. Within `selection`,
+`aliases`, `use_when`, `not_for`, and `supports` are optional to the schema. `use_when`
+and `not_for` remain optional to the schema and validator but are required authoring
+decisions for new workspaces; existing workspaces are not retroactively failed. See
+`../reference/selection-profile.md` for the detailed contract and field semantics.
+
+Per-skill output schemas remain part of the producing skill's contract; this directory
+indexes metadata profiles rather than copying those schemas.

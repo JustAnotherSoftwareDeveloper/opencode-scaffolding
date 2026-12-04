@@ -11,13 +11,12 @@ from .checks import (
     check_class_valid,
     check_cross_references_exist,
     check_description_prefix,
-    check_docs_last_section,
     check_frontmatter_valid,
     check_name_matches_dir,
     check_no_declarative_voice,
     check_no_examples_section,
     check_no_placeholders,
-    check_reference_readme_exists,
+    check_reference_route,
 )
 
 # ---------------------------------------------------------------------------
@@ -29,8 +28,7 @@ ALL_CHECKS: list[tuple[str, Callable[..., CheckResult]]] = [
     ("name-matches-dir", check_name_matches_dir),
     ("description-prefix", check_description_prefix),
     ("class-valid", check_class_valid),
-    ("docs-last-section", check_docs_last_section),
-    ("reference-readme-exists", check_reference_readme_exists),
+    ("reference-route", check_reference_route),
     ("no-examples-section", check_no_examples_section),
     ("no-declarative-voice", check_no_declarative_voice),
     ("no-placeholders", check_no_placeholders),
