@@ -1,0 +1,3 @@
+[
+  "tests/goldens/legacy-validator/collector/prefix-mismatch/SKILL.md: 'description' for class 'planning' must start with 'Use as planning reference'"
+]

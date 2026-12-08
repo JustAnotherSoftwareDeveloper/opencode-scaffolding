@@ -15,10 +15,7 @@ from lib.collect_skills.discovery import (
     get_standard_search_roots,
 )
 from lib.collect_skills.models import Skill, SkillIndex
-from lib.collect_skills.parser import (
-    extract_frontmatter,
-    validate_skill_frontmatter,
-)
+from lib.collect_skills.parser import extract_frontmatter
 from lib.collect_skills.skill_md import parse_skill_md
 from lib.shared.git import find_git_root as find_shared_git_root
 from lib.skill_metadata import (
@@ -254,27 +251,23 @@ def test_frontmatter_parsers_and_metadata_validation_cover_supported_shapes(
     parsed = parse_skill_md(valid, "extra")
     assert parsed is not None and parsed.version == "v1"
     assert parsed.path == str(valid.resolve())
-    assert validate_skill_frontmatter(_profile(), "sample-skill", valid) == []
-    errors = validate_skill_frontmatter(
-        {"name": "Bad Name", "description": "bad\ntext", "class": "bad"},
-        "another-dir",
-        valid,
-    )
-    assert any("must match" in error for error in errors)
-    assert any("single-line" in error for error in errors)
-    assert any("class" in error for error in errors)
-    invalid_scalars = validate_skill_frontmatter(
-        {"name": 3, "description": 4, "class": "operation"},
-        "sample-skill",
-        valid,
-    )
-    assert any(
-        "name' must be a non-empty string" in error for error in invalid_scalars
-    )
-    assert any(
-        "description' must be a non-empty string" in error
-        for error in invalid_scalars
-    )
+    normalized = normalize_skill_metadata(_profile())
+    assert normalized.name == "sample-skill"
+    with pytest.raises(SkillMetadataError, match="canonical skill name"):
+        normalize_skill_metadata(
+            {
+                "name": "Bad Name",
+                "description": "bad",
+                "class": "operation",
+                "selection": {"role": "owner", "tags": {"actions": ["test"]}},
+            }
+        )
+    with pytest.raises(SkillMetadataError, match="trimmed single-line"):
+        normalize_skill_metadata({**_profile(), "description": "bad\ntext"})
+    with pytest.raises(SkillMetadataError, match="canonical skill class"):
+        normalize_skill_metadata({**_profile(), "class": "bad"})
+    with pytest.raises(SkillMetadataError, match="trimmed single-line"):
+        normalize_skill_metadata({**_profile(), "name": 3})
 
     unclosed = tmp_path / "unclosed.md"
     unclosed.write_text("---\nname: incomplete\n", encoding="utf-8")

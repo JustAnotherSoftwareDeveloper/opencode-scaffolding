@@ -8,6 +8,7 @@ import remarkLintNoHeadingPunctuation from "remark-lint-no-heading-punctuation";
 import { lintProposalWorkspace } from "./proposal.ts";
 import type { LintProfile } from "./rules.ts";
 import { noTablesPlugin } from "./rules.ts";
+import { lintSkillDocument } from "./skill.ts";
 
 export interface Violation {
   filePath: string;
@@ -34,12 +35,16 @@ function buildPipeline() {
 /**
  * Lint a markdown file using the remark ecosystem.
  * Reads the file, runs the configured remark pipeline, and collects violations.
+ * The skill profile dispatches to its own PLACE-001 and TABLE-001 pipeline and
+ * never runs the generic or proposal rules.
  * Throws on read/processing errors.
  */
 export async function lintFile(
   filePath: string,
-  _profile: LintProfile = "generic",
+  profile: LintProfile = "generic",
 ): Promise<LintResult> {
+  if (profile === "skill") return lintSkillDocument(filePath);
+
   const fileContent = readFileSync(filePath, "utf-8");
 
   const pipeline = buildPipeline();

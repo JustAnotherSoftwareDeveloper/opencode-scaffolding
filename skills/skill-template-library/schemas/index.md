@@ -1,9 +1,9 @@
 # Schema Index
 
 Skill metadata has one shared profile contract. The detailed authoring contract is
-`../reference/selection-profile.md`, and the machine schema is
-`skills/skill-architect/references/skill-selection-profile.schema.json`. This page is a
-concise pointer, not a second binding source.
+`../reference/selection-profile.md`, and the canonical machine schema is
+`scripts/python/src/lib/skill_metadata/skill-selection.schema.json`, owned by the
+Python metadata package. This page is a concise pointer, not a second binding source.
 
 ## Illustrative Shape
 

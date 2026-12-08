@@ -1,19 +1,11 @@
-"""SKILL.md frontmatter extraction and validation."""
+"""SKILL.md frontmatter extraction for collector discovery."""
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
 import yaml
-
-from lib.collect_skills.skill_class import SkillClass
-from lib.skill_metadata import SkillMetadataError, normalize_skill_metadata
-
-# Matches kebab-case: lowercase letters and digits, hyphen-separated.
-SKILL_NAME_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
-_VALID_CLASSES = {item.value for item in SkillClass}
 
 
 def extract_frontmatter(file_path: Path) -> dict[str, Any] | None:
@@ -77,96 +69,3 @@ def extract_frontmatter(file_path: Path) -> dict[str, Any] | None:
         )
 
     return dict(parsed)
-
-
-def validate_skill_frontmatter(
-    frontmatter: dict[str, Any],
-    dir_name: str,
-    file_path: Path,
-    registry: object | None = None,
-) -> list[str]:
-    """Validate a parsed skill frontmatter dictionary.
-
-    Parameters
-    ----------
-    frontmatter:
-        The dictionary returned by :func:`extract_frontmatter`.
-    dir_name:
-        The name of the directory containing the skill (used to verify the
-        ``name`` field matches).
-    file_path:
-        Path to the SKILL.md file (included in error messages for traceability).
-
-    Returns:
-    -------
-    list[str]
-        A list of human-readable error messages.  An empty list means the
-        frontmatter is valid.
-    """
-    del registry
-    errors: list[str] = []
-
-    # --- name ----------------------------------------------------------------
-    name = frontmatter.get("name")
-
-    if name is None:
-        errors.append(f"{file_path}: missing 'name' field")
-    elif not isinstance(name, str) or not name.strip():
-        errors.append(f"{file_path}: 'name' must be a non-empty string")
-    else:
-        name_val: str = name.strip()
-
-        if not SKILL_NAME_RE.fullmatch(name_val):
-            errors.append(
-                f"{file_path}: 'name' ({name_val!r}) must match "
-                f"{SKILL_NAME_RE.pattern!r}"
-            )
-
-        if name_val != dir_name:
-            errors.append(
-                f"{file_path}: 'name' ({name_val!r}) must match "
-                f"directory name ({dir_name!r})"
-            )
-
-    # --- description ---------------------------------------------------------
-    description = frontmatter.get("description")
-
-    if description is None:
-        errors.append(f"{file_path}: missing 'description' field")
-    elif not isinstance(description, str) or not description.strip():
-        errors.append(f"{file_path}: 'description' must be a non-empty string")
-    elif (
-        description != description.strip()
-        or "\n" in description
-        or "\r" in description
-    ):
-        errors.append(
-            f"{file_path}: 'description' must be trimmed and single-line"
-        )
-
-    class_value = frontmatter.get("class")
-    if class_value is None:
-        errors.append(f"{file_path}: missing 'class' field")
-    elif not isinstance(class_value, str) or class_value not in _VALID_CLASSES:
-        errors.append(
-            f"{file_path}: 'class' must be one of: "
-            f"{', '.join(sorted(_VALID_CLASSES))}"
-        )
-    elif isinstance(description, str):
-        expected_prefix = (
-            "Use as planning reference"
-            if class_value == SkillClass.PLANNING.value
-            else "Use when"
-        )
-        if not description.startswith(expected_prefix):
-            errors.append(
-                f"{file_path}: 'description' for class {class_value!r} "
-                f"must start with {expected_prefix!r}"
-            )
-
-    try:
-        normalize_skill_metadata(frontmatter)
-    except SkillMetadataError as exc:
-        errors.append(f"{file_path}: selection metadata is invalid: {exc}")
-
-    return errors

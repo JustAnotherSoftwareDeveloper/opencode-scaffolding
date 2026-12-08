@@ -1,0 +1,3 @@
+[
+  "tests/goldens/legacy-validator/collector/invalid-metadata/SKILL.md: selection metadata is invalid: unknown metadata fields: unexpected"
+]

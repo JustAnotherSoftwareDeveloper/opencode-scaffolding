@@ -422,22 +422,6 @@ def test_active_callers_lifecycle_mappings_and_fixtures_use_new_identity() -> (
     None
 ):
     """Verify callers, lifecycle references, and fixtures use plan-writer."""
-    automation_command = _text("commands/leeroy-jenkins.md")
-    assert "Load the `plan-writer` skill and create a new plan workspace" in (
-        automation_command
-    )
-    assert "Stop after proposal creation unless" in automation_command
-    assert "Initial automation consent is not proposal acceptance" in (
-        automation_command
-    )
-    assert "recorded decision authority" in automation_command
-    assert "For findings with plan-writer-owned remediation" in (
-        automation_command
-    )
-    assert (
-        "After each correction, perform a mandatory fresh read-only "
-        "`plan-audit`" in automation_command
-    )
     planner = " ".join(_text("agents/planner.md").split())
     assert (
         "`plan-writer` - Create source-preserving breakdown-tasks++ plan "

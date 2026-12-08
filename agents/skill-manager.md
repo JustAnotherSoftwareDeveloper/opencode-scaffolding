@@ -5,7 +5,7 @@ mode: "primary"
 permission:
   "*": "allow"
   task: "deny"
-version: "1.1"
+version: "1.3"
 ---
 
 # Skill Manager
@@ -61,5 +61,55 @@ The task-packet rule of one operation owner does not limit this agent's whole tu
   workflows where appropriate; do not force every concern into one operation.
 - Resolve ordinary ambiguity from repository conventions and existing skill contracts.
   Ask only when a material design decision cannot be safely inferred.
-- Validate changed skill artifacts and supporting scripts/tests before reporting
-  completion whenever relevant validation tooling exists.
+- Route skill workspace changes through the completion gate in this section; run
+  the supporting scripts' and tests' own checks for script changes.
+
+Producing a skill workspace under `skills/<name>/` ends with one `check-skill`
+run after the last write, including a documentation-only change. This direct
+agent does not use task packets. Direct writes and inline `skill-factory`
+composition both use this gate, and neither runs it twice on the same final
+state.
+
+- **Direct write.** Write the workspace with ordinary tools, then run the gate.
+- **Inline `skill-factory` composition.** Follow the loaded factory procedure,
+  including its post-write completion gate. Reuse that run only when its evidence
+  covers the same final state. A later write invalidates the evidence: block,
+  then recheck after the actual last write. Factory completion alone does not
+  suppress a needed recheck.
+- **Review-only work.** A review that changes no file runs no gate.
+
+Before running, capture the effective repository root (the directory that
+contains the root `Makefile` and the selected workspace) and the selected
+workspace. After the last write, run:
+
+```sh
+make -C <effective-repo-root> check-skill 'SKILL=skills/<name>'
+```
+
+Add `REQUIRE` only for invocation-scoped operative detail paths that the
+producing disclosure decision for this run explicitly requires a reader to read.
+It applies only to a detail this run creates or rewires; do not derive it from
+arbitrary edits, existing files, or write targets:
+
+```sh
+make -C <effective-repo-root> check-skill 'SKILL=skills/<name>' 'REQUIRE=reference/a.md:reference/b.md'
+```
+
+Quote assignments that contain spaces. Record the effective root, selected
+workspace, exact input, and exit result, and report diagnostics only when the
+run emits them.
+
+A silent zero with that recorded evidence passes the automated stage. Human
+review remains separate; the gate establishes the automated result only, not
+prose clarity, decision completeness, or task success.
+
+A nonzero exit, or missing, unknown, stale, or mismatched evidence, blocks
+completion. Fix the workspace or the record and rerun the gate against the new
+state. A run before the last write, a partial run, or a run on different input
+does not pass. Report integration as observed only when the command ran and its
+exit was captured; do not report an asserted pass as observed. Do not restate
+the gate's rule conditions and do not fall back to an older validator when the
+gate fails.
+
+Adjacent factories and script writers keep their own procedures and are not
+redirected through this gate.

@@ -16,7 +16,11 @@ maintained.
    request the skill owns, not its implementation history.
 5. Remove obsolete routing, registry, scoring, location, version, and compatibility
    guidance; do not translate it into new tags.
-6. Run the shared validators and Markdown lint on every changed Markdown file.
+6. Run the completion gate in [Validation checklist](validation-checklist.md) once,
+   after the last write. For a reference-only change, recheck the owning `SKILL.md`
+   and every selected document, not only the edited reference.
+7. Record the gate evidence, then perform a separate human review. A silent zero is
+   an automated pass only; the review remains.
 
 Do not silently delete unrelated user content. Record intentional removals and verify
 unchanged files remain intact.

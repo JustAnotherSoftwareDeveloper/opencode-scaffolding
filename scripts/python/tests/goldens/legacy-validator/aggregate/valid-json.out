@@ -1,0 +1,51 @@
+{
+  "skill_name": "valid-skill",
+  "file_count": 1,
+  "checks": [
+    {
+      "name": "frontmatter-valid",
+      "passed": true,
+      "detail": "Valid frontmatter with name, description, selection profile, class"
+    },
+    {
+      "name": "name-matches-dir",
+      "passed": true,
+      "detail": "name 'valid-skill' matches directory 'valid-skill'"
+    },
+    {
+      "name": "description-prefix",
+      "passed": true,
+      "detail": "Description starts with 'Use when'"
+    },
+    {
+      "name": "class-valid",
+      "passed": true,
+      "detail": "Class 'operation' is valid"
+    },
+    {
+      "name": "reference-route",
+      "passed": true,
+      "detail": "No local reference files to route"
+    },
+    {
+      "name": "no-examples-section",
+      "passed": true,
+      "detail": "No examples section found"
+    },
+    {
+      "name": "no-declarative-voice",
+      "passed": true,
+      "detail": "No declarative voice or passive constructions detected"
+    },
+    {
+      "name": "no-placeholders",
+      "passed": true,
+      "detail": "No unreplaced <<placeholders>> found"
+    },
+    {
+      "name": "cross-references-exist",
+      "passed": true,
+      "detail": "All relative cross-references resolve to existing files"
+    }
+  ]
+}

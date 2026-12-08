@@ -20,7 +20,9 @@ class: documentation
 # Maintenance Reference
 
 This skill is a passive data store for the current direct-selection maintenance
-contract. It does not auto-read files when loaded.
+contract. It does not auto-read files when loaded. Update, migration, and validation
+share the root `check-skill` completion gate; the owning references carry the procedure
+and evidence.
 
 ## Documentation Files
 
@@ -29,7 +31,7 @@ references to consult.
 
 - [Update workflow](reference/update-workflow.md) — Defines current-scope update workflow and content integrity rules.
 - [Migration guide](reference/migration-guide.md) — Defines outright migration to the current profile.
-- [Validation checklist](reference/validation-checklist.md) — Lists shared-contract validation checks.
+- [Validation checklist](reference/validation-checklist.md) — Defines completion-gate evidence, retained compatibility commands, and the shell sweep.
 - [Gotchas](reference/gotchas.md) — Catalogues current profile maintenance pitfalls.
 
 ## Docs

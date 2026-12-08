@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from cli.evaluate_semantic_selection import main as evaluate_main
-from cli.skill_validator import cli as validator_main
 from cli.validate_skill_meta import main as meta_main
 from lib.collect_skills.discovery import (
     discover_all_skills,
@@ -20,10 +17,7 @@ from lib.collect_skills.discovery import (
     get_standard_search_roots,
 )
 from lib.collect_skills.models import Skill, SkillIndex
-from lib.collect_skills.parser import (
-    extract_frontmatter,
-    validate_skill_frontmatter,
-)
+from lib.collect_skills.parser import extract_frontmatter
 from lib.collect_skills.skill_md import parse_skill_md
 from lib.semantic_selection_evaluation.core import (
     EvaluationError,
@@ -31,18 +25,7 @@ from lib.semantic_selection_evaluation.core import (
     load_fixture,
     load_responses,
 )
-from lib.skill_validator.checks import (
-    check_class_valid,
-    check_cross_references_exist,
-    check_description_prefix,
-    check_frontmatter_valid,
-    check_name_matches_dir,
-    check_no_declarative_voice,
-    check_no_examples_section,
-    check_no_placeholders,
-    check_reference_route,
-)
-from lib.skill_validator.registry import run_all
+from lib.skill_validator.canonical import validate_skill_workspace
 from lib.validate_skill_meta.core import (
     _extract_frontmatter,
     validate_frontmatter,
@@ -145,10 +128,17 @@ def test_parser_and_skill_md_malformed_inputs(tmp_path: Path) -> None:
     bad = tmp_path / "bad.md"
     bad.write_text("---\nname: bad name\n---\n", encoding="utf-8")
     assert parse_skill_md(bad, "extra") is None
-    errors = validate_skill_frontmatter({}, "x", bad)
-    assert any("missing 'name'" in item for item in errors)
-    assert validate_skill_frontmatter(
-        {**profile("x"), "description": "wrong"}, "x", bad
+    from lib.skill_metadata import SkillMetadataError, normalize_skill_metadata
+
+    with pytest.raises(SkillMetadataError, match="name must be a trimmed"):
+        normalize_skill_metadata({})
+    # The retired collector helper enforced a description prefix; the canonical
+    # contract does not, so a trimmed single-line description is accepted.
+    assert (
+        normalize_skill_metadata(
+            {**profile("x"), "description": "wrong"}
+        ).description
+        == "wrong"
     )
 
 
@@ -330,8 +320,10 @@ def test_validate_skill_meta_core_and_cli(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
-def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
-    """Verify skill validator checks and CLI error reporting."""
+def test_canonical_workspace_validation_passes_a_clean_routed_skill(
+    tmp_path: Path,
+) -> None:
+    """Verify the canonical aggregate accepts a clean routed skill."""
     skill = write_skill(tmp_path)
     reference_dir = skill.parent / "reference"
     reference_dir.mkdir()
@@ -341,23 +333,12 @@ def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
     (reference_dir / "details.md").write_text("# Detail\n", encoding="utf-8")
     skill.write_text(
         skill.read_text(encoding="utf-8")
+        + "1. Validate.\n"
         + "- [Reference index](./reference/README.md)\n",
         encoding="utf-8",
     )
-    assert check_frontmatter_valid(skill.parent).passed
-    assert check_name_matches_dir(skill.parent).passed
-    assert check_description_prefix(skill.parent).passed
-    assert check_class_valid(skill.parent).passed
-    assert check_reference_route(skill.parent).passed
-    assert check_no_examples_section(skill.parent).passed
-    names = {check["name"] for check in run_all(skill.parent)["checks"]}
-    assert "one-sentence-per-line" not in names
-    assert "docs-last-section" not in names
-    assert check_no_declarative_voice(skill.parent).passed
-    assert check_no_placeholders(skill.parent).passed
-    assert check_cross_references_exist(skill.parent).passed
-    result = CliRunner().invoke(validator_main, [str(skill.parent)])
-    assert result.exit_code == 0, result.output
+    assert validate_skill_workspace(skill.parent) == ()
+
     bad = tmp_path / "bad"
     bad.mkdir()
     (bad / "SKILL.md").write_text(
@@ -365,157 +346,6 @@ def test_skill_validator_checks_and_cli(tmp_path: Path) -> None:
         "[link](./missing.md)",
         encoding="utf-8",
     )
-    assert not check_frontmatter_valid(bad).passed
-    assert not check_no_examples_section(bad).passed
-    assert not check_no_declarative_voice(bad).passed
-    assert not check_no_placeholders(bad).passed
-    assert not check_cross_references_exist(bad).passed
-    assert run_all(bad)["checks"]
-    result = CliRunner().invoke(validator_main, [str(bad)])
-    assert result.exit_code == 1
-
-
-@pytest.mark.integration
-def test_skill_validator_cli_reports_route_exit_codes(
-    tmp_path: Path,
-) -> None:
-    """Return real process exits for routed and missing-route skills."""
-    valid = write_skill(tmp_path, "route-valid")
-    (valid.parent / "reference").mkdir()
-    (valid.parent / "reference" / "details.md").write_text(
-        "# Details\n", encoding="utf-8"
-    )
-    valid.write_text(
-        valid.read_text(encoding="utf-8")
-        + "- [Details](./reference/details.md)\n",
-        encoding="utf-8",
-    )
-    project_root = Path(__file__).resolve().parents[1]
-    passed = subprocess.run(
-        [sys.executable, "-m", "cli.skill_validator", str(valid.parent)],
-        cwd=project_root,
-        capture_output=True,
-        check=False,
-        text=True,
-    )
-    assert passed.returncode == 0, passed.stderr
-    passed_payload = json.loads(passed.stdout)
-    assert next(
-        check
-        for check in passed_payload["checks"]
-        if check["name"] == "reference-route"
-    )["passed"]
-
-    invalid = write_skill(tmp_path, "route-invalid")
-    invalid.write_text(
-        invalid.read_text(encoding="utf-8")
-        + "- [Missing](./reference/missing.md)\n",
-        encoding="utf-8",
-    )
-    failed = subprocess.run(
-        [sys.executable, "-m", "cli.skill_validator", str(invalid.parent)],
-        cwd=project_root,
-        capture_output=True,
-        check=False,
-        text=True,
-    )
-    assert failed.returncode == 1
-    failed_payload = json.loads(failed.stdout)
-    route_result = next(
-        check
-        for check in failed_payload["checks"]
-        if check["name"] == "reference-route"
-    )
-    assert route_result["passed"] is False
-    assert "reference/missing.md" in route_result["detail"]
-
-
-@pytest.mark.unit
-def test_validator_voice_check_preserves_documentation_class_facts(
-    tmp_path: Path,
-) -> None:
-    """Accept descriptive taxonomy in a passive documentation skill."""
-    skill = write_skill(
-        tmp_path,
-        "project-reference",
-        **{
-            "class": "documentation",
-            "description": "Use when project context is needed",
-            "selection": {
-                "role": "reference",
-                "tags": {"actions": ["explain"]},
-            },
-        },
-    )
-    skill.write_text(
-        skill.read_text(encoding="utf-8")
-        + "\nThis reference is passive. The measurements are grouped by date.\n"
-        + "Examples are explanatory; no target system has been inspected "
-        "or executed here.\n",
-        encoding="utf-8",
-    )
-    assert check_no_declarative_voice(skill.parent).passed
-
-
-@pytest.mark.unit
-def test_reference_route_requires_a_named_resolvable_route(
-    tmp_path: Path,
-) -> None:
-    """Verify a route is required only for local reference files."""
-    skill_dir = write_skill(tmp_path).parent
-    assert check_reference_route(skill_dir).passed
-    assert all(check["passed"] for check in run_all(skill_dir)["checks"])
-
-    reference_dir = skill_dir / "reference"
-    reference_dir.mkdir()
-    assert check_reference_route(skill_dir).passed
-
-    index_path = reference_dir / "README.md"
-    index_path.write_text(
-        "# Reference Index\n\n- `details.md`\n", encoding="utf-8"
-    )
-    (reference_dir / "details.md").write_text("# Details\n", encoding="utf-8")
-    orphan = check_reference_route(skill_dir)
-    assert not orphan.passed
-    assert "names no route" in orphan.detail
-
-    skill_file = skill_dir / "SKILL.md"
-    skill_file.write_text(
-        skill_file.read_text(encoding="utf-8")
-        + "- [Reference index](./reference/README.md)\n",
-        encoding="utf-8",
-    )
-    assert check_reference_route(skill_dir).passed
-    assert all(check["passed"] for check in run_all(skill_dir)["checks"])
-
-    index_path.write_text(
-        "# Reference Index\n\n- [Details](./details.md)\n- `missing.md`\n",
-        encoding="utf-8",
-    )
-    missing_detail = check_reference_route(skill_dir)
-    assert not missing_detail.passed
-    assert "reference/missing.md" in missing_detail.detail
-
-
-@pytest.mark.unit
-def test_reference_route_does_not_require_a_navigation_section(
-    tmp_path: Path,
-) -> None:
-    """Verify a direct route passes with no final navigation heading."""
-    skill = write_skill(tmp_path)
-    skill.write_text(
-        skill.read_text(encoding="utf-8").replace(
-            "# Demo\nUse it.\n## Docs\nDocumentation.\n",
-            "# Demo\nUse it.\n",
-        )
-        + "- [Details](./reference/details.md)\n",
-        encoding="utf-8",
-    )
-    reference_dir = skill.parent / "reference"
-    reference_dir.mkdir()
-    (reference_dir / "details.md").write_text("# Details\n", encoding="utf-8")
-
-    assert check_reference_route(skill.parent).passed
-    results = run_all(skill.parent)["checks"]
-    assert all(check["passed"] for check in results)
-    assert "docs-last-section" not in {check["name"] for check in results}
+    rules = [item.rule for item in validate_skill_workspace(bad)]
+    assert "FM-001" in rules
+    assert "LINK-001" in rules

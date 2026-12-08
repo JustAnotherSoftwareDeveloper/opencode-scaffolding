@@ -12,7 +12,14 @@ function withTempDir(fn: (dir: string) => void): void {
   }
 }
 
+function writeStream(dir: string, paths: string[]): string {
+  const streamPath = join(dir, 'selected-paths.bin')
+  writeFileSync(streamPath, Buffer.from(paths.map((path) => `${path}\0`).join(''), 'utf8'))
+  return streamPath
+}
+
 const cliPath = join(import.meta.dir, '../src/cli/lint-md.ts')
+const scriptsNodeDir = join(import.meta.dir, '..')
 const fixturesDir = join(import.meta.dir, 'fixtures', 'proposal-workspaces')
 const displayTasksSkillPath = join(import.meta.dir, '../../../skills/display-tasks/SKILL.md')
 
@@ -248,6 +255,142 @@ describe('lint-md CLI', () => {
 
       expect(result.exitCode).toBe(1)
       expect(result.stderr.toString()).toContain('no-tables')
+    })
+  })
+})
+
+describe('lint-md CLI skill profile', () => {
+  test('reads the selected path list and reports only skill diagnostics', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'SKILL.md')
+      writeFileSync(
+        filePath,
+        ['# Duplicate', '', '| A | B |', '|---|---|', '', '# Duplicate', ''].join('\n'),
+      )
+      const streamPath = writeStream(dir, [filePath])
+
+      const result = Bun.spawnSync(['bun', 'run', cliPath, '--paths-from', streamPath], {
+        env: { ...process.env },
+      })
+
+      const stderr = result.stderr.toString()
+      expect(result.exitCode).toBe(1)
+      expect(stderr).toContain('TABLE-001')
+      expect(stderr).not.toContain('no-tables')
+      expect(stderr).not.toContain('duplicate')
+    })
+  })
+
+  test('a clean selected path list exits 0', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'SKILL.md')
+      writeFileSync(filePath, ['# Title', '', 'Clean body.', ''].join('\n'))
+      const streamPath = writeStream(dir, [filePath])
+
+      const result = Bun.spawnSync(
+        ['bun', 'run', cliPath, '--profile', 'skill', '--paths-from', streamPath],
+        { env: { ...process.env } },
+      )
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr.toString()).toBe('')
+    })
+  })
+
+  test('a malformed nonempty stream exits 3 before lint', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'SKILL.md')
+      writeFileSync(filePath, ['# Title', '', '| A | B |', '|---|---|', ''].join('\n'))
+      const streamPath = join(dir, 'malformed.bin')
+      writeFileSync(streamPath, Buffer.from(`${filePath}\0partial`, 'utf8'))
+
+      const result = Bun.spawnSync(['bun', 'run', cliPath, '--paths-from', streamPath], {
+        env: { ...process.env },
+      })
+
+      expect(result.exitCode).toBe(3)
+      expect(result.stderr.toString()).toContain('malformed')
+      expect(result.stderr.toString()).not.toContain('TABLE-001')
+    })
+  })
+
+  test('an empty stream exits 3', () => {
+    withTempDir((dir) => {
+      const streamPath = join(dir, 'empty.bin')
+      writeFileSync(streamPath, Buffer.alloc(0))
+
+      const result = Bun.spawnSync(['bun', 'run', cliPath, '--paths-from', streamPath], {
+        env: { ...process.env },
+      })
+
+      expect(result.exitCode).toBe(3)
+      expect(result.stderr.toString()).toContain('empty')
+    })
+  })
+
+  test('invalid UTF-8 in the stream exits 3 before lint', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'SKILL.md')
+      writeFileSync(filePath, ['# Title', '', '| A | B |', '|---|---|', ''].join('\n'))
+      const streamPath = join(dir, 'invalid-utf8.bin')
+      writeFileSync(
+        streamPath,
+        Buffer.concat([Buffer.from(filePath, 'utf8'), Buffer.from([0xff, 0])]),
+      )
+
+      const result = Bun.spawnSync(['bun', 'run', cliPath, '--paths-from', streamPath], {
+        env: { ...process.env },
+      })
+
+      expect(result.exitCode).toBe(3)
+      expect(result.stderr.toString()).toContain('invalid UTF-8')
+      expect(result.stderr.toString()).not.toContain('TABLE-001')
+    })
+  })
+
+  test('an end-of-flags positional filename is not reinterpreted as a flag', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, '--flagged.md')
+      writeFileSync(filePath, ['# Title', '', 'Clean body.', ''].join('\n'))
+
+      const result = Bun.spawnSync(
+        ['bun', 'run', cliPath, '--', '--', '--flagged.md'],
+        { cwd: dir, env: { ...process.env } },
+      )
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr.toString()).toBe('')
+    })
+  })
+
+  test('the package script no longer swallows real flags', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'SKILL.md')
+      writeFileSync(filePath, ['# Title', '', '| A | B |', '|---|---|', ''].join('\n'))
+      const streamPath = writeStream(dir, [filePath])
+
+      const result = Bun.spawnSync(
+        ['bun', 'run', 'lint:md', '--paths-from', streamPath],
+        { cwd: scriptsNodeDir, env: { ...process.env } },
+      )
+
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr.toString()).toContain('TABLE-001')
+    })
+  })
+
+  test('the package script still lints a generic file', () => {
+    withTempDir((dir) => {
+      const filePath = join(dir, 'generic.md')
+      writeFileSync(filePath, ['# Duplicate', '', 'Content', '', '# Duplicate', ''].join('\n'))
+
+      const result = Bun.spawnSync(
+        ['bun', 'run', 'lint:md', '--', filePath],
+        { cwd: scriptsNodeDir, env: { ...process.env } },
+      )
+
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr.toString()).toContain('no-duplicate-headings')
     })
   })
 })

@@ -1,7 +1,7 @@
 """Path bootstrap helper for CLI entry points.
 
 Consumers: collect-skills, init-task-packet, generate-uuids, topological-sort,
-validate-task-structure, example, skill-validator.
+validate-task-structure, example.
 
 When running via ``uv run``, the project root (``scripts/python/``) is placed
 on ``sys.path``, but ``src/`` is *not*.  This means that direct

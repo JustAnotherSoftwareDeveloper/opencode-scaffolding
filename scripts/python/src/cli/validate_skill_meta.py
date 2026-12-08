@@ -16,7 +16,7 @@ from pathlib import Path
 
 import click
 
-from lib.validate_skill_meta.core import validate_skill_file
+from lib.skill_metadata.projection import validate_skill_file
 
 
 @click.command(name="validate-skill-meta")
