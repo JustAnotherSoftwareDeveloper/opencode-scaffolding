@@ -1,0 +1,2 @@
+INVALID tests/goldens/legacy-validator/meta/invalid-meta/SKILL.md
+  - selection.tags must contain at least one tag group

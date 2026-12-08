@@ -87,20 +87,20 @@ context. It does not replace this procedure.
    - **Raw copy test.** Reproduce each normative surface exactly as it appears in the
      library, substituting only the placeholders the template declares or applying the
      declared omit handling for an optional slot. Do not repair normative text. Parse
-     every copied fenced YAML block with the project YAML parser and validate every
-     copied skill surface with the validators in step 8. Record the source path, every
-     declared substitution or omission, and the exact command and result. A raw copy or
+     every copied fenced YAML block with the project YAML parser and record the source
+     path, every declared substitution or omission, and the exact command and result;
+     the final artifact is decided by the completion gate in step 8. A raw copy or
      declared-slot failure blocks; do not repair it silently.
    - **Final instantiation.** After the raw copy test passes, produce the final
      workspace. Apply template-marked non-copy handling: omit notes the template
      explicitly marks for removal and handle explicitly optional or illustrative parts
      as their labels direct. Any other change, including replacing a template-oriented
-     instructional sentence with concrete prose, is an authored change; validate it as
-     the resulting artifact with the same validators and per-file lint. Never report
-     authored or adapted content as a verbatim copy.
+     instructional sentence with concrete prose, is an authored change; the resulting
+     artifact must pass the completion gate in step 8. Never report authored or adapted
+     content as a verbatim copy.
    - **Authoring evidence.** Record both stages, not as approval: the raw source and
      declared substitutions or omissions, the template-marked non-copy handling, any
-     authored changes, and the final artifact path that passed validation. Every
+     authored changes, and the final artifact path that passed the completion gate. Every
      permitted difference from the raw copy is template-marked or recorded as an
      authored change; no unmarked exception exists.
 7. Reconcile decisions and claims once. For every decision with two candidate statements,
@@ -108,35 +108,50 @@ context. It does not replace this procedure.
    single binding source with its file and section, and the resolution or an open review
    dependency. Two readers must reach the same answer without reading-order dependence;
    do not average, merge, or keep both statements as normative. Then map every operative
-   claim that uses "must", "required", or "every" to the check that decides it: a
-   validator, a parse, the copy test, or an explicit judgment item, with result pass,
-   fail, or judgment open. A claim with no executable check maps to an explicit judgment
-   item; do not imply deterministic enforcement. If no single binding source can be
-   identified, report an open review dependency rather than completion. Both records are
-   authoring evidence, not approval.
-8. Validate. Run both validators on every changed `SKILL.md`:
+   claim that uses "must", "required", or "every" to the check that decides it: the
+   completion gate, a parse, the copy test, or an explicit judgment item, with result
+   pass, fail, or judgment open. A claim with no executable check maps to an explicit
+   judgment item; do not imply deterministic enforcement. If no single binding source
+   can be identified, report an open review dependency rather than completion. Both
+   records are authoring evidence, not approval.
+8. Run the completion gate once, after the last write. This is the only completion gate
+   for create, update, maintenance, and migration changes, including a
+   documentation-only change. Earlier checks are staging evidence, not completion.
+
+   Resolve the effective repository root (the directory that contains the root
+   `Makefile` and the selected `skills/<name>/` workspace), then run:
 
    ```sh
-   node scripts/validate-skills.js skills/<name>/SKILL.md
-   uv run --project scripts/python python -m cli.validate_skill_md skills/<name>/SKILL.md
+   make -C <effective-repo-root> check-skill 'SKILL=skills/<name>'
    ```
 
-   Parse every changed fenced YAML block with the project YAML parser. Run Markdown lint
-   per file on each modified Markdown file:
+   Pass the selected workspace as `SKILL`. When the structure decision in step 4
+   declares operative disclosure details a reader must read, add `REQUIRE` with their
+   exact skill-relative paths from that decision:
 
    ```sh
-   bun run --cwd ~/.config/opencode/scripts/node lint:md -- <path>
+   make -C <effective-repo-root> check-skill 'SKILL=skills/<name>' 'REQUIRE=reference/a.md:reference/b.md'
    ```
 
-   That lint is a per-file check, not a repository-wide gate. Pass an absolute path, or a
-   path resolved from the lint command's working directory
-   (`~/.config/opencode/scripts/node`); a repository-relative path does not resolve from
-   the repository root. Both validators must pass, including the class step shape from
-   step 5.
+   Quote assignments that contain spaces. Record the effective root, selected
+   workspace, exact command input, and exit result. Report diagnostics only when the
+   run emits them. A silent zero with that recorded evidence passes the automated
+   stage; it does not replace human review.
+
+   The gate owns its rule conditions and diagnostic text, so do not restate them here
+   and do not add a separate validator, lint, or parse command. Do not fall back to an
+   old validator when the gate fails.
+
+   Record a pass as observed only when the command ran and its exit was captured. A
+   nonzero exit, or missing, unknown, stale, or mismatched evidence, blocks completion.
+   Fix the workspace or the record and rerun the gate against the new state; a run
+   before the last write, a partial run, or a run on different input does not pass. An
+   asserted pass without an observed command and exit blocks.
 9. Review and complete. Perform a separate human review of the structure decision,
    semantic form choice, trigger discrimination, and reconciliation adequacy. A judgment
-   item left open is a review dependency, not completion. Validators and lint do not
-   establish prose clarity, comprehension, navigation quality, or task success.
+   item left open is a review dependency, not completion. Gate output establishes only
+   the automated result; it does not establish prose clarity, comprehension,
+   navigation quality, or task success.
 
 ## Create And Update Differences
 
@@ -160,5 +175,8 @@ Stop before producing an unverified workspace and report one of these blockers:
   the exact class template cannot be read.
 - `BLOCKED: Copy test failed — <path> — <parse or validation error>` when a reproduced
   normative surface does not parse, validate, or substitute.
+- `BLOCKED: Completion gate failed — <root> — SKILL=<workspace> — <evidence>` when the
+  post-write gate exits nonzero or its evidence is missing, unknown, stale, or
+  mismatched on the current workspace.
 - `BLOCKED: Required input missing — <reason>` when the owned request, class, inputs, or
   outputs cannot be normalized.

@@ -1,0 +1,1 @@
+[{"valid": true, "errors": []}, {"valid": false, "errors": ["selection.tags must contain at least one tag group"]}]

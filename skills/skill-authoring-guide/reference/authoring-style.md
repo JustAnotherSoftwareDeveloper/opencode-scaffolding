@@ -17,12 +17,9 @@ Choose prose structure by meaning:
 Do not use Markdown tables in filled content. Do not make table exceptions for accuracy
 or comparison; use the semantic forms above instead.
 
-`TABLE-001` has one exception, approved by the user, because `display-tasks` requires
-both a concrete format example and a single-table renderer output. It applies only while
-those requirements remain in force, and covers only the exact fenced table example under
-`Output Format` in `skills/display-tasks/SKILL.md` and that skill's required single
-Markdown table with no surrounding commentary. It does not permit any other table in
-`display-tasks`, another skill, or proposal content.
+`TABLE-001` has no path exemption. A fenced table sample passes; a live table fails, and
+renderer output is not file lint. A required runtime table does not authorize a live
+table in the file.
 
 Describe `selection` as evidence for direct selection. Name the six tag groups exactly:
 `actions`, `inputs`, `outputs`, `topics`, `environments`, and `constraints`. Explain

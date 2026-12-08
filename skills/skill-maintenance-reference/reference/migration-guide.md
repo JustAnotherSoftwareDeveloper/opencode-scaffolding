@@ -12,8 +12,14 @@ old metadata shape as compatibility data.
 4. Rewrite conditions and support targets in direct-selection vocabulary.
 5. Remove old routing, registry, scoring, location, version, and compatibility
    migration advice. Do not migrate template-library content in this workflow.
-6. Validate the full active inventory and inspect for stale obsolete-field or
-   facet references.
+6. Run the completion gate in [Validation checklist](validation-checklist.md) for each
+   migrated skill after that workspace's last write. When the whole migration is
+   complete, run the retained shell sweep for the full active inventory.
+7. Inspect for stale obsolete-field or facet references and complete the separate
+   human review.
+
+The metadata and shape compatibility commands remain available until their projections
+switch. They do not replace the gate.
 
 Historical analyses and reports may be preserved as historical artifacts, but
 they are not active guidance and must not be used to construct profiles.

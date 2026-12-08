@@ -1,4 +1,9 @@
-"""Regression coverage for reference routes and skill navigation sections."""
+"""Canonical coverage for reference routes and skill navigation sections.
+
+These cases mirror the retired aggregate navigation tests through the canonical
+``LINK-001`` and ``ROUTE-001`` checks. Route candidates are advisory warnings;
+only invocation-scoped required details or broken links are hard failures.
+"""
 
 from __future__ import annotations
 
@@ -6,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.skill_validator.checks import (
-    check_cross_references_exist,
-    check_reference_route,
+from lib.skill_validator.canonical import (
+    check_disclosure_routes,
+    check_link_closure,
+    discover_workspace,
 )
-from lib.skill_validator.registry import run_all
 
 pytestmark = pytest.mark.unit
 
@@ -30,64 +35,78 @@ def _write_reference(skill_dir: Path, name: str, text: str) -> Path:
     return path
 
 
+def _rules(diagnostics: list) -> list[str]:
+    return [item.rule for item in diagnostics]
+
+
+def _severities(diagnostics: list) -> set[str]:
+    return {item.severity for item in diagnostics}
+
+
 def test_direct_detail_link_passes_without_index(tmp_path: Path) -> None:
     """Accept a direct relative route to an existing detail file."""
     skill_dir = tmp_path / "direct-route"
-    _write_skill(skill_dir, "# Example\n\n[Details](./reference/details.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Details](reference/details.md)\n"
+    )
     _write_reference(skill_dir, "details.md", "# Details\n")
 
-    result = check_reference_route(skill_dir)
-
-    assert result.name == "reference-route"
-    assert result.passed
-    assert "reference/details.md" in result.detail
+    workspace = discover_workspace(skill_dir)
+    assert check_link_closure(workspace) == []
+    assert check_disclosure_routes(workspace) == []
 
 
 def test_entrypoint_routed_non_empty_index_passes(tmp_path: Path) -> None:
     """Accept a linked index that names an existing detail file."""
     skill_dir = tmp_path / "index-route"
-    _write_skill(skill_dir, "# Example\n\n[Index](./reference/README.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Index](reference/README.md)\n"
+    )
     _write_reference(
         skill_dir,
         "README.md",
-        "# Index\n\n- [Details](./details.md)\n",
+        "# Index\n\n- [Details](details.md)\n",
     )
     _write_reference(skill_dir, "details.md", "# Details\n")
 
-    result = check_reference_route(skill_dir)
-
-    assert result.passed
-    assert "reference/README.md" in result.detail
+    assert check_disclosure_routes(discover_workspace(skill_dir)) == []
 
 
-def test_orphan_index_is_not_a_route(tmp_path: Path) -> None:
-    """Reject a reference index the entrypoint never names."""
+def test_orphan_index_is_an_advisory_candidate(tmp_path: Path) -> None:
+    """Warn, rather than block, when the entrypoint never names the index."""
     skill_dir = tmp_path / "orphan-index"
-    _write_skill(skill_dir, "# Example\n\nNo route here.\n")
+    _write_skill(skill_dir, "# Example\n\n1. Apply.\n\nNo route here.\n")
     _write_reference(
         skill_dir,
         "README.md",
-        "# Index\n\n- [Details](./details.md)\n",
+        "# Index\n\n- [Details](details.md)\n",
     )
     _write_reference(skill_dir, "details.md", "# Details\n")
 
-    result = check_reference_route(skill_dir)
+    result = check_disclosure_routes(discover_workspace(skill_dir))
 
-    assert not result.passed
-    assert "names no route" in result.detail
+    assert _rules(result) == ["ROUTE-001", "ROUTE-001"]
+    assert _severities(result) == {"warning"}
+    assert {item.path for item in result} == {
+        "reference/README.md",
+        "reference/details.md",
+    }
 
 
-def test_linked_empty_index_is_not_a_route(tmp_path: Path) -> None:
-    """Reject a linked index that names no detail file."""
+def test_linked_empty_index_leaves_detail_unrouted(tmp_path: Path) -> None:
+    """A linked index that names no detail leaves the detail a warning."""
     skill_dir = tmp_path / "empty-index"
-    _write_skill(skill_dir, "# Example\n\n[Index](./reference/README.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Index](reference/README.md)\n"
+    )
     _write_reference(skill_dir, "README.md", "# Index\n")
     _write_reference(skill_dir, "details.md", "# Details\n")
 
-    result = check_reference_route(skill_dir)
+    result = check_disclosure_routes(discover_workspace(skill_dir))
 
-    assert not result.passed
-    assert "names no route" in result.detail
+    assert _rules(result) == ["ROUTE-001"]
+    assert result[0].severity == "warning"
+    assert result[0].path == "reference/details.md"
 
 
 def test_missing_declared_detail_target_names_the_path(
@@ -95,118 +114,76 @@ def test_missing_declared_detail_target_names_the_path(
 ) -> None:
     """Reject a named detail path whose file is absent."""
     skill_dir = tmp_path / "missing-detail"
-    _write_skill(skill_dir, "# Example\n\n[Details](./reference/details.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Details](reference/details.md)\n"
+    )
 
-    result = check_reference_route(skill_dir)
+    result = check_link_closure(discover_workspace(skill_dir))
 
-    assert not result.passed
-    assert "does not resolve" in result.detail
-    assert "reference/details.md" in result.detail
+    assert _rules(result) == ["LINK-001"]
+    assert "does not exist" in result[0].message
+    assert "reference/details.md" in result[0].message
 
 
-def test_incidental_unmentioned_reference_file_passes(
+def test_incidental_unmentioned_reference_file_is_a_warning(
     tmp_path: Path,
 ) -> None:
-    """Allow an unmentioned support file beside a direct route."""
+    """Treat an unmentioned support file as advisory, not a failure."""
     skill_dir = tmp_path / "incidental"
-    _write_skill(skill_dir, "# Example\n\n[Used](./reference/used.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Used](reference/used.md)\n"
+    )
     _write_reference(skill_dir, "used.md", "# Used\n")
     _write_reference(skill_dir, "support.md", "# Support\n")
 
-    result = check_reference_route(skill_dir)
+    result = check_disclosure_routes(discover_workspace(skill_dir))
 
-    assert result.passed
-    assert "support.md" not in result.detail
+    assert _rules(result) == ["ROUTE-001"]
+    assert result[0].severity == "warning"
+    assert result[0].path == "reference/support.md"
 
 
 def test_skill_without_reference_files_passes(tmp_path: Path) -> None:
     """Accept a skill that has no local reference files."""
     skill_dir = tmp_path / "no-references"
-    _write_skill(skill_dir, "# Example\n\nBody only.\n")
+    _write_skill(skill_dir, "# Example\n\n1. Apply.\n\nBody only.\n")
 
-    result = check_reference_route(skill_dir)
+    workspace = discover_workspace(skill_dir)
+    assert check_link_closure(workspace) == []
+    assert check_disclosure_routes(workspace) == []
 
-    assert result.passed
-    assert result.detail == "No local reference files to route"
 
-
-def test_absent_reference_directory_named_in_inline_code_fails(
-    tmp_path: Path,
-) -> None:
-    """Reject an inline-code path when the reference directory is absent."""
-    skill_dir = tmp_path / "absent-named"
+def test_inline_code_path_is_soft_evidence_only(tmp_path: Path) -> None:
+    """A legacy inline-code path is a warning unless explicitly required."""
+    skill_dir = tmp_path / "inline-named"
     _write_skill(
         skill_dir,
-        "# Example\n\nRead `reference/details.md` before acting.\n",
+        "# Example\n\n1. Apply.\n\nRead `reference/details.md` first.\n",
     )
-
-    result = check_reference_route(skill_dir)
-
-    assert not result.passed
-    assert "reference/details.md" in result.detail
-
-
-def test_empty_reference_directory_named_in_inline_code_fails(
-    tmp_path: Path,
-) -> None:
-    """Reject an inline-code path when the reference directory is empty."""
-    skill_dir = tmp_path / "empty-named"
-    _write_skill(
-        skill_dir,
-        "# Example\n\nRead `reference/details.md` before acting.\n",
-    )
-    (skill_dir / "reference").mkdir()
-
-    result = check_reference_route(skill_dir)
-
-    assert not result.passed
-    assert "reference/details.md" in result.detail
-
-
-@pytest.mark.parametrize(
-    "index_body",
-    [
-        "- `details.md`\n- `missing.md`\n",
-        "- `missing.md`\n- `details.md`\n",
-    ],
-    ids=["existing-then-missing", "missing-then-existing"],
-)
-def test_index_with_one_missing_inline_target_fails(
-    tmp_path: Path, index_body: str
-) -> None:
-    """Reject an index with one existing and one missing inline target."""
-    skill_dir = tmp_path / "partial-index"
-    _write_skill(skill_dir, "# Example\n\n[Index](./reference/README.md)\n")
-    _write_reference(skill_dir, "README.md", "# Index\n\n" + index_body)
     _write_reference(skill_dir, "details.md", "# Details\n")
 
-    result = check_reference_route(skill_dir)
+    workspace = discover_workspace(skill_dir)
+    advisory = check_disclosure_routes(workspace)
+    assert _rules(advisory) == ["ROUTE-001"]
+    assert advisory[0].severity == "warning"
 
-    assert not result.passed
-    assert "reference/missing.md" in result.detail
+    required = check_disclosure_routes(
+        workspace, required_details=("reference/details.md",)
+    )
+    assert _rules(required) == ["ROUTE-001"]
+    assert required[0].severity == "error"
 
 
-def test_broken_relative_link_still_fails_cross_references_exist(
+def test_broken_relative_link_still_fails_link_closure(
     tmp_path: Path,
 ) -> None:
-    """Keep a broken relative link a cross-reference failure."""
+    """Keep a broken relative link a canonical closure failure."""
     skill_dir = tmp_path / "broken-link"
-    _write_skill(skill_dir, "# Example\n\n[Missing](./reference/missing.md)\n")
+    _write_skill(
+        skill_dir, "# Example\n\n1. Apply.\n\n[Missing](reference/missing.md)\n"
+    )
 
-    result = check_cross_references_exist(skill_dir)
+    result = check_link_closure(discover_workspace(skill_dir))
 
-    assert not result.passed
-    assert "missing.md" in result.detail
-
-
-def test_run_all_has_reference_route_and_no_final_section_check(
-    tmp_path: Path,
-) -> None:
-    """Expose the route check and omit the retired final-section check."""
-    skill_dir = tmp_path / "aggregate"
-    _write_skill(skill_dir, "# Example\n\nBody only.\n")
-
-    names = [check["name"] for check in run_all(skill_dir)["checks"]]
-
-    assert "reference-route" in names
-    assert "docs-last-section" not in names
+    assert _rules(result) == ["LINK-001"]
+    assert "reference/missing.md" in result[0].message

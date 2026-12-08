@@ -36,7 +36,8 @@ completion.
 - [Skill class taxonomy](class-taxonomy.md) — the five valid classes and their passive or executable contracts.
 - [Class decision flow](class-decision-flow.md) — descriptive criteria for distinguishing the five classes.
 - [Platform layout context](platform-layout-context.md) — historical layout and script-resolution context.
-- [Selection profile schema](references/skill-selection-profile.schema.json) — the local metadata schema used by this family.
+- Selection profile schema — the canonical machine schema is the Python metadata
+  package resource `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`; this family no longer carries a local copy.
 
 ## Shared Contract
 

@@ -25,7 +25,7 @@ class: operation
 
 # Skill Factory
 
-Create or update one skill workspace and validate its direct-selection profile.
+Create or update one skill workspace, then pass the single post-write completion gate.
 
 ## Required Loads
 
@@ -45,31 +45,38 @@ Create or update one skill workspace and validate its direct-selection profile.
 
 1. Read `./reference/workflow-create-update.md` in full. It is the single normative
    procedure for the profile decisions, the structure decision, the class-template copy
-   test, the decision-and-claim reconciliation, blockers, validation, and review.
+   test, the decision-and-claim reconciliation, blockers, the completion gate, and
+   review.
 2. Confirm the request is limited to one workspace under `skills/<name>/`. The factory
    writes only that workspace and never edits the template library.
 3. Apply the procedure and keep its evidence: actual template source paths, declared
-   substitutions or omissions, copy and validation commands and results, and the final
-   artifact path that passed. Report an open judgment item as a review dependency, not
-   as completion.
-4. Run both validators and the per-file Markdown lint recorded in the procedure.
-5. Perform the separate human review; validator and lint evidence does not establish
-   prose clarity, decision completeness, or task success.
+   substitutions or omissions, authoring check results, and the recorded completion-gate
+   root, workspace, exact input, and exit. Report an open judgment item as a review
+   dependency, not as completion.
+4. After the last write, run the single `make -C <effective-repo-root> check-skill` gate
+   recorded in the procedure. A documentation-only or migration update needs the same
+   gate.
+5. Perform the separate human review; gate evidence establishes only the automated
+   result, not prose clarity, decision completeness, or task success.
 
-Family migration is a workflow applied as bounded updates through this operation;
-there is no standalone migration operation. Taxonomy, ownership policy, review, and
-passive reference authority belong to their canonical owners.
+Family migration is a workflow applied as bounded updates through this operation; each
+bounded update ends with the same post-write completion gate. There is no standalone
+migration operation. Taxonomy, ownership policy, review, and passive reference authority
+belong to their canonical owners.
 
 ## Self-Validation
 
 - Confirm the detailed procedure was read and its structure, copy-test, reconciliation,
-  and validation evidence exists.
+  and completion-gate evidence exists.
 - Confirm the structure decision names the main path, the moved material and its
   reason, a one-hop route when references exist, the hidden-mandatory-rule check, and
   the duplication check.
 - Confirm the class step shape recorded in the detailed procedure holds.
-- Confirm both validators pass and per-file Markdown lint is clean, kept separate from
-  human judgment.
+- Confirm one post-write gate ran on the current workspace and recorded the effective
+  root, selected workspace, exact input, and exit. A verified silent zero passes the
+  automated stage only; human review remains.
+- Confirm the evidence is observed, not asserted, and that a nonzero, missing,
+  unknown, stale, or mismatched record blocks without an old-validator fallback.
 
 ## Docs
 

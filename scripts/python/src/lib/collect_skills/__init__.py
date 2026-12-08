@@ -9,7 +9,7 @@ from lib.skill_metadata import (
 )
 
 from .models import Skill, SkillIndex
-from .parser import extract_frontmatter, validate_skill_frontmatter
+from .parser import extract_frontmatter
 
 __all__ = [
     "SelectionProfile",
@@ -18,5 +18,4 @@ __all__ = [
     "SkillIndex",
     "extract_frontmatter",
     "normalize_skill_metadata",
-    "validate_skill_frontmatter",
 ]

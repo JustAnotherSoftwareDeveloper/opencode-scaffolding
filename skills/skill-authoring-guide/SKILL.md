@@ -36,8 +36,10 @@ separate operations.
   and the canonical skill-to-document reference syntax.
 - [Progressive disclosure](./reference/progressive-disclosure.md) — When instructions
   stay in `SKILL.md` or move to references, the reader and loader route, mandatory
-  common-path retention, one-hop discoverability, and the enforcement status of the
-  conformance rules, including `TABLE-001`'s narrow exception.
+  common-path retention, one-hop discoverability, and the enforcement status,
+  severities, exclusions, and review-only dispositions of the conformance rules.
 
-Read the relevant reference before editing. Validate the completed profile and examples
-with the repository skill validator.
+Read the relevant reference before editing. For a skill workspace change, run the
+canonical gate after editing: `make -C <effective-repo-root> check-skill
+SKILL=<skill-path> [REQUIRE=<a:b>]`. Retain the gate output separately from human
+review.

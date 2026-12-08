@@ -5,7 +5,7 @@
   "packageManager": "bun@1.3.14",
   "scripts": {
     "eval:breakdown-models": "bun src/cli/eval-breakdown-models.ts",
-    "lint:md": "bun src/cli/lint-md.ts --",
+    "lint:md": "bun src/cli/lint-md.ts",
     "example": "bun src/cli/example.ts",
     "test": "bun test",
     "test:coverage": "bun test --coverage",

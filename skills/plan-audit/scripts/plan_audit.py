@@ -1217,6 +1217,33 @@ def _significant_tokens(value: Any) -> set[str]:
     return {token for token in tokens if len(token) > 2 and token not in STOPWORDS}
 
 
+FALLBACK_OPERATION_NAME = "generic-executor"
+FALLBACK_OWNER_DEFAULT = "no specialized operation clearly owns"
+
+
+def _fallback_operation_fit(name: Any, item: Mapping[str, Any], frontmatter: Mapping[str, Any]) -> bool:
+    """Accept only the reconciled generic-executor fallback owner's structured default.
+
+    The fallback profile owns results precisely when no request-facing term matches,
+    so lexical fit cannot apply. Identity is taken from the fresh collector winner and
+    the inspected SKILL.md; no task wording, plan path, slug, or task ID is consulted.
+    """
+    if name != FALLBACK_OPERATION_NAME or item.get("class") != "operation":
+        return False
+    if frontmatter.get("name") != FALLBACK_OPERATION_NAME or frontmatter.get("class") != "operation":
+        return False
+    selection = frontmatter.get("selection", {})
+    if not isinstance(selection, Mapping) or selection.get("role") != "owner":
+        return False
+    use_when = selection.get("use_when", [])
+    if not isinstance(use_when, list):
+        return False
+    return any(
+        isinstance(value, str) and FALLBACK_OWNER_DEFAULT in value.lower()
+        for value in use_when
+    )
+
+
 def _profile_contract_fit(task: Mapping[str, Any], frontmatter: Mapping[str, Any]) -> tuple[bool, str]:
     selection = frontmatter.get("selection", {})
     if not isinstance(selection, Mapping):
@@ -1304,7 +1331,10 @@ def _skill_check(inp: NormalizedInput, tasks: Any, collector: CollectorResult, b
             if not isinstance(selection, Mapping) or selection.get("role") != "owner":
                 diagnostics.append(_diag("SA", "FAIL", "OWNER-PROFILE", str(path), str(selection), "operation profile with owner role", "task execution authority is invalid", f"operation skill {name} lacks an owner profile"))
                 continue
-            fits, fit_evidence = _profile_contract_fit(task, front)
+            if _fallback_operation_fit(name, item, front):
+                fits, fit_evidence = True, f"fallback:{FALLBACK_OPERATION_NAME} structured default owner profile"
+            else:
+                fits, fit_evidence = _profile_contract_fit(task, front)
             if not fits:
                 diagnostics.append(_diag("SA", "FAIL", "CONTRACT-FIT", str(path), fit_evidence, "request-facing operation profile that matches the task", "the assigned operation does not own the requested result", f"operation skill {name} does not fit the task contract", "MEDIUM"))
         if operation_count == 0:

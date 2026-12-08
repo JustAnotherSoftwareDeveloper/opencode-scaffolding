@@ -159,6 +159,49 @@ def _task(
     }
 
 
+def _unrelated_task(skills: list[str]) -> dict[str, Any]:
+    """Return a task whose text shares no term with the fallback profile."""
+    task = _task(skills=skills)
+    task.update(
+        {
+            "purpose": "Create a customer onboarding email",
+            "context": (
+                "Write a concise welcome note using the supplied profile."
+            ),
+            "filesToRead": ["customer-profile.json"],
+            "filesToWrite": ["welcome-email.md"],
+            "executionInstructions": [
+                {"step": 1, "action": "Read the customer profile."},
+                {"step": 2, "action": "Write the welcome email."},
+            ],
+            "expectedOutput": "One customer welcome email.",
+        }
+    )
+    return task
+
+
+def _fallback_profile_task() -> dict[str, Any]:
+    """Return a task whose text matches the generic-executor profile."""
+    task = _task(skills=["generic-executor"])
+    task.update(
+        {
+            "purpose": "Execute the bounded task",
+            "context": (
+                "Use the canonical task packet and return the bounded "
+                "task result."
+            ),
+            "filesToRead": ["packet.json"],
+            "filesToWrite": ["result.md"],
+            "executionInstructions": [
+                {"step": 1, "action": "Execute the bounded task."},
+                {"step": 2, "action": "Return the bounded task result."},
+            ],
+            "expectedOutput": "One bounded task result.",
+        }
+    )
+    return task
+
+
 def _plan(
     root: Path, tasks: list[dict[str, Any]], *, include_brief: bool = True
 ) -> None:
@@ -206,7 +249,10 @@ def _plan(
 
 
 def _collector(
-    root: Path, *, task_contract: bool = False
+    root: Path,
+    *,
+    task_contract: bool = False,
+    generic_executor_path: Path | None = None,
 ) -> list[dict[str, Any]]:
     del root, task_contract
     records = [
@@ -230,6 +276,20 @@ def _collector(
             "selection": {"role": "owner"},
             "class": "operation",
             "path": str(ROOT / "skills" / "plan-writer" / "SKILL.md"),
+            "source": "project",
+        },
+        {
+            "name": "generic-executor",
+            "description": (
+                "Use as the default operation for executing one bounded task "
+                "when no specialized operation clearly owns the result."
+            ),
+            "selection": {"role": "owner"},
+            "class": "operation",
+            "path": str(
+                generic_executor_path
+                or ROOT / "skills" / "generic-executor" / "SKILL.md"
+            ),
             "source": "project",
         },
     ]
@@ -565,6 +625,84 @@ def test_mismatched_operation_contract_fails(tmp_path: Path) -> None:
     assert result.checks[2].disposition == "FAIL"
     assert any(
         item.criterion == "CONTRACT-FIT"
+        for item in result.checks[2].diagnostics
+    )
+
+
+def test_generic_executor_fallback_accepts_unrelated_task_text(
+    tmp_path: Path,
+) -> None:
+    """Accept the reconciled fallback owner when no profile term matches."""
+    raw, plan, _ = _input(tmp_path)
+    _plan(plan, [_unrelated_task(["generic-executor"])])
+
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda cwd: _collector(cwd),
+    )
+
+    assert result.checks[2].disposition == "PASS"
+    assert not any(
+        item.criterion == "CONTRACT-FIT"
+        for item in result.checks[2].diagnostics
+    )
+
+
+def test_specialized_operation_still_fails_contract_fit_with_fallback_present(
+    tmp_path: Path,
+) -> None:
+    """Keep the lexical fit failure for a specialized operation."""
+    raw, plan, _ = _input(tmp_path)
+    _plan(plan, [_unrelated_task(["plan-writer"])])
+    records = _collector(tmp_path)
+    assert any(record["name"] == "generic-executor" for record in records)
+
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda _cwd: records,
+    )
+
+    assert result.checks[2].disposition == "FAIL"
+    assert any(
+        item.criterion == "CONTRACT-FIT"
+        for item in result.checks[2].diagnostics
+    )
+
+
+@pytest.mark.parametrize("mismatch", ["name", "class"])
+def test_generic_executor_fallback_identity_mismatch_fails_winning_identity(
+    tmp_path: Path, mismatch: str
+) -> None:
+    """Reject a fallback winner whose SKILL.md identity does not match."""
+    raw, plan, _ = _input(tmp_path)
+    _plan(plan, [_fallback_profile_task()])
+    real_skill = (ROOT / "skills" / "generic-executor" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    if mismatch == "name":
+        text = real_skill.replace(
+            "name: generic-executor", "name: generic-executor-renamed", 1
+        )
+    else:
+        text = real_skill.replace(
+            "class: operation", "class: documentation", 1
+        )
+    skill_file = tmp_path / "impostor-skill" / "SKILL.md"
+    _write(skill_file, text)
+
+    result = plan_audit.audit(
+        raw,
+        workspace_root=tmp_path,
+        collector_runner=lambda cwd: _collector(
+            cwd, generic_executor_path=skill_file
+        ),
+    )
+
+    assert result.checks[2].disposition == "FAIL"
+    assert any(
+        item.criterion == "WINNING-IDENTITY"
         for item in result.checks[2].diagnostics
     )
 

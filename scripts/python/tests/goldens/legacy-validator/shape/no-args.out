@@ -1,0 +1,4 @@
+Usage: validate-skill-md [OPTIONS] SKILL_PATHS...
+Try 'validate-skill-md --help' for help.
+
+Error: Missing argument 'SKILL_PATHS...'.

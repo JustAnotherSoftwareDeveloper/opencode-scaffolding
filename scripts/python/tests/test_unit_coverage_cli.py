@@ -16,7 +16,6 @@ from cli import (
     evaluate_semantic_selection,
     get_task,
     resolve_script_root,
-    skill_validator,
     validate_skill_md,
     validate_skill_meta,
 )
@@ -419,10 +418,10 @@ def test_select_task_rejects_ambiguous_roots_and_out_of_range_indices() -> None:
 def test_cli_modules_keep_domain_compatibility_exports() -> None:
     """Retain the established CLI import paths for extracted domain APIs."""
     from lib.get_task.core import select_task as select_task_api
-    from lib.skill_validator import validate_skill_file
+    from lib.skill_validator.canonical.projection import project_skill_document
 
     assert get_task.select_task is select_task_api
-    assert validate_skill_md.validate_skill_file is validate_skill_file
+    assert validate_skill_md.project_skill_document is project_skill_document
 
 
 def test_resolve_script_root_callback_supports_text_and_json(
@@ -444,28 +443,6 @@ def test_resolve_script_root_callback_supports_text_and_json(
         "runtime": "python",
         "source": "project-local",
     }
-
-
-def test_skill_validator_callback_exits_on_aggregate_check_results(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Serialize check results and set the documented aggregate status."""
-    result = {"checks": [{"name": "frontmatter-valid", "passed": True}]}
-    monkeypatch.setattr(skill_validator, "run_all", lambda _: result)
-    callback = skill_validator.cli.callback
-    assert callback is not None
-    with pytest.raises(SystemExit) as passed:
-        callback(str(tmp_path))
-    assert passed.value.code == 0
-    assert json.loads(capsys.readouterr().out) == result
-
-    result["checks"][0]["passed"] = False
-    with pytest.raises(SystemExit) as failed:
-        callback(str(tmp_path))
-    assert failed.value.code == 1
-    assert json.loads(capsys.readouterr().out)["checks"][0]["passed"] is False
 
 
 def _write_skill(path: Path, skill_class: str = "operation") -> Path:
@@ -499,7 +476,7 @@ def test_skill_markdown_callbacks_validate_one_or_many_profiles(
 ) -> None:
     """Return one record or a result list and fail if any profile is invalid."""
     valid = _write_skill(tmp_path / "valid-profile")
-    result = validate_skill_md.validate_skill_file(valid)
+    result = validate_skill_md.project_skill_document(valid)
     assert result == {"valid": True, "errors": []}
 
     invalid = _write_skill(tmp_path / "invalid-profile")
@@ -518,28 +495,18 @@ def test_skill_markdown_file_validation_reports_frontmatter_and_body_errors(
     tmp_path: Path,
 ) -> None:
     """Report frontmatter and class-specific body errors."""
-    from cli.validate_skill_md import _body_errors
-
-    assert _body_errors(" ", "operation") == ["body must not be empty"]
-    assert _body_errors("Reference", "operation") == [
-        "active classes must define numbered execution steps"
-    ]
-    assert _body_errors("1. Steps are not allowed.", "documentation") == [
-        "planning and documentation classes must not define execution steps"
-    ]
-
-    assert not validate_skill_md.validate_skill_file(tmp_path / "absent")[
+    assert not validate_skill_md.project_skill_document(tmp_path / "absent")[
         "valid"
     ]
     wrong_name = tmp_path / "other.md"
     wrong_name.write_text("---\n---\n", encoding="utf-8")
-    wrong_name_result = validate_skill_md.validate_skill_file(wrong_name)
+    wrong_name_result = validate_skill_md.project_skill_document(wrong_name)
     assert "SKILL.md" in wrong_name_result["errors"][0]
 
     malformed = tmp_path / "broken" / "SKILL.md"
     malformed.parent.mkdir()
     malformed.write_text("---\nname: [bad\n---\n", encoding="utf-8")
-    yaml_error = validate_skill_md.validate_skill_file(malformed)
+    yaml_error = validate_skill_md.project_skill_document(malformed)
     assert "YAML parse error" in yaml_error["errors"][0]
 
     closed = tmp_path / "closed" / "SKILL.md"
@@ -547,7 +514,7 @@ def test_skill_markdown_file_validation_reports_frontmatter_and_body_errors(
     closed.write_text("---\nname: no-close\n", encoding="utf-8")
     assert (
         "closing delimiter"
-        in validate_skill_md.validate_skill_file(closed)["errors"][0]
+        in validate_skill_md.project_skill_document(closed)["errors"][0]
     )
 
     wrong_directory = _write_skill(
@@ -559,7 +526,7 @@ def test_skill_markdown_file_validation_reports_frontmatter_and_body_errors(
         "---\n" + yaml.safe_dump(content, sort_keys=False) + "---\n1. Done.\n",
         encoding="utf-8",
     )
-    result = validate_skill_md.validate_skill_file(wrong_directory)
+    result = validate_skill_md.project_skill_document(wrong_directory)
     assert any(
         "does not match directory" in error for error in result["errors"]
     )
@@ -577,7 +544,7 @@ def test_skill_markdown_file_validation_reports_frontmatter_and_body_errors(
     )
     assert any(
         "selection.role reference" in error
-        for error in validate_skill_md.validate_skill_file(passive)["errors"]
+        for error in validate_skill_md.project_skill_document(passive)["errors"]
     )
 
     unreadable = tmp_path / "unreadable" / "SKILL.md"
@@ -596,7 +563,7 @@ def test_skill_markdown_file_validation_reports_frontmatter_and_body_errors(
         return original_read_text(path, encoding=encoding, errors=errors)
 
     monkeypatch.setattr(Path, "read_text", fail_selected)
-    read_error = validate_skill_md.validate_skill_file(unreadable)
+    read_error = validate_skill_md.project_skill_document(unreadable)
     assert "Unable to read file" in read_error["errors"][0]
 
 

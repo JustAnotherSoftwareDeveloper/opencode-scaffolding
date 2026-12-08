@@ -2,7 +2,7 @@ import type { Root, Table } from "mdast";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
 
-export type LintProfile = "generic" | "proposal";
+export type LintProfile = "generic" | "proposal" | "skill";
 
 function noTablesPlugin(_options?: undefined) {
   const transformer = (tree: Root, file: VFile): void => {

@@ -5,6 +5,10 @@ skill's `SKILL.md` and what moves to a local reference. It applies the general m
 `markdown-writing-guide -> reference/writing-quality.md` to skill workspaces; it does not
 restate that general prose method.
 
+This policy states the accepted rule conditions, severities, exclusions, and owners. The
+owning CLIs state the checking mechanics; do not duplicate their parsing or resolution
+logic here.
+
 ## Reader And Loader Route
 
 The skill tool returns the `SKILL.md` body. A reader sees the entry point and any local
@@ -22,8 +26,8 @@ ordinary relative links for a document inside this workspace.
 
 Keep instructions together when they are short, mandatory, and used together on the
 common path. A skill that fits in one readable entry point stays in one `SKILL.md`; do
-not split it to meet a line budget, to imitate a larger skill, or to build an index for
-its own sake.
+not split it to meet a line or section budget, to imitate a larger skill, or to build an
+index for its own sake.
 
 Split only when a distinct reader, task, depth, or maintenance need justifies the split
 and keeping the material together would obscure the main path. A split is not a default
@@ -47,9 +51,10 @@ Move material a common-path reader does not need at the point of action:
 When references exist, keep operative detail findable from the entrypoint in one hop. An
 incidental support or example file needs no route. A route carries non-empty link text and
 a label that says what it contains and when to read it, without a fixed section label or
-placement. Avoid reference sprawl, deep chains, hidden mandatory rules, and duplicated
-canonical rules. LINK-001 states the binding route forms. State each binding rule once, in
-the one place that owns it.
+placement. Placement alone never establishes that a document is operative or incidental;
+its role in the reader's task does. Avoid reference sprawl, deep chains, hidden mandatory
+rules, and duplicated canonical rules. `ROUTE-001` states the binding route forms. State
+each binding rule once, in the one place that owns it.
 
 A summary is safe only when it is non-normative and links its owner, or when it contains
 every condition needed to act. A summary that drops a required condition is a drift
@@ -73,141 +78,169 @@ writing a non-default configuration." The reference is one hop from the entry po
 mandatory common-path gates remain in `SKILL.md`, and no canonical rule is repeated in
 both places.
 
-## Rule Status And Review Policy
+## Rule Status And Scope
 
-The executed structure checks are the two skill validators: `scripts/validate-skills.js`
-and the Python `validate-skill-md` command backed by
-`scripts/python/src/lib/skill_validator/skill_md.py`. They enforce:
+The canonical skill gate is `make -C <effective-repo-root> check-skill
+SKILL=<skill-path> [REQUIRE=<a:b>]`. It composes two owners over one selected document
+set. The Python adapter owns `FM-001`, `BODY-001`, `STEP-001`, `ROLE-001`, `LINK-001`,
+`REF-001`, and `ROUTE-001`. The Bun skill profile owns `PLACE-001` and `TABLE-001`. The
+root Make target forwards to both owners and contains no rule logic. An error fails the
+gate; a warning is advisory. A clean or warning-only result exits zero.
 
-- frontmatter shape: the required top-level fields, their types and bounds, the allowed
-  selection fields, and canonical tag groups;
-- the name-to-directory match;
-- class step shape: operation, delegated, and inline workspaces contain numbered steps,
-  and planning and documentation workspaces contain none; and
-- the passive `reference` role for planning and documentation classes.
+Scope is one skill workspace: its `SKILL.md`, applicable nonexcluded disclosure Markdown
+including unlinked and nested documents, and linked in-skill documents at any location.
+Templates, schemas, fixtures, generated files, assets, examples, and vendor internals are
+excluded from the checked document set. A live link to an excluded file still closes
+under `LINK-001`, and a non-Markdown target is not a route candidate.
 
-They do not implement the rule IDs below, and no rule below is enforced merely because
-it appears in this file. The separate per-file Markdown lint (`lint-md`) checks some
-syntax, including a `no-tables` rule, duplicate headings, and heading punctuation. That
-lint is not a skill validator, does not implement these rule IDs or their exceptions, and
-does not establish meaning. A rule marked authoring policy is a review decision. A human
-reviewer still judges meaning, clarity, and whether a rule is adequate; a structural pass
-is not a quality result.
+The gate establishes only what its rules state. It is not runtime loader proof,
+heading-anchor proof, or a quality result. A human reviewer still judges meaning,
+clarity, and whether a rule is adequate.
 
-### H1-001 — One H1
+### FM-001 — Frontmatter And Profile
 
-**Status.** Authoring policy. No skill validator counts headings.
+**Status.** Error; Python-owned.
 
-**Condition.** The file contains exactly one ATX level-one heading (`# `). Setext H1
-headings also count.
+**Condition.** `SKILL.md` exists, and its frontmatter supplies the required top-level
+fields with supported types and bounds. `selection` uses the documented fields and
+grouped tags. `name` is canonical and matches the directory; `class` is supported. The
+field contract belongs to [Frontmatter rules](frontmatter-rules.md) and the
+[Tagging guide](tagging-guide.md).
 
-### HEAD-001 — Headings
+### BODY-001 — Nonempty Body
 
-**Status.** Authoring policy. No skill validator checks heading syntax, level jumps, or
-case.
+**Status.** Error; Python-owned.
 
-**Condition.** Headings use ATX syntax, levels do not jump by more than one, and
-headings other than the H1 use Title Case. A heading must not restate the skill name.
+**Condition.** The entrypoint has a nonempty body after the frontmatter.
 
-### TABLE-001 — No Tables
+### STEP-001 — Class Step Shape
 
-**Status.** Authoring policy. No skill validator implements `TABLE-001`; the separate
-Markdown lint rejects tables with `no-tables` but does not encode this rule's exception.
+**Status.** Error; Python-owned.
 
-**Condition.** No Markdown table separator row is present, except for the exact fenced
-table example under `Output Format` in `skills/display-tasks/SKILL.md` and that skill's
-required single Markdown table output with no surrounding commentary. This user-approved
-exception exists because `display-tasks` requires both a concrete format example and a
-single-table renderer output, and applies only while those requirements remain in force.
-It does not permit any other table in `display-tasks`, another skill, or proposal
-content. Otherwise, use bullets, ordered lists, paragraphs, definition lists, or
-subsection headings according to their semantic purpose.
+**Condition.** Operation, delegated, and inline workspaces contain numbered steps outside
+code and comments. Planning and documentation workspaces contain none. A reference may
+use an explanatory ordered list. A step marker's starting value and gaps are review-only.
 
-### PLACE-001 — Placeholders
+### ROLE-001 — Passive Reference Role
 
-**Status.** Authoring policy. No skill validator checks unresolved placeholders.
+**Status.** Error; Python-owned.
 
-**Condition.** No unresolved template markers remain: `TODO`, `TBD`, `FIXME`, `<<...>>`,
-`<...>`, `${...}`, `{{...}}`, or bracketed instructional placeholders such as
-`[insert ...]`. When declaring a new reusable value slot, use `<<name>>` (replacing `name`
-with a descriptive slot name) unless the consuming format requires another spelling.
-Preserve existing required path, command, output, and template syntax verbatim: do not
-replace required tokens with literal values or convert their delimiters. The delimiters
-do not approve a slot: the same template or required-format definition must explicitly
-declare each retained reusable slot, define the value it represents (or how that value is
-supplied or generated), and require its substitution when the template or format is
-instantiated. A marker that leaves instructional content unfinished or lacks any part of
-this declaration remains unresolved and violates this rule.
+**Condition.** Planning and documentation workspaces use the passive `reference`
+selection role.
 
-### STEP-001 — Numbered Steps
+### LINK-001 — Linked File Closure
 
-**Status.** Validator-enforced for class step shape. The validators require numbered
-steps in operation, delegated, and inline workspaces and forbid them in planning and
-documentation workspaces.
+**Status.** Error; Python-owned.
 
-**Condition.** A procedure is an ordered list. Only a class contract that requires a
-procedure is checked for one; passive documentation is not forced to have one. Markers
-start at 1 and increase by one as authoring policy; the validators do not check a
-starting marker or a gap.
+**Condition.** A relative linked target resolves to an existing file that is contained by
+realpath in the repository. Exact non-Markdown targets close. Plain, no-dot, nested, and
+reference-definition forms close when contained; `../detail.md` and `../SKILL.md` pass
+when contained. Missing, sibling-skill, and symlink-escaping targets fail. URI, absolute,
+home, image, and fenced targets are ignored.
 
-### STEP-002 — Duplicate Numbering
-
-**Status.** Authoring policy. No skill validator checks sibling markers because
-Markdown renderers renumber them.
-
-**Condition.** Sibling ordered-list items use unique consecutive numbers. Repeated `2.`
-markers are an error even when Markdown renders them acceptably.
-
-### LINK-001 — Required Links
-
-**Status.** Authoring policy. Two structural checks cover part of this rule.
-`cross-references-exist` fails a relative Markdown link whose target file is missing.
-`reference-route` requires a named route from the entrypoint when `reference/` contains
-files. Both establish a structural minimum only: they do not judge link labels, section
-placement, whether every reference file is operative, or semantic discoverability. A
-passing check is not proof that every action-bearing condition is reachable.
-
-**Condition.** When a skill has files under `reference/`, its entrypoint must name one
-reachable local route: a relative Markdown link or inline-code path to a detail file, or a
-route to `reference/README.md` whose index names the detail files it presents. An index is
-optional. An orphan or empty index is not a route, so creating one does not satisfy this
-rule. A file used only as incidental support or an example need not be named. Every local
-reference path the entrypoint or a routed index names must resolve from the source file,
-stay inside the repository, and carry non-empty link text. No fixed section label,
-placement, or universal index is required.
 Within a skill workspace, link only to that skill's own files. For shared reference
 content owned by another skill, name and load the relevant documentation or planning
 skill through the skill tool and use the syntax in [Skill cross-references](cross-references.md),
-such as `task-contract -> reference/task-identity.md`, rather than linking into its
-directory. Reading that skill's `SKILL.md` cannot substitute for loading it. The top-level
-`skills/README.md` index may link to skill entry points; it is not a skill workspace.
+rather than linking into its directory. Reading that skill's `SKILL.md` cannot substitute
+for loading it. The top-level `skills/README.md` index may link to skill entry points; it
+is not a skill workspace.
+
+### REF-001 — Cross-Skill References
+
+**Status.** Error; Python-owned.
+
+**Condition.** A canonical skill reference uses the grammar in
+[Skill cross-references](cross-references.md): a canonical skill name, then `->`, then a
+document path or heading fragment. The named skill is an existing passive planning or
+documentation target. A document path stays contained in that target's workspace and
+exists. `REF-001` ignores unrecognized inline code and does not test an anchor or a
+runtime load.
+
+### ROUTE-001 — Disclosure Routes
+
+**Status.** Warning for a candidate route; error only for an invocation-scoped required
+detail; Python-owned.
+
+**Condition.** Route evidence is separate from `LINK-001` closure. An operative detail is
+reachable from `SKILL.md` by a direct live local document link, or by two distinct live
+local permitted document edges through a populated index. A direct link is valid without
+a heading, filename, section label, or index; a two-hop route uses a populated index.
+Self, backlink, and cycle edges are not shortcuts, and a linked stub or empty document
+cannot prove a second hop. Every other unrouted disclosure document is a warning. A missing route fails only for a detail that
+the final writer explicitly declared as required; file presence never creates that
+requirement. Route evidence is not runtime loader or heading-anchor proof.
+
+### PLACE-001 — Live Placeholders
+
+**Status.** Error; Bun-owned.
+
+**Condition.** Live prose contains no literal `<<...>>` marker. Frontmatter, code, inline
+code, HTML comments, link destinations, reference definitions, and excluded documents do
+not count as live prose. Other placeholder spellings are outside this rule and are not
+gate failures.
+
+### TABLE-001 — No Tables
+
+**Status.** Error; Bun-owned. No path exemption applies.
+
+**Condition.** A live Markdown table in a selected document fails. A fenced table sample
+passes, and renderer output is not file lint, so a required runtime table does not
+authorize a live table in the file. Use bullets, ordered lists, paragraphs, definition
+lists, or subsection headings according to their semantic purpose.
+
+## Review-Only Dispositions
+
+The following are review dispositions, not gate rules.
+
+### H1-001 — One H1
+
+**Status.** Review-only.
+
+**Condition.** The file contains exactly one level-one heading. ATX (`# `) and Setext H1
+headings both count.
+
+### HEAD-001 — Headings And Anchors
+
+**Status.** Review-only.
+
+**Condition.** Headings use ATX syntax, levels do not jump by more than one, and headings
+other than the H1 use Title Case. A heading must not restate the skill name. Any heading
+fragment a document cites resolves.
+
+### STEP-002 — Sibling Numbering
+
+**Status.** Review-only.
+
+**Condition.** Sibling ordered-list items use unique consecutive numbers. Repeated `2.`
+markers are a defect even when Markdown renders them acceptably.
 
 ### DISC-001 — Disclosure Budget
 
-**Status.** Retired legacy guidance. The former class line maximums and advisory
-thresholds are not a quality measure, were not implemented by any validator, and are no
-longer a conformance check or a review gate. Keep the ID so existing references resolve;
-use the keep-or-split policy above instead of counting lines. If an entry point grows
-hard to scan, treat that as an ordinary prompt to re-check what stays on the main path,
-not as a budget failure.
+**Status.** Retired legacy budget; length is review-only. No line or section budget or
+fixed numeric threshold applies, and no count is a conformance gate. Keep the ID so
+existing references resolve; use the keep-or-split policy above instead of counting
+lines. A simple skill may remain in one file. If an entry point grows hard to scan,
+re-check what stays on the main path rather than treating it as a budget failure.
 
 ### DISC-002 — Duplication
 
-**Status.** Authoring policy. No skill validator compares a reference with its entry
-point.
+**Status.** Review-only.
 
 **Condition.** A reference must not repeat a contiguous prose block of three or more
 normalized sentences from its entry point. Normalize whitespace and Markdown punctuation
 before comparison. A deliberate repetition required for safety is marked and consistent.
 
+Semantic discoverability, link labels, and whether every operative condition is reachable
+are review-only judgments. A passing `ROUTE-001` witness does not prove them.
+
 ## Evidence And Human Review
 
-For each changed skill workspace, retain the validator output and a human review note
-covering the rules above that apply. A rule with no executed check is a review
+For each changed skill workspace, retain the canonical gate output and a human review
+note covering the review-only items that apply. A review-only item is a review
 disposition, not a pass. Record human dispositions as `PASS`, `FAIL`, or `MANUAL` with
 source links, and do not infer selector quality, scoring, or trigger-manifest coverage
 from structural conformance. No trigger manifests are required by this policy.
 
-Validators and lint establish syntax, presence, and shape only. They do not establish
-that a split serves a distinct reader, that a qualification is complete, or that the
-prose is clear.
+The gate establishes only its stated conditions. It does not establish that a split
+serves a distinct reader, that a qualification is complete, that a heading anchor
+resolves, or that the prose is clear.
