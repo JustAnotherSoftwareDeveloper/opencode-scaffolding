@@ -315,20 +315,23 @@ The seven facts route as follows:
   states interpreter and path order;
   `python-project-reference -> reference/runtime-and-importability.md#declared-support-is-a-floor-not-a-tested-target`
   states the declaration half of support.
-- **Virtual environment.**
-  `python-project-dependencies -> reference/evaluation-and-environment-changes.md#separate-declarations-interpreter-resolution-and-installation`.
+- **Virtual environment.** Environment changes belong to `python-project-dependencies`,
+  whose `Evaluation And Environment Changes` page separates declarations, interpreter
+  resolution, and installation.
 - **Resolved dependencies.** Already direct:
   `python-project-reference -> reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state`.
 - **Tests and collection.** A green run may omit a case, and `prepend` changes what is
-  importable. Collection, import-mode, and fixture mechanics are stated in
-  `python-project-test-writer -> reference/collection-isolation-and-coverage.md#collection-inputs-and-the-documented-defaults`.
-- **Static checks.** Checker scope and mutation are stated in
-  `python-quality-workflow -> reference/quality-scope-and-mutation.md#five-roles-and-what-each-establishes`.
+  importable. Collection, import-mode, and fixture mechanics belong to
+  `python-project-test-writer`, whose `Collection, Isolation, And Coverage` page states
+  the collection inputs and documented defaults.
+- **Static checks.** Checker scope and mutation belong to `python-quality-workflow`,
+  whose `Quality Scope And Mutation` page states the five roles and what each establishes.
 - **Installed distribution.**
   `python-project-reference -> reference/runtime-and-importability.md#editable-install-as-an-exposure-limit`
   states the exposure limit; the installed record is a distribution-workspace question.
-- **Artifact contents.** Artifact members and selection rules are stated in
-  `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record`.
+- **Artifact contents.** Artifact members and selection rules belong to
+  `python-package-distribution`, whose `Artifact Contents And Selection` page states wheel
+  members, the install scheme, and the record.
 
 Two adjacent questions route once more:
 

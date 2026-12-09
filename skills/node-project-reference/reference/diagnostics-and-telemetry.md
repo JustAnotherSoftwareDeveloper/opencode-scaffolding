@@ -251,6 +251,6 @@ The observable consequence is that a diagnostic report can include sensitive con
 
 ## Ownership And Routing
 
-This page is passive interpretation. Logging and diagnostic design changes that alter production behavior go to `node-project-writer -> reference/change-design-and-validation.md`. Adding, removing, or upgrading telemetry packages and their dependency or environment effects goes to `node-project-dependencies -> reference/evaluation-and-environment-changes.md`. Telemetry backend selection, deployment, retention, and organizational policy are outside this family's owners.
+This page is passive interpretation. Logging and diagnostic design changes that alter production behavior go to the production owner `node-project-writer`, whose `reference/change-design-and-validation.md` page covers them. Adding, removing, or upgrading telemetry packages and their dependency or environment effects goes to `node-project-dependencies` and its `reference/evaluation-and-environment-changes.md` page. Telemetry backend selection, deployment, retention, and organizational policy are outside this family's owners.
 
 Configuration sources, parsing, validation, and exposure controls are covered in [Configuration Loading And Validation](configuration-loading-and-validation.md). Concurrency, cancellation, and lifecycle behavior is covered in [Concurrency And Lifecycle](concurrency-and-lifecycle.md). No approval, configuration change, instrumentation change, or completion evidence follows from this page.

@@ -336,10 +336,9 @@ lacks the API, which is a runtime question rather than evidence about the instal
 Diagnose the pair, not the exit code. Record the active runtime version, the installed
 declaration package version and path, whether that path is package-local or hoisted, and
 the compiler's effective program. Then route the finding: program membership and target
-sets belong to `node-quality-workflow -> reference/quality-scope-and-mutation.md`,
-declaration output and consumer resolution belong to
-`node-package-distribution -> reference/consumer-resolution-and-declarations.md`, and
-runtime and module mechanics belong to
+sets belong to the `node-quality-workflow` operation,
+declaration output and consumer resolution belong to the
+`node-package-distribution` operation, and runtime and module mechanics belong to
 `node-project-reference -> reference/runtime-and-project-structure.md`. An install
 success is not evidence about either version.
 
@@ -381,12 +380,12 @@ not reproduce these mechanics:
 
 - Runtime execution, TypeScript checking, module resolution, and the canonical mixed
   manager-and-runtime case: `node-project-reference -> reference/runtime-and-project-structure.md`.
-- Check scope, target sets, and a changed file missing from a green check:
-  `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- Check scope, target sets, and a changed file missing from a green check belong to the
+  `node-quality-workflow` operation.
 - Production behavior changes that must respect the recorded runtime, manager, and
-  invocation: `node-project-writer -> reference/change-design-and-validation.md`.
-- Package artifacts, declaration output, and consumer resolution:
-  `node-package-distribution -> reference/consumer-resolution-and-declarations.md`.
+  invocation belong to the `node-project-writer` operation.
+- Package artifacts, declaration output, and consumer resolution belong to the
+  `node-package-distribution` operation.
 - Project structure and outcome planning around workspaces:
   `node-domain-planning -> reference/project-structure.md`.
 - This repository's deterministic utilities under `scripts/node/` keep their separate

@@ -19,8 +19,8 @@ mechanism. Every entry reaches its owner page directly.
    project, a dependency, a supported Python floor, or an entry point. It is
    confused with resolution and lock, because a declared value and a resolved
    value are different objects, and with the artifact, because a declaration and
-   an archive member are different objects. Route:
-   `python-package-distribution -> reference/metadata-and-declared-surface.md#requires-python`, bounded by the
+   an archive member are different objects. Route: the
+   `python-package-distribution` operation owns this mechanism, bounded by the
    PyPA declaration text inspected 2026-11-16.
 
 2. **Resolution and lock.** The observation is a lockfile that records concrete
@@ -35,17 +35,16 @@ mechanism. Every entry reaches its owner page directly.
    an importable package, a `direct_url.json`, or a console script in a named
    environment. It is confused with resolution and lock, because an environment
    is a state and not a graph, and with the artifact, because an installed
-   record is not archive membership. Route:
-   `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-installed-dist-info-record`,
-   bounded by the installed-record specification inspected 2026-11-16.
+   record is not archive membership. Route: the `python-package-distribution`
+   operation owns this mechanism, bounded by the installed-record specification
+   inspected 2026-11-16.
 
 4. **Artifact.** The observation is a wheel or sdist file and its member list,
    or a build report that names one. It is confused with installed environment,
    because an archive is not an install, and with import and layout, because a
-   member exists whether or not an interpreter reaches it. Route:
-   `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record`,
-   bounded by the wheel and sdist specification statements inspected
-   2026-11-16.
+   member exists whether or not an interpreter reaches it. Route: the
+   `python-package-distribution` operation owns this mechanism, bounded by the
+   wheel and sdist specification statements inspected 2026-11-16.
 
 5. **Import and layout.** The observation is `module.__file__` or
    `package.__path__` as an interpreter reports them, or an import that succeeds
@@ -69,9 +68,9 @@ mechanism. Every entry reaches its owner page directly.
    collection error before any test body runs, or a module imported twice or not
    at all under one invocation. It is confused with checker, because collection
    is not a check, and with measurement, because a collected item is not a
-   measured line. Route: `python-project-test-writer -> reference/collection-isolation-and-coverage.md#collection-inputs-and-the-documented-defaults`,
-   bounded by the pytest 9.2.0 collection and import-mode documentation
-   inspected 2026-11-16.
+   measured line. Route: the `python-project-test-writer` operation owns this
+   mechanism, bounded by the pytest 9.2.0 collection and import-mode
+   documentation inspected 2026-11-16.
 
 8. **Measurement.** The observation is a coverage report carrying its mode and
    execution core, or a percentage that moves without a production edit. It is

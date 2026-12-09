@@ -19,28 +19,28 @@ anchor. The routes are navigation only.
 
 - **Who owns a caller-visible production change and its directly coupled regression
   tests?** Clue: the request names a behavior, defect, or feature that a caller observes
-  and whose regression test would fail before the change. Owner:
-  `python-project-writer -> SKILL.md#procedure`. Local note: [Outcome
+  and whose regression test would fail before the change. Owner: the
+  `python-project-writer` operation. Local note: [Outcome
   Boundaries](outcome-boundaries.md#the-five-outcomes) states this outcome against its
   nearest competitor.
 - **Who owns test-only work that must leave production source untouched?** Clue: the
   request names only test paths, fixtures, helpers, or test layout and excludes
-  production edits. Owner: `python-project-test-writer -> SKILL.md#procedure`. Local
+  production edits. Owner: the `python-project-test-writer` operation. Local
   note: [Outcome Boundaries](outcome-boundaries.md#the-five-outcomes) separates this
   outcome from the production repair.
 - **Who decides a dependency, declaration, lock, or environment change?** Clue: the
   request names a package, version, declaration, lock, or environment effect, or asks
-  whether to add a dependency. Owner: `python-project-dependencies -> SKILL.md#procedure`.
+  whether to add a dependency. Owner: the `python-project-dependencies` operation.
   Local note: [Outcome Boundaries](outcome-boundaries.md#non-absorption-rules) keeps an
   evaluation decision separate from the effects it recommends.
 - **Who owns a scoped check, report, or explicitly authorized quality configuration?**
   Clue: the request asks for diagnostics or quality configuration and includes no source
-  or test remediation. Owner: `python-quality-workflow -> SKILL.md#procedure`. Local
+  or test remediation. Owner: the `python-quality-workflow` operation. Local
   note: [Outcome Boundaries](outcome-boundaries.md#the-five-outcomes) distinguishes the
   check from a production repair.
 - **Who owns a package build, install, or consumer-import check?** Clue: the request
-  names a wheel, sdist, install, entry point, or consumer import. Owner:
-  `python-package-distribution -> SKILL.md#procedure`. Local note: [Outcome
+  names a wheel, sdist, install, entry point, or consumer import. Owner: the
+  `python-package-distribution` operation. Local note: [Outcome
   Boundaries](outcome-boundaries.md#the-five-outcomes) separates an artifact from a
   resolved dependency.
 - **Which project layer does an observation belong to?** Clue: the request mixes a

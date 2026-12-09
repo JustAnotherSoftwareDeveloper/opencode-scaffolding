@@ -155,7 +155,7 @@ This page owns the three annotation meanings, the per-construct runtime gaps, th
 
 - What a green type check covers is stated in `python-project-reference -> reference/quality-scope-and-check-effects.md#a-green-exit-and-the-selected-program`.
 - What `py.typed` obliges, including its recursive scope, placement, and stub-only and partial cases, is stated in `python-project-reference -> reference/quality-scope-and-check-effects.md#quality-scope-and-check-effects`.
-- Ruff and Pyright configuration resolution is stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#tool-configuration-and-target-selection`.
+- Ruff and Pyright configuration resolution belongs to the `python-quality-workflow` owner.
 - The public typed-interface promise, its client surface, and the deprecation policy for an annotation change are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#annotations-as-static-contracts`.
 - A comment or docstring that states a type without enforcing it belongs to [Comments And Docstrings](comments-and-docstrings.md#what-documentation-cannot-establish).
 

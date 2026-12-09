@@ -110,7 +110,7 @@ Keep the quality diagnosis with this owner and route the underlying outcome to i
 
 - A lint or format finding that exposes a production source defect goes to `node-project-writer` as a report; do not repair source under a diagnostic-only request.
 - A test-file or coverage finding goes to `node-project-test-writer`.
-- A change to dependencies, lockfiles, package-manager state, or runtime selection goes to `node-project-dependencies`; see `node-project-dependencies -> #routing-boundaries`.
+- A change to dependencies, lockfiles, package-manager state, or runtime selection belongs to `node-project-dependencies`, whose routing boundaries govern that handoff.
 - A package-artifact or consumer-facing declaration problem goes to `node-package-distribution`.
 - Work on this repository's `scripts/node/` utilities goes to `skill-script-node-writer` or `skill-script-node-test-writer`; their tool choices are not ordinary project defaults.
 

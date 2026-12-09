@@ -13,41 +13,41 @@ sequence, permission, or execution step.
 
 - **Production behavior change.** Clue: the requested result is a change to an
   application's, service's, CLI product's, or library's behavior. Owner:
-  `node-project-writer -> #production-behavior-change-workflow`. Structural note:
+  `node-project-writer`, which owns production behavior changes. Structural note:
   [Provisional Outcome Distinctions](planning-boundaries.md#provisional-outcome-distinctions)
   and [Toolchain And Framework Layers](project-structure.md#toolchain-and-framework-layers).
 - **Test-only work.** Clue: the requested result is tests, fixtures, helpers, or test
   layout without production-source edits. Owner:
-  `node-project-test-writer -> #test-only-change-workflow`. Structural note:
+  `node-project-test-writer`, which owns test-only work. Structural note:
   [Provisional Outcome Distinctions](planning-boundaries.md#provisional-outcome-distinctions)
   and [Toolchain And Framework Layers](project-structure.md#toolchain-and-framework-layers).
 - **Dependency or environment work.** Clue: the requested result is a dependency or
   environment decision, or an authorized effect on a manifest, lockfile, install, or
   environment. Owner:
-  `node-project-dependencies -> #dependency-decision-and-environment-workflow`.
+  `node-project-dependencies`, which owns dependency and environment decisions.
   Structural note:
   [Clarifying Combined Requests](planning-boundaries.md#clarifying-combined-requests)
   and [Packages And Workspaces](project-structure.md#packages-and-workspaces).
 - **Standalone quality work.** Clue: the requested result is type-check, lint, or format
   diagnostics or quality configuration, and remediation is not implied. Owner:
-  `node-quality-workflow -> #standalone-quality-workflow`. Structural note:
+  `node-quality-workflow`, which owns standalone quality work. Structural note:
   [Reading A Surprising Result](planning-boundaries.md#reading-a-surprising-result)
   and [Toolchain And Framework Layers](project-structure.md#toolchain-and-framework-layers).
 - **Package artifact or consumer work.** Clue: the question concerns package metadata,
   what an archive contains, or which entry point and declarations a consumer receives.
-  Owner: `node-package-distribution -> #package-artifact-and-consumer-workflow`.
+  Owner: `node-package-distribution`, which owns package artifact and consumer work.
   Structural note:
   [Provisional Outcome Distinctions](planning-boundaries.md#provisional-outcome-distinctions)
   and [Package Subpath Failure Layers](project-structure.md#package-subpath-failure-layers).
 - **Repository utility work.** Clue: the target is one of this repository's deterministic
   utilities under `scripts/node/`, not a general CLI product. Owner:
-  `skill-script-node-writer -> #procedure`; its tests:
-  `skill-script-node-test-writer -> #procedure`. Structural note:
+  `skill-script-node-writer`; its tests belong to
+  `skill-script-node-test-writer`. Structural note:
   [Question To Owner Routes](planning-boundaries.md#question-to-owner-routes). Utility
   conventions are not project defaults.
 - **Executable plan work.** Clue: the requested output is a source-based plan or a bounded
   plan correction, not a project change. Owner:
-  `plan-writer -> #planning-and-task-authoring`. Structural note:
+  `plan-writer`, which owns executable source-based plan work. Structural note:
   [Planning And Ownership Handoffs](planning-boundaries.md#planning-and-ownership-handoffs).
 
 For shared runtime, checker, test, configuration, diagnostics, concurrency, and API

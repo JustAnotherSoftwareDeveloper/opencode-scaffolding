@@ -139,7 +139,7 @@ provenance only, not as a current host claim. The earlier text recorded:
 
 ## Python Script Resolution
 
-### Current checked-in resolver behavior
+### Current Checked-In Resolver Behavior
 
 The following describes the checked-in script-root utility only; it is not a claim about
 host skill discovery, skill origin, skill loading, or invocation.
@@ -155,7 +155,7 @@ host skill discovery, skill origin, skill loading, or invocation.
 The resolver labels these sources `env-var`, `project-local`, and `global`, respectively.
 These details match `scripts/python/src/lib/resolve_script_root/core.py`.
 
-### Former path and origin assertions (historical, superseded)
+### Former Path And Origin Assertions (Historical, Superseded)
 
 The earlier version of this document recorded this resolution order:
 
@@ -195,7 +195,7 @@ resolution fell through silently to the global root. Both the command's associat
 with skill invocation and that hidden-path fallback statement are historical text;
 neither changes the current resolver behavior documented above.
 
-### Historical Python directory and invocation conventions
+### Historical Python Directory And Invocation Conventions
 
 The earlier text recorded these conventions:
 
@@ -241,6 +241,8 @@ surrounding invocation and layout claims below are retained as historical contex
 > `bun run --cwd <scripts-node-path> <script>`
 
 **Cross-references retained from the earlier document:**
+
+Load `skill-node-script-conventions` or `skill-bash-conventions` through the skill tool before relying on the following conventions.
 
 For detailed Node script conventions — including directory layout, canonical invocation,
 tooling, testing, and coverage — see the shared conventions skill

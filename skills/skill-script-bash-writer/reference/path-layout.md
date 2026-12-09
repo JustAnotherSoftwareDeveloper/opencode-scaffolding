@@ -31,7 +31,7 @@ scripts/shell/
 
 ## Resolution Order
 
-The platform layout context records this three-tier order for resolving the shell scripts root:
+Load the `skill-architect` skill through the skill tool before relying on its platform layout guidance. `skill-architect -> platform-layout-and-discovery.md#node-and-shell` records the current three-tier order for resolving the shell scripts root:
 
 1. `$OPENCODE_SCRIPTS_SHELL` — Environment variable override (optional, highest priority)
 2. `<project-root>/.opencode/scripts/shell` — Project-local root

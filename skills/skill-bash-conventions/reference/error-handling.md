@@ -1,6 +1,6 @@
 # Error Handling
 
-## Diagnostic helpers
+## Diagnostic Helpers
 
 Use the shared helpers in `lib/shared/common.sh` for three cases: `die()` writes an error to stderr and exits, `err()` writes an error to stderr without exiting, and `info()` writes an informational message to stderr only in verbose mode.
 
@@ -25,7 +25,7 @@ info() {
 }
 ```
 
-## Cleanup trap
+## Cleanup Trap
 
 When cleanup succeeds or is skipped, this `EXIT` trap exits with the status captured when it starts; under `errexit`, a cleanup failure can stop it before that explicit exit:
 
@@ -38,7 +38,7 @@ cleanup() {
 trap cleanup EXIT
 ```
 
-## Exit code constants
+## Exit Code Constants
 
 Define named constants for success, runtime, usage, and environment exit codes:
 

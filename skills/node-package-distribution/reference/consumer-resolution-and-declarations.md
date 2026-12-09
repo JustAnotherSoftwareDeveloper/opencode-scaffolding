@@ -138,7 +138,7 @@ Each layer produces a different observable, and the observable names the layer t
 - `TS7016: Could not find a declaration file for module '{0}'. '{1}' implicitly has an 'any' type.` is the different case in which the specifier resolved to a JavaScript file with no declaration. In the pinned TypeScript 5.9.3 compiler it is emitted through the `errorOrSuggestion` path: it is an error when `noImplicitAny` is enabled and the module lookup carries a module-not-found condition, and otherwise it is still produced, but as a suggestion diagnostic that `tsc` does not print and that a language service can surface. The module is `any` in both cases, so disabled `noImplicitAny` weakens the diagnostic's severity and display surface, not the untyped import. The emitter condition is a resolution to a non-TypeScript, non-JSON file without a declaration. TypeScript 6.0's `strict` default changes which unconfigured projects see this as an error.
 - A declaration that resolves but describes the wrong module format is a fourth case: the path exists, and the checker rejects how the declaration can be consumed from that module context. Inspect the resolved declaration's extension and package scope before concluding that declarations are absent.
 
-The error-versus-suggestion condition for `TS7016` is stated canonically, with the `TS2307` neighbor and the version bounds, in `node-quality-workflow -> reference/quality-scope-and-mutation.md`. Read that page for the diagnostics-versus-writes framing; do not extend the pinned condition to every resolver, module mode, or TypeScript 7.x.
+The error-versus-suggestion condition for `TS7016` is owned by `node-quality-workflow`, which states it canonically with the `TS2307` neighbor, the version bounds, and the diagnostics-versus-writes framing; do not extend the pinned condition to every resolver, module mode, or TypeScript 7.x.
 
 ## Bun Declaration Generation Is An Unresolved Publisher Conflict
 
@@ -160,4 +160,4 @@ Cross-links for the surrounding questions:
 - Prospective file selection and archive contents: [Pack Preview And Archive Contents](pack-preview-and-archive-contents.md).
 - Shared public-surface, module-context, and compatibility conventions: `node-project-reference -> reference/source-and-api-conventions.md`.
 - Declaration and type-surface design guidance: `node-source-style-guide -> reference/types-validation-and-generics.md`.
-- Canonical `TS7016`/`TS2307` diagnostic wording and severity conditions: `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- Canonical `TS7016`/`TS2307` diagnostic wording and severity conditions: owned by `node-quality-workflow`, whose quality scope and mutation reference states them canonically.

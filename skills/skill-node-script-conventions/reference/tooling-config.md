@@ -3,7 +3,7 @@
 At every `scripts/node/` root, keep a `package.json`, `biome.json`, and `tsconfig.json`.
 Create or update these root-level files when adding a script.
 
-> **Resolution order** — See `skill-architect` (platform-layout-context) for script-root resolution precedence (env var → project-local → global).
+> **Resolution order** — After loading `skill-architect` through the skill tool, see `platform-layout-and-discovery` for script-root resolution precedence (env var → project-local → global).
 > **Path layout** — See `path-layout.md` for directory structure and import conventions.
 
 ## Configure `biome.json`

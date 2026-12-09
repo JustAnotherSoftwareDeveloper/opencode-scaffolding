@@ -268,10 +268,9 @@ arbitrary tarball dependencies fall outside registry signature coverage. `npm vi
 whatever registry is configured, so an alternative registry or mirror can return
 different metadata, and the npm registry metadata page is stale about the legacy
 `npm-signature` field even though its integrity and tarball fields remain current.
-Archive-level inspection and consumer verification remain with
-`node-package-distribution -> reference/artifact-and-consumer-boundaries.md`, and
-declaration resolution with
-`node-package-distribution -> reference/consumer-resolution-and-declarations.md`.
+Archive-level inspection and consumer verification remain with the
+`node-package-distribution` operation, and declaration resolution belongs to that
+operation as well.
 
 ## Reconcile Mixed Manager And Runtime Clues
 
@@ -448,8 +447,7 @@ prove type or API compatibility. Record the active runtime version, the resolved
 declaration version and path, whether that path is package-local or hoisted, and the
 compiler's effective program. A check can then reject APIs the newer runtime provides,
 while the reverse mismatch can pass the check and fail at run time. Declaration
-resolution details belong to
-`node-package-distribution -> reference/consumer-resolution-and-declarations.md`.
+resolution details belong to the `node-package-distribution` operation.
 
 ### Defer When The Evidence Is Publisher Metadata
 
@@ -533,14 +531,13 @@ requires an explicit requester authorization that names the target and the effec
 - Environment loading precedence, mode selection, and validation:
   `node-project-reference -> reference/configuration-loading-and-validation.md`.
 - Production behavior changes that must respect the recorded runtime, manager, and
-  invocation: `node-project-writer -> reference/change-design-and-validation.md`.
-- Tests and coverage for an existing contract:
-  `node-project-test-writer -> reference/test-design-and-measurement.md`.
-- Standalone quality configuration and diagnostics:
-  `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
-- Package artifacts, archive and consumer verification, and declaration resolution:
-  `node-package-distribution -> reference/artifact-and-consumer-boundaries.md` and
-  `node-package-distribution -> reference/consumer-resolution-and-declarations.md`.
+  invocation belong to the `node-project-writer` operation.
+- Tests and coverage for an existing contract belong to the
+  `node-project-test-writer` operation.
+- Standalone quality configuration and diagnostics belong to the
+  `node-quality-workflow` operation.
+- Package artifacts, archive and consumer verification, and declaration resolution
+  belong to the `node-package-distribution` operation.
 - Project structure and outcome planning around workspaces:
   `node-domain-planning -> reference/project-structure.md`.
 - This repository's `scripts/node/` utilities keep their separate route through

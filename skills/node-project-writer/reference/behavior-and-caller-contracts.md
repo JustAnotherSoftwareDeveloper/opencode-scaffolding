@@ -383,9 +383,9 @@ and which caller-visible results, failures, timing, and side effects it alters.
   `node-project-reference -> reference/concurrency-and-lifecycle.md`.
 - Public source and API conventions, including the resolution summary for a failing
   subpath: `node-project-reference -> reference/source-and-api-conventions.md`.
-- Consumer validation of packaged output, export-map branches, and declaration wiring:
-  `node-package-distribution -> reference/consumer-resolution-and-declarations.md`. Archive
-  validation belongs to that owner; this page does not duplicate its layered diagnosis.
+- Consumer validation of packaged output, export-map branches, and declaration wiring
+  belongs to `node-package-distribution`. Archive validation belongs to that owner; this
+  page does not duplicate its layered diagnosis.
 - Test-only work belongs to `node-project-test-writer`, dependency and environment changes
   to `node-project-dependencies`, and standalone quality configuration or reporting to
   `node-quality-workflow`. This repository's `scripts/node/` utilities have their own

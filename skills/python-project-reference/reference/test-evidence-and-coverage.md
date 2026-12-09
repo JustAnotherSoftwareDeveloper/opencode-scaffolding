@@ -89,8 +89,8 @@ The page is bounded to CPython 3.11 and later with coverage.py 7.17.2, and the `
 
 This page owns the coverage recording model, branch arcs, the code-object and AST origins of possible lines and branches, statement and branch arithmetic, import-time execution, the arc-not-condition bound, and comparability. It states no procedure.
 
-Collection, import-mode, and fixture mechanics — including why a run may omit a case and the drop diagnosis with its record list and readings — are stated in `python-project-test-writer -> reference/collection-isolation-and-coverage.md#diagnosing-a-drop-after-a-test-move`, the `Collection, Isolation, And Coverage` question.
+Collection, import-mode, and fixture mechanics — including why a run may omit a case and the drop diagnosis with its record list and readings — belong to the `python-project-test-writer` operation, whose `Collection, Isolation, And Coverage` material owns drop diagnosis.
 
-Coverage invocation and gate configuration — the invocation surface, branch mode, the gate, and the source set — are stated in `python-project-test-writer -> reference/collection-isolation-and-coverage.md#coverage-invocation-and-the-configured-gate`.
+Coverage invocation and gate configuration — the invocation surface, branch mode, the gate, and the source set — belong to the `python-project-test-writer` operation, which owns coverage invocation and the configured gate.
 
 Both routes are reading pointers; they grant no operation, tool, edit, permission, sequence, approval, or completion authority.

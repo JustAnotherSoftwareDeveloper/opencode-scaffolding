@@ -173,6 +173,7 @@ This page owns the source-convention side: name roles and their enforcement, imp
 
 - The public-API promise and deprecation channels are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#api-contracts-and-deprecation`.
 - Layout and import-resolution mechanics are stated in `python-project-reference -> reference/runtime-and-importability.md#runtime-and-importability`.
-- Which formatter, linter, or import-sorter rules are in force is a configuration question stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#tool-configuration-and-target-selection`; this page selects no tool.
+- Which formatter, linter, or import-sorter rules are in force is a configuration question
+  owned by `python-quality-workflow`; this page selects no tool.
 
 A route is a reading pointer; it grants no operation, tool, edit, permission, sequence, approval, or completion authority.

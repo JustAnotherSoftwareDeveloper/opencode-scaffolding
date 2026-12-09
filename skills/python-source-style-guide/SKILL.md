@@ -102,11 +102,11 @@ source change, and reports no completion. A route names an owner and starts no w
 
 - Runtime and import mechanics behind a source observation:
   `python-project-reference -> reference/runtime-and-importability.md#runtime-and-importability`.
-- Rule selection, target selection, and formatter or checker mode:
-  `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#tool-configuration-and-target-selection`.
+- Rule selection, target selection, and formatter or checker mode belong to the
+  `python-quality-workflow` owner.
 - The public-API promise and deprecation channels:
   `python-project-reference -> reference/api-contracts-and-deprecation.md#api-contracts-and-deprecation`.
-- An authorized production change: `python-project-writer -> #docs`.
+- An authorized production change is owned by `python-project-writer`.
 
 ## Docs
 

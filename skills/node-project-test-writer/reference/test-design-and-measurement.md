@@ -4,7 +4,7 @@ This page answers three questions about a TypeScript test: what does the test pr
 
 Design and measurement are separate evidence. A coverage percentage is a ratio over a configured source universe, so a percentage that moves after a test move is a collection and denominator question: [Collection, Isolation, And Coverage](collection-isolation-and-coverage.md) owns discovery, isolation, process cases, coverage interpretation, and the canonical coverage-drop diagnosis. This page keeps the design questions — the oracle, the fidelity of a test double, and the strength of an assertion — because each is decided from the contract rather than from a runner report.
 
-The retained sections here are "Behavior Oracles", "Runtime, Runner, And TypeScript Boundaries", and "Evidence And Handoff". The discovery, isolation, CLI and process-case, and coverage sections that an earlier revision of this page carried now exist only on the collection page, together with the moved coverage-drop walkthrough; they are not restated or summarized here, so that procedure keeps exactly one home. "Mocked Collaborators And The Real Boundary" and "Assertion Strength" are the design sections this page adds.
+Test design, double fidelity, and assertion strength are the design questions this page owns; discovery, isolation, process cases, and coverage interpretation belong to [Collection, Isolation, And Coverage](collection-isolation-and-coverage.md).
 
 ## Behavior Oracles
 

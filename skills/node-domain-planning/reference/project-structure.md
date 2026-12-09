@@ -38,15 +38,15 @@ The diagnostic is asymmetric: a listed file establishes compiler-program members
 
 Package manager, lockfile, workspace membership, local package linking, and runtime selection are separate concerns. Before reading any of them, record the effective package or workspace root, the manager, and its version: npm, pnpm, Yarn generations, and Bun differ in workspace declaration, lockfile, linking, and task-graph behavior, and shared manifest fields do not guarantee common semantics. A workspace declaration does not establish equivalent membership across managers, and two lockfiles establish competing repository evidence rather than which manager the team intends to use. A lockfile is a manager-specific resolution record, not an installer guarantee and not a statement of which runtime executes the application.
 
-Manager-specific facts are owned by the dependency operation:
+Manager-specific facts are owned by the dependency operation, `node-project-dependencies`, in its `manager-semantics-and-workspace-placement.md` reference:
 
-- Dependency groups and peer resolution: `node-project-dependencies -> reference/manager-semantics-and-workspace-placement.md#dependency-groups-and-peer-mechanics`
-- Lock and install guarantees by manager and command: `node-project-dependencies -> reference/manager-semantics-and-workspace-placement.md#lock-and-install-guarantees-by-manager-and-command`
-- Workspace membership and placement: `node-project-dependencies -> reference/manager-semantics-and-workspace-placement.md#workspace-declarations-do-not-establish-equivalent-membership`
+- Dependency groups and peer resolution.
+- Lock and install guarantees by manager and command.
+- Workspace membership and placement.
 
 Changes to dependencies, manifests, lockfiles, or the environment belong to that operation and its authorization.
 
-Packed-consumer facts are different again. What a package delivers, which files an archive contains, and which entry points and declarations a consumer receives belong to the package owner: start from `node-package-distribution -> reference/artifact-and-consumer-boundaries.md`. A workspace symlink or `file:` link resolves to the source tree, so it is not evidence about the packed artifact. Runtime and invocation interpretation remains the shared reference's question; the canonical mixed-clue case is linked above.
+Packed-consumer facts are different again. What a package delivers, which files an archive contains, and which entry points and declarations a consumer receives belong to the package owner, `node-package-distribution`; start from its `artifact-and-consumer-boundaries.md` reference. A workspace symlink or `file:` link resolves to the source tree, so it is not evidence about the packed artifact. Runtime and invocation interpretation remains the shared reference's question; the canonical mixed-clue case is linked above.
 
 ## Toolchain And Framework Layers
 
@@ -96,7 +96,7 @@ In a hypothetical candidate with the needed API, an `engines.node` declaration, 
 
 ### Package Subpath Failure Layers
 
-A packed consumer failing to import `pkg/feature` has four ordered but independent evidence layers: whether the archive actually contains the intended target; whether the exact specifier is exposed by the package `exports` map for the active consumer condition; whether the selected target exists and its module format loads under the consumer runtime; and whether TypeScript declarations resolve for that consumer's compiler and resolution mode. An earlier pass does not clear a later layer, and a runtime import cannot stand in for typed consumption. The canonical ordered diagnosis, its diagnostics, and its worked examples are owned by `node-package-distribution -> reference/consumer-resolution-and-declarations.md#diagnose-a-packed-subpath-in-four-ordered-layers`; this page keeps only the cross-layer summary. No publication, artifact repair, or deployment authority follows.
+A packed consumer failing to import `pkg/feature` has four ordered but independent evidence layers: whether the archive actually contains the intended target; whether the exact specifier is exposed by the package `exports` map for the active consumer condition; whether the selected target exists and its module format loads under the consumer runtime; and whether TypeScript declarations resolve for that consumer's compiler and resolution mode. An earlier pass does not clear a later layer, and a runtime import cannot stand in for typed consumption. The canonical ordered diagnosis, its diagnostics, and its worked examples are owned by `node-package-distribution` in its `consumer-resolution-and-declarations.md` reference; this page keeps only the cross-layer summary. No publication, artifact repair, or deployment authority follows.
 
 ### Ownership And Passive Boundary
 

@@ -156,7 +156,7 @@ catch (err: unknown) {
 
 Use coverage exemptions sparingly and only for these three categories:
 
-### 1. Unreachable defensive code
+### 1. Unreachable Defensive Code
 
 Branches that exist only for type narrowing and cannot be triggered in practice:
 
@@ -168,7 +168,7 @@ if (item === undefined) {
 }
 ```
 
-### 2. Type narrowing fallthroughs
+### 2. Type Narrowing Fallthroughs
 
 Exhaustive switch statements where TypeScript cannot prove exhaustiveness:
 
@@ -183,7 +183,7 @@ switch (result.kind) {
 }
 ```
 
-### 3. `@ts-expect-error` suppression
+### 3. `@ts-expect-error` Suppression
 
 Use `@ts-expect-error` when TypeScript flags a correct pattern that the runtime supports:
 

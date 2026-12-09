@@ -365,8 +365,9 @@ question has one reading pointer:
 - What public promise an API and its deprecation make: [API Contracts And
   Deprecation](api-contracts-and-deprecation.md#what-a-public-promise-covers).
 - Whether a handled failure must instead be raised, translated, or allowed to
-  reach the caller:
-  `python-project-writer -> reference/behavior-and-caller-contracts.md#the-failure-channel`.
+  reach the caller is a production-change decision; deciding it belongs to the
+  `python-project-writer` operation, which owns the failure channel at a
+  caller-observable boundary.
 
 A route is a reading pointer only. It grants no operation, tool, edit,
 permission, sequence, approval, or completion authority, and it does not make

@@ -48,10 +48,10 @@ no work.
 
 - Runtime and import mechanics behind a source observation:
   `python-project-reference -> reference/runtime-and-importability.md#runtime-and-importability`.
-- Rule selection, target selection, and formatter or checker mode:
-  `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#tool-configuration-and-target-selection`.
-- A consumer-visible package or documentation surface:
-  `python-package-distribution -> SKILL.md#docs`.
+- Rule selection, target selection, and formatter or checker mode belong to the
+  `python-quality-workflow` owner.
+- A consumer-visible package or documentation surface belongs to the
+  `python-package-distribution` owner.
 
 ## Index Boundary
 

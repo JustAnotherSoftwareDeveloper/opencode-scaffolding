@@ -50,7 +50,7 @@ New workspaces start with `status: draft`. Readiness is one of `not-ready`,
 Readiness is not approval or acceptance, and this contract does not infer or mutate an
 authorized lifecycle transition.
 
-## Source manifest and Sources identity
+## Source Manifest and Sources Identity
 
 Frontmatter `source-documents` is the canonical copied-source manifest. Every entry:
 
@@ -71,7 +71,7 @@ it like any other copied source: one safe `source-documents` entry and one match
 internal `Sources` link. External URLs and bibliographic records in the packet's
 `sources.md` are references, not copied files or manifest entries.
 
-## Document structure
+## Document Structure
 
 Require unique H2 headings in this order: `Table of Contents`, `Recommendation`,
 `Technical Rationale`, `Questions`, optional domain-specific H2 sections,

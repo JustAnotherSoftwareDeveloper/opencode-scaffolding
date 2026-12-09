@@ -250,9 +250,10 @@ lock, sync, install, build, evaluate a candidate, or promise compatibility. A ro
 reading pointer and grants no operation, tool, edit, sequence, approval, or completion
 authority.
 
-- Command behavior for lock, sync, staleness, and workspace membership is stated in
-  `python-project-dependencies -> reference/manager-commands-and-workspace-placement.md#resolution-lock-and-installed-state-as-command-behavior`,
-  the `Manager Commands And Workspace Placement` question.
+- Command behavior for lock, sync, staleness, and workspace membership belongs to the
+  `python-project-dependencies` operation, whose `Manager Commands And Workspace
+  Placement` material owns resolution, lock, and installed state as command behavior.
 - Artifact members and selection rules, including whether a resolved version has a usable
-  artifact for a target, are stated in `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record`,
-  the `Artifact Contents And Selection` question.
+  artifact for a target, belong to the `python-package-distribution` operation, whose
+  `Artifact Contents And Selection` material owns wheel members, install scheme, and
+  record.

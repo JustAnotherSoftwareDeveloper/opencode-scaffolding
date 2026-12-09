@@ -257,11 +257,9 @@ about the traceback. It owns no runtime mechanic.
   cancellation delivery and suppression, `TaskGroup` and `gather` aggregation, and
   executor and process shutdown.
 - A production change that alters error handling, return shape, or a caller-visible
-  failure is owned by
-  `python-project-writer -> reference/behavior-and-caller-contracts.md#five-caller-observable-surfaces`.
+  failure is owned by `python-project-writer`.
 - Failure-test design, including asserting that a specific exception type is raised, is
-  owned by
-  `python-project-test-writer -> reference/test-design-and-measurement.md#rejection-assertions-and-error-identity`.
+  owned by `python-project-test-writer`.
 
 A route is a reading pointer; it grants no operation, tool, edit, permission, sequence,
 approval, or completion authority.

@@ -23,10 +23,10 @@ The named guides document their publishers' conventions; they do not establish a
 
 A question that leaves style context belongs to an owner, and naming that owner starts no work:
 
-- An authorized production source change: `node-project-writer -> reference/change-design-and-validation.md`.
-- Rule enablement, target selection, and formatter or diagnostic mode: `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- An authorized production source change: `node-project-writer`.
+- Rule enablement, target selection, and formatter or diagnostic mode: `node-quality-workflow`.
 - Public source and API compatibility: `node-project-reference -> reference/source-and-api-conventions.md`.
-- Package entry points and declaration consumption: `node-package-distribution -> reference/consumer-resolution-and-declarations.md`.
+- Package entry points and declaration consumption: `node-package-distribution`.
 
 ## Index Boundary
 
