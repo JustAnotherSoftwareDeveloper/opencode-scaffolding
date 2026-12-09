@@ -108,7 +108,7 @@ This page reports documented mechanism from the Python 3.11+ language and librar
 
 This page owns the method: the hazard-versus-convention separator and the order in which conflict evidence is read. It owns no formatter, linter, checker, language, annotation, or API mechanic, and it authorizes no edit.
 
-- Ruff and Pyright configuration resolution is stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#ruff-configuration-discovery`, the `Tool Configuration And Target Selection` page. This page never selects or configures a tool.
+- Ruff and Pyright configuration resolution belongs to `python-quality-workflow`, the `Tool Configuration And Target Selection` page. This page never selects or configures a tool.
 - What a green type check covers and what `py.typed` obliges are stated in `python-project-reference -> reference/quality-scope-and-check-effects.md`.
 - The public-API promise and deprecation channels are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md`.
 - File and module placement belongs to `python-project-reference -> reference/runtime-and-importability.md`; this page does not decide package layout.

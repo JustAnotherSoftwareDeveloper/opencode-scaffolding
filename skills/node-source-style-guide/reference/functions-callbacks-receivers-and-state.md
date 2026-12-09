@@ -85,7 +85,7 @@ Read each result for what it shows:
 
 - A clean `tsc` run reports that the compiler's enabled checks found nothing; it does not show the detached reference is safe.
 - An `unbound-method` finding comes from a type-aware lint configuration, not from the compiler; its absence shows only what the effective configuration checked.
-- If a project wants this detection, that is a lint-configuration decision. Enablement, preset membership, and the effective target set belong to `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- If a project wants this detection, that is a lint-configuration decision. Enablement, preset membership, and the effective target set belong to `node-quality-workflow`.
 
 This page therefore does not say TypeScript rejects a detached method. In general it does not; only the narrow compiler conditions above produce an error, and the general signal depends on a typed-lint rule that a project must configure.
 
@@ -212,8 +212,8 @@ None of these conventions overrides a callback contract. A wrapper that fixes th
 - The `unbound-method` rule page documents an available rule; it does not show that a project enables it or which shared configurations include it. Read the effective configuration and the invocation. Rule documentation establishes a rule, not adoption.
 - Class field timing depends on `target` and `useDefineForClassFields`; `#` lowering is documented for ES2021 or less. Check the project's compiler target before reasoning about initialization or emit.
 - All examples here are non-normative illustrations and were not compiled or executed for this page. They show a decision shape, not a required house style.
-- This page provides style guidance only. A change to callback behavior, a method's receiver contract, or class state goes to the production owner (`node-project-writer -> reference/change-design-and-validation.md`) with the contract it affects; callback and receiver tests go to `node-project-test-writer -> reference/test-design-and-measurement.md`.
-- Lint and formatter configuration, including enablement of `@typescript-eslint/unbound-method`, belongs to `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- This page provides style guidance only. A change to callback behavior, a method's receiver contract, or class state goes to the production owner (`node-project-writer`) with the contract it affects; callback and receiver tests go to `node-project-test-writer`.
+- Lint and formatter configuration, including enablement of `@typescript-eslint/unbound-method`, belongs to `node-quality-workflow`.
 - Runtime, module, and emitted-JavaScript mechanics belong to `node-project-reference -> reference/runtime-and-project-structure.md`; the public source and API surface belongs to `node-project-reference -> reference/source-and-api-conventions.md`.
 - Type-level guarantees, `readonly` shallowness, and which TypeScript syntax can run without a transform are owned by [Types, Validation, And Generics](types-validation-and-generics.md). Value and absence semantics belong to [Values, Defaults, Objects, And Iteration](values-defaults-objects-and-iteration.md), and failure observation across async boundaries belongs to [Async And Error Boundaries](async-and-error-boundaries.md).
 - The method for weighing these sources, and the routing across the style pages, stays with the hub, [Contextual Source-Style Guidance](source-style-guidance.md).

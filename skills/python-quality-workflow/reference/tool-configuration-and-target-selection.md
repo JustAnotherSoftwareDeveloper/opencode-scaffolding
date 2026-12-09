@@ -283,16 +283,18 @@ does not assert one; record the effective argument list and the selected count i
 This operation records the measurement context of a requested test or coverage result;
 it does not design cases, choose fixtures, or state a recording model. For a pytest
 9.2.0 run, record the collected target set, deselections, skips, and setup failures.
-Collection, import-mode, and fixture mechanics are stated in
-`python-project-test-writer -> reference/collection-isolation-and-coverage.md#collection-inputs-and-the-documented-defaults`.
+Collection, import-mode, and fixture mechanics belong to the
+`python-project-test-writer` operation, whose `Collection, Isolation, And Coverage`
+material owns collection inputs and the documented defaults.
 
 For coverage.py 7.17.2, record the measured source universe, whether tests are
 included, report filters, exclusions, line-versus-branch mode, configured threshold and
 precision, report artifact, data aggregation, and the pytest, coverage.py, and plugin
 versions; when a plugin supplied an invocation override, record that plugin with the
 run. A threshold is a configured gate, not proof. Coverage invocation and gate
-configuration are stated in
-`python-project-test-writer -> reference/collection-isolation-and-coverage.md#coverage-invocation-and-the-configured-gate`.
+configuration belong to the `python-project-test-writer` operation, whose
+`Collection, Isolation, And Coverage` material owns coverage invocation and the
+configured gate.
 
 ## Tightening An Established Configuration
 

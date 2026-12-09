@@ -179,7 +179,10 @@ This page owns the public-API promise, the `__all__` export index, and the depre
   `Annotations And Typing Idioms` question. This page carries only the API consequence.
 - What a green type check covers and what `py.typed` obliges are stated in [Quality Scope And Check Effects](quality-scope-and-check-effects.md).
 - Which interpreter ran and which copy of the module an import resolves belong to [Runtime And Importability](runtime-and-importability.md).
-- Timing and retry are caller-observable surfaces rather than API-promise dimensions, and belong to `python-project-writer -> reference/behavior-and-caller-contracts.md#when-the-effect-happens-timeout-deadline-and-retry`, the `Behavior And Caller Contracts` question.
+- Timing and retry are caller-observable surfaces rather than API-promise dimensions; a
+  production change that settles when the effect happens, or its timeout, deadline, or
+  retry, belongs to the `python-project-writer` operation, whose `Behavior And Caller
+  Contracts` material owns those surfaces.
 - A rename or export change is a caller-visible change. A page that observes only that consequence uses the sentence `The public-API promise and deprecation channels are stated in [API Contracts And Deprecation].`
 
 A route is a reading pointer; it grants no operation, tool, edit, permission, sequence, approval, or completion authority.

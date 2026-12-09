@@ -399,11 +399,11 @@ coroutine failure reaches its caller through `await`, a returned value, or a dro
 and what a caught exception type establishes about the traceback, belong to
 `python-source-style-guide -> reference/async-and-error-boundaries.md#await-delivers-the-failure`.
 It does not own the caller-observable contract of a production change, including timing,
-deadline, retry, and exception-translation surfaces, which belongs to
-`python-project-writer -> reference/behavior-and-caller-contracts.md#five-caller-observable-surfaces`.
+deadline, retry, and exception-translation surfaces; those five caller-observable
+surfaces belong to the `python-project-writer` operation.
 A production change that alters task ownership, cancellation behavior, or shutdown
-belongs to
-`python-project-writer -> reference/change-design-and-validation.md#keep-failure-and-timing-behavior-observable`.
+belongs to `python-project-writer` as well, under its requirement to keep failure and
+timing behavior observable.
 
 Two neighbouring mechanics stay with their owners. Whether a public API promises an
 exception type, and how a deprecation is signalled, belongs to [API Contracts And

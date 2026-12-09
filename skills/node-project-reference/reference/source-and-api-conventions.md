@@ -6,7 +6,7 @@ This page answers why an import of a packed subpath fails and what a declaration
 
 A consumer asks for one exact specifier under one runtime version, one active condition, and one module-resolution mode; the package answers with metadata plus the files its archive actually contains. Those are separate facts, and the cross-layer rule is: isolate the layer that failed before assigning a cause, and do not carry evidence from one layer into another. A runtime import that succeeds does not establish that TypeScript resolves a declaration for the same subpath, and a declaration that type-checks does not establish that the runtime target is in the archive or that the consumer's runtime loads it. One passing consumer also says nothing about a consumer with a different module format, condition, compiler version, or resolution mode.
 
-The four questions behind that rule — what the tarball contains, how the exact specifier matches `exports`, which target the consumer runtime selects, and how TypeScript resolves the declaration — form one ordered diagnosis with one canonical home: `node-package-distribution -> reference/consumer-resolution-and-declarations.md#diagnose-a-packed-subpath-in-four-ordered-layers`. This page keeps the rule and points there for the layer order, the export-map branches, the install-and-check chain, and the declaration mechanics; it does not restate them.
+The four questions behind that rule — what the tarball contains, how the exact specifier matches `exports`, which target the consumer runtime selects, and how TypeScript resolves the declaration — form one ordered diagnosis with one canonical home in `node-package-distribution`'s `reference/consumer-resolution-and-declarations.md` page, whose heading names the diagnosis of a packed subpath in four ordered layers. This page keeps the rule and points there for the layer order, the export-map branches, the install-and-check chain, and the declaration mechanics; it does not restate them.
 
 ## Map Each Failure To Its Layer
 
@@ -51,5 +51,5 @@ Node.js v26.13.0 documents export-map behavior and unexported-subpath failures; 
 This page owns shared interpretation only. It changes no source, declaration, or package metadata, and it grants no edit, release, or publication authority.
 
 - Source-style decisions belong to the style workspace: `node-source-style-guide -> reference/source-style-guidance.md`.
-- The four-layer diagnosis, export-map branches, declaration wiring, and artifact validation belong to `node-package-distribution -> reference/consumer-resolution-and-declarations.md`; a requested fix goes to the operation that owns the changed surface.
+- The four-layer diagnosis, export-map branches, declaration wiring, and artifact validation belong to `node-package-distribution`, in its `reference/consumer-resolution-and-declarations.md` page; a requested fix goes to the operation that owns the changed surface.
 - Runtime execution, module kind, and resolution evidence belong to [Runtime And Project Structure](runtime-and-project-structure.md).

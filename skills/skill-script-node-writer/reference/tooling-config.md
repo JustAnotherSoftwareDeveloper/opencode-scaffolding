@@ -25,4 +25,4 @@ Example: A script named `lint-md` produces:
 
 For shared tooling configuration (`biome.json`, `tsconfig.json`, `package.json` conventions), load `skill-node-script-conventions` (tooling-config).
 
-For resolution order and script-root precedence, load `skill-architect` (platform-layout-context).
+For resolution order and script-root precedence, load `skill-architect` (platform-layout-and-discovery).

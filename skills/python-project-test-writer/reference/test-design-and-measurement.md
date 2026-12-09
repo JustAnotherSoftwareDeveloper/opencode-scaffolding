@@ -444,7 +444,7 @@ procedure and authorizes no edit.
 - Module-cache behavior is stated at
   `python-project-reference -> reference/runtime-and-importability.md#__init__py-execution-and-the-module-cache`.
 - A production change and its coupled caller-observable contract belong to
-  `python-project-writer -> reference/behavior-and-caller-contracts.md#five-caller-observable-surfaces`.
+  `python-project-writer`, whose `Five Caller-Observable Surfaces` section owns them.
 - Tests for this repository's `scripts/python/` utilities belong to the
   `skill-script-python-test-writer` role, whose conventions are not project defaults.
 

@@ -182,15 +182,14 @@ blockers, and bounded next steps without claiming another operation's outcome.
   page boundary; a route grants no operation, tool, edit, approval, sequence, or
   completion authority.
 
-Explicitly load `python-project-reference` or `python-package-distribution` before
-reading a relevant module below. Their passive context grants no effects, policy, or
-completion evidence.
+Explicitly load `python-project-reference` before reading a relevant module below.
+Its passive context grants no effects, policy, or completion evidence.
 
 - `python-project-reference -> reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state` —
   declaration, resolved graph, lock, and installed state.
 - `python-project-reference -> reference/runtime-and-importability.md#declared-support-is-a-floor-not-a-tested-target` —
   declared support, interpreter, and import-resolution limits.
-- `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record` —
-  artifact members and selection rules.
-- `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-installed-dist-info-record` —
-  installed record and consumer evidence.
+- Artifact members and selection rules belong to the `python-package-distribution`
+  operation.
+- Installed record and consumer evidence belong to the `python-package-distribution`
+  operation.

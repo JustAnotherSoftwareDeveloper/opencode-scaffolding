@@ -49,7 +49,7 @@ Read the page that answers the current question. A page's presence does not impl
 
 ## Passive Use
 
-This is descriptive context only. It provides no workflow, tools, edits, policy decisions, or completion evidence. Ownership follows the surface, not the file: an authorized production source change belongs to `node-project-writer -> reference/change-design-and-validation.md`, rule enablement, target selection, and formatter or diagnostic mode belong to `node-quality-workflow -> reference/quality-scope-and-mutation.md`, and public API compatibility belongs to `node-project-reference -> reference/source-and-api-conventions.md`. These routes name ownership; they create no sequence, delegation, or approval.
+This is descriptive context only. It provides no workflow, tools, edits, policy decisions, or completion evidence. Ownership follows the surface, not the file: an authorized production source change belongs to `node-project-writer`, rule enablement, target selection, and formatter or diagnostic mode belong to `node-quality-workflow`, and public API compatibility belongs to `node-project-reference -> reference/source-and-api-conventions.md`. These routes name ownership; they create no sequence, delegation, or approval.
 
 ## Docs
 

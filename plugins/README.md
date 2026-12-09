@@ -1,16 +1,22 @@
-# Provider Concurrency Plugin
+# Plugins Directory
 
-`provider-concurrency.ts` limits concurrent `task` tool calls per model provider inside the current OpenCode process. It is intended to keep delegated subagents from overloading a local model server or a paid remote provider.
+This is the global OpenCode plugin directory. It contains only this README. No `*.ts` or `*.js` plugin is present. `opencode.json` line 144 declares `"plugin": []`.
 
-## Use
+The provider-concurrency material below is retained as a non-current example. It documents a plugin that this configuration does not load.
 
-This directory is the global OpenCode plugin directory for this machine. OpenCode auto-discovers `*.ts` and `*.js` files under `~/.config/opencode/plugins/`, so `plugins/provider-concurrency.ts` does not need an `opencode.json` plugin entry.
+## Retained Example: Provider Concurrency Plugin
 
-Restart OpenCode after changing this plugin or `opencode.concurrency.json`. Plugin and config files are loaded at startup.
+The example describes `provider-concurrency.ts`, a plugin that would limit concurrent `task` tool calls per model provider inside an OpenCode process. It is intended to keep delegated subagents from overloading a local model server or a paid remote provider.
 
-## Configuration
+### Use
 
-The plugin reads `opencode.concurrency.json` from the same config directory:
+OpenCode auto-discovers `*.ts` and `*.js` files under `~/.config/opencode/plugins/`, so a plugin placed there would not need an `opencode.json` plugin entry.
+
+In that setup, you would restart OpenCode after changing the plugin or `opencode.concurrency.json`. Plugin and config files are loaded at startup.
+
+### Configuration
+
+The example plugin would read `opencode.concurrency.json` from the same config directory:
 
 ```json
 {
@@ -39,24 +45,24 @@ Fields:
 - `queueTimeoutMs`: max queue wait before throwing in `queue` mode. Set to `null` for no queue timeout.
 - `staleLeaseMs`: age after which a lease can be cleaned up before another same-provider acquire. Set to `0` to disable stale cleanup.
 
-## Provider Resolution
+### Provider Resolution
 
-The plugin only intercepts OpenCode's `task` tool. Provider resolution order is:
+The example plugin would intercept only OpenCode's `task` tool. Its provider resolution order is:
 
 1. `args.model` or `args.subagent_model` when it has a `provider/model` prefix.
 2. The task agent name from `subagent_type`, `agent`, `subagent`, or `agentName`.
 3. `agentModelOverrides[agent]`, parsed as `provider/model`.
 4. `agentProviderOverrides[agent]`.
 
-If no provider is found, the provider has no configured limit, or the provider limit is `null`, the task runs without throttling.
+In the example, if no provider is found, the provider has no configured limit, or the provider limit is `null`, the task runs without throttling.
 
-## Local Examples
+### Local Example
 
-Current configured text worker in this config:
+Example worker mapping (not current): `worker-md` is not defined in `opencode.json`. The mapping below shows how such an agent would resolve if it existed.
 
-- `worker-md`: `ollama/worker-md-local`, so it resolves to `ollama`.
+- `worker-md`: `ollama/worker-md-local`, so it would resolve to `ollama`.
 
-Equivalent explicit override:
+An equivalent explicit override would be:
 
 ```json
 {
@@ -66,7 +72,9 @@ Equivalent explicit override:
 }
 ```
 
-## Limitations
+### Limitations
+
+The retained example documents these limitations:
 
 - Limits are process-local. They do not coordinate across multiple OpenCode processes or terminals.
 - This does not intercept direct provider API calls; it only gates OpenCode `task` tool execution.

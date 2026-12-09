@@ -142,23 +142,24 @@ closes; the mechanism behind the bound stays on the owner page. Each route names
 owner page that states that mechanism.
 
 - **Declared support.** A declared Python range is an installer-facing floor and not a
-  tested target, so a declaration closes neither a run nor a support matrix. Route:
-  `python-package-distribution -> reference/metadata-and-declared-surface.md#requires-python`.
+  tested target, so a declaration closes neither a run nor a support matrix. Route: the
+  `python-package-distribution` operation owns this mechanism.
 - **Resolved lock.** A lock closes the resolution one named manager recorded for its
   locked target set; it records no environment and no artifact. Route:
   `python-project-reference ->
   reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state`.
 - **Installed environment.** An installed environment closes what one interpreter and
   platform contained at one moment; it is not resolution for another target and not
-  artifact content. Route: `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-installed-dist-info-record`.
+  artifact content. Route: the `python-package-distribution` operation owns this
+  mechanism.
 - **Tested target.** A tested target closes the interpreter, platform, and dependency
   set that a particular run exercised; it is neither the declared range nor an untested
   target. Route: `python-project-reference ->
   reference/runtime-and-importability.md#declared-support-is-a-floor-not-a-tested-target`.
 - **Green Ruff run.** A Ruff 0.17.3 green exit closes a negative result for the selected
   rules over the files that invocation read; it does not close the repository, a rule
-  outside the selection, or runtime behavior. Route:
-  `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#ruff-configuration-discovery`.
+  outside the selection, or runtime behavior. Route: the `python-quality-workflow`
+  operation owns this mechanism.
 - **Green type check.** A Pyright 1.1.414 green exit closes the analyzed program in its
   mode; it does not close unannotated bodies, `Any` boundaries, unresolved imports,
   suppressed diagnostics, or runtime values. Its runtime-silence consequence is that an
@@ -175,8 +176,8 @@ owner page that states that mechanism.
   reference/test-evidence-and-coverage.md#the-three-claims-a-test-run-supports`.
 - **Wheel import versus checkout import.** A wheel import closes the installed
   distribution's importable surface for its target, while a checkout or editable import
-  closes the development copy; the second is not consumer evidence. Route:
-  `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#checkout-importability-limits-checkout-evidence`.
+  closes the development copy; the second is not consumer evidence. Route: the
+  `python-package-distribution` operation owns this mechanism.
 
 ## Surprising Results
 

@@ -269,13 +269,14 @@ recomputation, `__init__.py` execution and `sys.modules`, the partial-failure ru
 editable install as an exposure limit, and the compiled-extension finder mechanism with
 its named precedence gap. It states no procedure and grants no authority.
 
-- What `Requires-Python` does and does not carry is stated in
-  `python-package-distribution -> reference/metadata-and-declared-surface.md#requires-python`.
+- What `Requires-Python` does and does not carry belongs to the `python-package-distribution`
+  operation, whose declared-surface material owns the `Requires-Python` line.
 - Installed-state and editable-install evidence — the installed record, the wheel that
-  points at the source tree, and the backend non-guarantees — is stated in
-  `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-editable-install-as-a-wheel-pointing-at-the-source-tree`.
-- Collection, import-mode, and fixture mechanics are stated in
-  `python-project-test-writer -> reference/collection-isolation-and-coverage.md#collection-inputs-and-the-documented-defaults`.
+  points at the source tree, and the backend non-guarantees — belongs to the
+  `python-package-distribution` operation, which owns the editable install as a wheel
+  pointing at the source tree.
+- Collection, import-mode, and fixture mechanics belong to the `python-project-test-writer`
+  operation, which owns collection inputs and the documented defaults.
 - What a coverage number counts is stated in [Test Evidence And
   Coverage](test-evidence-and-coverage.md).
 

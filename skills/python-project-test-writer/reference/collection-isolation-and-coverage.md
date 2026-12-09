@@ -268,7 +268,7 @@ This page owns collection roots and names, configuration first-match, plugin loa
 - Which value is the oracle, what a double proves, whether an assertion detects a wrong result, and which mark or object identity belongs to a parametrized instance are stated in [Test Design And Measurement](test-design-and-measurement.md).
 - The coverage recording model, arcs, possible lines and branches, arithmetic, import-time execution, and comparability across modes and providers are stated in `python-project-reference -> reference/test-evidence-and-coverage.md`.
 - `sys.path` order, src and flat layout, `sys.modules` identity, namespace packages, editable exposure, and compiled-extension finders are stated in `python-project-reference -> reference/runtime-and-importability.md`.
-- Changing the configured coverage gate or the measured source, standalone quality configuration, and check scope are stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#pytest-and-coverage-report-scope`, the `Tool Configuration And Target Selection` question.
+- Changing the configured coverage gate or the measured source, standalone quality configuration, and check scope belong to `python-quality-workflow`, whose `Tool Configuration And Target Selection` question owns that configuration work.
 - A production defect exposed by a valid expectation, and the coupled regression that repairs it, belong to the production-change operation; this page routes no edit.
 
 Every route is a reading pointer. None grants an operation, tool, edit, permission, sequence, approval, or completion authority.

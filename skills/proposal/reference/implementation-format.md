@@ -16,7 +16,7 @@ defines the implementation boundary for planning; it is not a companion file or 
 - Separate affected areas when their interface, review concern, or verification differs.
 - Do not group work by generic phases such as prepare, implement, integrate, or deploy.
 
-## Concrete examples
+## Concrete Examples
 
 ### Operation Contract
 
@@ -56,7 +56,7 @@ defines the implementation boundary for planning; it is not a companion file or 
   behavior.
 - Migrate the existing regression module rather than introducing a second fixture owner.
 
-## Optional detail
+## Optional Detail
 
 Add security, performance, reliability, or stakeholder detail only when evidence shows
 that it affects the decision. Include rollout, rollback, monitoring/observability,

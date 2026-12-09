@@ -308,12 +308,12 @@ approval, or completion authority.
   `python-project-reference -> reference/dependency-declarations-and-resolution.md#specifier-operator-meaning`.
 - The three-state distinction is stated in
   `python-project-reference -> reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state`.
-- What `Requires-Python` does and does not carry is stated in
-  `python-package-distribution -> reference/metadata-and-declared-surface.md#requires-python`.
-- Artifact members and selection rules are stated in
-  `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record`.
-- Installed-state and editable-install evidence is stated in
-  `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-installed-dist-info-record`.
+- What `Requires-Python` does and does not carry belongs to the
+  `python-package-distribution` operation.
+- Artifact members and selection rules belong to the `python-package-distribution`
+  operation.
+- Installed-state and editable-install evidence belongs to the
+  `python-package-distribution` operation.
 - Command and workspace behavior for the named manager and version is the sibling manager
   commands and workspace placement question in this workspace. This page states no
   command effect and offers no substitute route.

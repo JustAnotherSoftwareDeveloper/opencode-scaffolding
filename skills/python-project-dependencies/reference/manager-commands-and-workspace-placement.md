@@ -268,12 +268,10 @@ permission, sequence, approval, or completion authority.
   in
   `python-project-reference -> reference/dependency-declarations-and-resolution.md#declaration-resolved-graph-lock-installed-state`.
 - The artifact question is separate from this page's resolution record. Artifact members
-  and selection rules are stated in
-  `python-package-distribution -> reference/artifact-contents-and-selection.md#wheel-members-install-scheme-and-record`.
+  and selection rules belong to the `python-package-distribution` operation.
 - A synced workspace member being editable is a workspace behavior; the evidence an
   installed or editable distribution provides is a separate question. Installed-state
-  and editable-install evidence is stated in
-  `python-package-distribution -> reference/installed-state-and-consumer-evidence.md#the-editable-install-as-a-wheel-pointing-at-the-source-tree`.
+  and editable-install evidence belongs to the `python-package-distribution` operation.
 
 Build and publication, production behavior, test design, and quality configuration are
 separate outcomes. Nothing here authorizes a declaration edit, a resolution or lock

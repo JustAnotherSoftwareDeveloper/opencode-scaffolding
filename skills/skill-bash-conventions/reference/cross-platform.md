@@ -1,6 +1,6 @@
 # Cross-Platform Patterns
 
-## Bash version compatibility
+## Bash Version Compatibility
 
 For compatibility with macOS's system Bash, target Bash 3.2 or later. Avoid features unavailable in Bash 3.2:
 
@@ -11,7 +11,7 @@ For compatibility with macOS's system Bash, target Bash 3.2 or later. Avoid feat
 
 Scripts that require Bash 4+ features must declare `# Requires: bash >= 4.0` and fall back gracefully.
 
-## GNU/BSD command differences
+## GNU/BSD Command Differences
 
 - **`sed -i`** — Use `sed -i.bak 's/foo/bar/' file` for a portable two-step that works on both GNU and BSD.
   Remove the `.bak` backup afterward.
@@ -27,7 +27,7 @@ Scripts that require Bash 4+ features must declare `# Requires: bash >= 4.0` and
 - **`readlink -f`** — Linux-only.
   Use the portable `${BASH_SOURCE[0]}`-based pattern instead.
 
-## Path resolution
+## Path Resolution
 
 For script-relative paths, use `${BASH_SOURCE[0]}`. Avoid `readlink -f` (Linux-only).
 

@@ -12,7 +12,7 @@ The page states passive mechanisms and interpretation. Commands, configuration c
 
 A TypeScript check evaluates the compiler program selected by the invocation: the working directory, the selected configuration, its root-file rules, and any referenced projects. Program membership is not the set of `.ts` files in the repository, and a file present on disk is not automatically a member. A green exit records that the selected program produced no reported errors under its options; it does not record that the intended package script ran or that a different command checked the file.
 
-A successful run shows the files it checked, not that a changed file was in the program. The missing-file diagnosis, including `--showConfig` and `--listFilesOnly`, is canonical in `node-quality-workflow -> reference/quality-scope-and-mutation.md`; this page does not restate it ([TypeScript CLI](https://www.typescriptlang.org/docs/handbook/compiler-options), [TSConfig reference](https://www.typescriptlang.org/tsconfig/)).
+A successful run shows the files it checked, not that a changed file was in the program. The missing-file diagnosis, including `--showConfig` and `--listFilesOnly`, is canonical in `node-quality-workflow`'s `reference/quality-scope-and-mutation.md` page; this page does not restate it ([TypeScript CLI](https://www.typescriptlang.org/docs/handbook/compiler-options), [TSConfig reference](https://www.typescriptlang.org/tsconfig/)).
 
 ### Typed Lint Compared With Ordinary Lint
 
@@ -45,7 +45,7 @@ The consequence is that a "check" label is not evidence of non-mutation and a "c
 
 ## Target Selection For Lint And Format Tools
 
-ESLint, Biome, and Prettier each derive a target set from their own invocation and configuration. The per-tool detail, including no-match handling and configuration discovery, is owned by `node-quality-workflow -> reference/lint-and-format-target-selection.md`; the summary here is only enough to keep the five distinctions above separate.
+ESLint, Biome, and Prettier each derive a target set from their own invocation and configuration. The per-tool detail, including no-match handling and configuration discovery, is owned by `node-quality-workflow` in its `reference/lint-and-format-target-selection.md` page; the summary here is only enough to keep the five distinctions above separate.
 
 ESLint's CLI targets explicit file paths, directories, or globs and uses the current directory when no path is supplied. Under current flat configuration, configuration is determined for each target file by searching from that file's directory upward, and `--config` supplies an alternate configuration and stops that search. `files` and `ignores` patterns resolve from the configuration location, global ignores differ from per-object ignores, and the documented default extensions are JavaScript, so a TypeScript target needs a configuration that selects it.
 
@@ -59,7 +59,7 @@ The three target sets need not agree. Do not use one tool's selection as another
 
 A file pattern that expands to zero files is not a clean check. Depending on the tool version and flags, a no-match case may produce a tool error, a silent success, or an allowed empty result. An error may name the unmatched pattern; a silent success can leave a CI job green with no file checked; an explicitly allowed empty set can be intended for a filtered run but still establishes nothing about the intended source. A formatter check or linter that accepts an empty file list reports no differences or violations for an empty target set, which is not evidence about the files the project meant to check.
 
-Do not assert a universal exit code or an example result for a no-match case until the installed tool's version, help or configuration, and actual invocation have been checked. This page makes no installed-tool no-match claim and records no such probe. The owner's target page expands the per-tool behavior and reporting expectations at `node-quality-workflow -> reference/lint-and-format-target-selection.md`.
+Do not assert a universal exit code or an example result for a no-match case until the installed tool's version, help or configuration, and actual invocation have been checked. This page makes no installed-tool no-match claim and records no such probe. The owner's target page in `node-quality-workflow`, `reference/lint-and-format-target-selection.md`, expands the per-tool behavior and reporting expectations.
 
 ## Tool Roles And Non-Interchangeability
 
@@ -69,7 +69,7 @@ Representative tool names illustrate those roles rather than rank a stack. TypeS
 
 Quality interfaces differ for the same reason. `tsc` and Bun's checker address static type diagnostics. ESLint with typescript-eslint, Biome, and Prettier have distinct linting, formatting, parser, project-selection, and mutation behavior. A tool name or a single wrapper command does not prove which files were checked or whether the mode mutates source. No universal formatter, checker, lint gate, threshold, or equivalent-diagnostics claim follows from any of these roles.
 
-For package work, keep JavaScript outputs, declarations, package metadata and export conditions, packed file contents, and the consumer's module or runtime context distinct. A declaration describes a static interface and does not perform runtime validation. A package build can succeed and still fail for a consumer because entry points, included files, module format, or dependency assumptions do not match. Package artifact ownership and the consumer-resolution analysis belong to `node-package-distribution`; test-runner collection, execution, and coverage interpretation belong to the test-execution page and to `node-project-test-writer -> reference/test-design-and-measurement.md`. A runner that transforms TypeScript does not thereby type-check the project.
+For package work, keep JavaScript outputs, declarations, package metadata and export conditions, packed file contents, and the consumer's module or runtime context distinct. A declaration describes a static interface and does not perform runtime validation. A package build can succeed and still fail for a consumer because entry points, included files, module format, or dependency assumptions do not match. Package artifact ownership and the consumer-resolution analysis belong to `node-package-distribution`; test-runner collection, execution, and coverage interpretation belong to the test-execution page and to `node-project-test-writer`'s `reference/test-design-and-measurement.md` page. A runner that transforms TypeScript does not thereby type-check the project.
 
 No step in this page selects or relies on Vite, and no command sequence here forms an implicit pipeline. An incidental dependency edge is neither direct selection evidence nor proof of graph absence; this page makes no blanket dependency ban and no graph-absence claim. Runtime execution and module resolution are interpreted separately in [Runtime And Project Structure](runtime-and-project-structure.md).
 

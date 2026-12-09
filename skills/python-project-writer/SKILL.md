@@ -25,13 +25,14 @@ Change production behavior in a Python application, service, internal package, o
 library, including only the regression tests directly coupled to that change. Four
 outcomes stay outside this operation, and each has an owner:
 
-- A test-only request belongs to `python-project-test-writer -> SKILL.md#test-only-change-workflow`.
+- A test-only request belongs to `python-project-test-writer`, which owns the test-only
+  change workflow.
 - Standalone quality configuration, invocation, and check/report work belongs to
-  `python-quality-workflow -> SKILL.md#scoped-quality-workflow`.
+  `python-quality-workflow`, which owns the scoped quality workflow.
 - Choosing or changing dependencies, environments, or locks belongs to
-  `python-project-dependencies -> SKILL.md#python-dependency-decision-and-change-workflow`.
+  `python-project-dependencies`, which owns the dependency decision and change workflow.
 - Building or changing distribution artifacts, publishing, or deploying belongs to
-  `python-package-distribution -> SKILL.md#distribution-workflow`.
+  `python-package-distribution`, which owns the distribution workflow.
 
 Use the linked mechanics for Python 3.11 and later; they do not establish behavior
 on Python 3.10 or earlier. Keep `scripts/python/` conventions with this repository's

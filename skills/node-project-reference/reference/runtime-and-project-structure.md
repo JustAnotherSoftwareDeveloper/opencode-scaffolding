@@ -73,7 +73,7 @@ The repository's `scripts/node/` tree is a separate, deterministic utility works
 
 ## Reconcile Mixed Runtime Clues
 
-This section is the canonical home of the mixed-clue case. Other pages route a mixed manager-and-runtime observation here instead of restating it; the production reading of the same clues is handled in `node-project-writer -> reference/change-design-and-validation.md`.
+This section is the canonical home of the mixed-clue case. Other pages route a mixed manager-and-runtime observation here instead of restating it; the production reading of the same clues is handled by the production owner `node-project-writer` in its `reference/change-design-and-validation.md` page.
 
 Suppose a repository contains `bun.lock`, a package script `"start": "node server.js"`, a `tsconfig.json`, and a green test command. Each clue answers a different question:
 
@@ -84,4 +84,4 @@ Suppose a repository contains `bun.lock`, a package script `"start": "node serve
 
 For a concrete diagnosis, record the working directory, exact command, package script, runtime version, package boundary, and effective TypeScript configuration and file list. If `bun.lock` coexists with another lockfile, that establishes competing repository evidence, not which manager the team intends to use. If the command or configuration actually selected is unavailable, stop at that uncertainty rather than asserting runtime or type-check coverage. Bun documentation is rolling; its described launcher and installation behavior is not a cross-manager equivalence test.
 
-A changed `.ts` file that is absent from a green check is a question about the check's scope, which is diagnosed in `node-quality-workflow -> reference/quality-scope-and-mutation.md`. Do not change a package's module format or rewrite imports to clear a resolution mismatch until the consumer contract is known: the loader that already consumes the current format may be the one being protected.
+A changed `.ts` file that is absent from a green check is a question about the check's scope, which is diagnosed by `node-quality-workflow` in its `reference/quality-scope-and-mutation.md` page. Do not change a package's module format or rewrite imports to clear a resolution mismatch until the consumer contract is known: the loader that already consumes the current format may be the one being protected.

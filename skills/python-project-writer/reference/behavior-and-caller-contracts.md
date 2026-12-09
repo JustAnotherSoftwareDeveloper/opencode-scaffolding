@@ -176,14 +176,19 @@ It does not own the change's project context or validation reach, the public-API
 
 - The public-API promise and deprecation channels are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#what-a-public-promise-covers`.
 - Task lifetime and cancellation mechanics are stated in `python-project-reference -> reference/async-tasks-and-cancellation.md#cancellation-at-an-await`.
-- Entry-point groups, the record file, and the return-code rule are stated in `python-package-distribution -> reference/metadata-and-declared-surface.md#entry-point-record-wrapper-and-exit-status`.
+- Entry-point groups, the record file, and the return-code rule belong to
+  `python-package-distribution`; its `Metadata And Declared Surface` page states them.
 - Per-construct annotation runtime gaps and typing-construct bounds are stated in `python-source-style-guide -> reference/annotations-and-typing-idioms.md#per-construct-gaps`.
 - What a green type check covers and what `py.typed` obliges are stated in `python-project-reference -> reference/quality-scope-and-check-effects.md#the-pytyped-obligation`.
 - Whether a coroutine failure reaches its caller through `await`, a return, or a dropped task is stated in `python-source-style-guide -> reference/async-and-error-boundaries.md#await-delivers-the-failure`.
 - Which copy of the code an import resolves to is stated in `python-project-reference -> reference/runtime-and-importability.md#src-and-flat-layout-what-each-makes-importable`.
 - Which artifact a consumer installed, and whether an editable install is consumer evidence, are questions for the distribution workspace's `Installed State And Consumer Evidence` page; this page records the boundary and states no rule for them.
-- Test design, collection, and isolation are stated in `python-project-test-writer -> reference/collection-isolation-and-coverage.md#collection-inputs-and-the-documented-defaults`.
-- Quality configuration is stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#ruff-configuration-discovery`, and quality scope and mutation in `python-quality-workflow -> reference/quality-scope-and-mutation.md#five-roles-and-what-each-establishes`.
+- Test design, collection, and isolation belong to `python-project-test-writer`; its
+  `Collection, Isolation, And Coverage` page states the collection inputs and documented
+  defaults.
+- Quality configuration belongs to `python-quality-workflow`, whose `Tool Configuration
+  And Target Selection` page states Ruff configuration discovery, and whose `Quality Scope
+  And Mutation` page states the five roles and what each establishes.
 - Source conventions belong to `python-source-style-guide -> reference/python-source-style-guide.md#separate-hazards-from-conventions`.
 - The change's project context, artifact trace, and validation reach belong to [Change Design And Validation](change-design-and-validation.md).
 

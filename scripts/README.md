@@ -47,7 +47,6 @@ uv sync --project scripts/python
 uv run --project scripts/python example
 ```
 
-Runbook validation is XML/XSD-first for the v3 target workflow. XSDs under `skills/build-runbook/schemas/` are the schema contract; validation must run through Python/bash helpers, not LLM judgment. Legacy JSON runbook schemas/templates are retired for new target workflows.
 
 Run `uv sync --project scripts/python` after dependency or script-target changes. The Python workspace now has deliberate validation dependencies, so `scripts/python/uv.lock` should be kept with the workspace for reproducible validator execution.
 

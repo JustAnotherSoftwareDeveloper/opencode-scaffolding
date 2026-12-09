@@ -3,7 +3,7 @@
 Both global and project-local roots use the same `scripts/node/` layout; they differ only in filesystem location and resolution priority.
 
 > **Platform selection guidance** — See `skill-architect` (class-decision-flow) for the formal decision framework on choosing Node vs Python.
-> **Resolution order** — See `skill-architect` (platform-layout-context) for script-root resolution precedence (env var → project-local → global).
+> **Resolution order** — After loading `skill-architect` through the skill tool, see `platform-layout-and-discovery` for script-root resolution precedence (env var → project-local → global).
 > **Shared lib rules** — See `shared-lib-rules.md` for shared module conventions.
 > **Tooling configuration** — See `tooling-config.md` for biome, tsc, and package.json config.
 

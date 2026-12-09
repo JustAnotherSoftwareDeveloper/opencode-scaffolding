@@ -4,7 +4,7 @@ Author one metadata-bearing `PROPOSAL.md`. It is the decision, implementation,
 verification, and source-traceability artifact. Do not split new proposals into
 numbered decision files or separate implementation and source indexes.
 
-## Core document order
+## Core Document Order
 
 Every proposal contains these H2 sections exactly once and in this order:
 
@@ -93,7 +93,7 @@ matches one frontmatter `source-documents` entry. External bibliography entries 
 also appear but are not copied-source manifest entries. Preserve available source
 metadata and never fabricate missing authors, dates, publishers, or URLs.
 
-## Metadata and readiness
+## Metadata and Readiness
 
 `PROPOSAL.md` YAML frontmatter defines `title`, `slug`, `created`, `created-at`,
 `status`, `readiness`, `decision-owner`, and `source-documents`. New workspaces start
@@ -109,7 +109,7 @@ Status, readiness, acceptance, and approval are independent facts. Neither
 `review-ready` nor `decision-ready` means approval. Do not infer or manufacture a
 lifecycle transition.
 
-## Proportional engineering detail
+## Proportional Engineering Detail
 
 - **Short:** keep the core sections compact and omit unsupported optional subsections.
 - **Standard:** expose multiple affected areas, compatibility behavior, and test
@@ -120,7 +120,7 @@ lifecycle transition.
 No word, sentence, bullet, or section-length quota applies. Add detail only when it
 changes review, implementation, risk, or verification.
 
-## Complete skeleton
+## Complete Skeleton
 
 ```markdown
 ---

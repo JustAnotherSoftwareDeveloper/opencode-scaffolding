@@ -2,8 +2,9 @@
 
 The root `check-skill` gate is the completion check. Run it once after the last
 write, then review separately. The gate's owning CLIs apply the rule conditions, and
-`skill-authoring-guide -> reference/progressive-disclosure.md` states them; this
-checklist records workflow evidence and does not restate them.
+`skill-authoring-guide -> reference/progressive-disclosure.md` states them; load
+`skill-authoring-guide` through the skill tool before relying on those rule
+conditions. This checklist records workflow evidence and does not restate them.
 
 ## Completion Gate
 

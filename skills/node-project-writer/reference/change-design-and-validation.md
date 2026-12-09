@@ -71,10 +71,8 @@ list decide what a check covered. When two clues still conflict after those read
 unresolved one is what to report, not something to average or resolve by preference.
 
 A changed file that is absent from a green check is a scope question about that check, and
-its diagnosis belongs to the quality owner:
-`node-quality-workflow -> reference/quality-scope-and-mutation.md#diagnose-a-changed-file-missing-from-a-green-check`.
-Keep one consequence here: a successful run shows the files it checked, not that a changed
-file was in the program.
+its diagnosis belongs to `node-quality-workflow`. Keep one consequence here: a successful
+run shows the files it checked, not that a changed file was in the program.
 
 ## Relate Module Configuration To The Runtime
 
@@ -214,8 +212,8 @@ Do not reconstruct a runtime from a manager file or infer an adapter from a comm
 The consequence to carry into a report: a green check on one artifact is not evidence about
 another. A type check covers its selected program and options; a transform or build covers
 the output it wrote; a test covers the code it imported under its own runtime. When a
-changed file is absent from a green check, the question is the check's scope, diagnosed in
-`node-quality-workflow -> reference/quality-scope-and-mutation.md#diagnose-a-changed-file-missing-from-a-green-check`.
+changed file is absent from a green check, the question is the check's scope, and
+`node-quality-workflow` owns that diagnosis.
 Program-membership interpretation for other checks is in
 `node-project-reference -> reference/quality-scope-and-tool-effects.md#compiler-program-membership-compared-with-a-successful-check`.
 
@@ -299,9 +297,9 @@ caller-contract reasoning behind that behavior is the behavior page's subject.
   `node-project-reference -> reference/quality-scope-and-tool-effects.md`.
 - A changed file missing from a green check, and standalone quality configuration or
   reporting: `node-quality-workflow`.
-- Archive validation, packed-consumer resolution, and declaration wiring:
-  `node-package-distribution -> reference/consumer-resolution-and-declarations.md`. Archive
-  validation belongs to that owner; this page does not reproduce it.
+- Archive validation, packed-consumer resolution, and declaration wiring belong to
+  `node-package-distribution`. Archive validation belongs to that owner; this page does not
+  reproduce it.
 - Test-only work: `node-project-test-writer`. Dependency and environment changes:
   `node-project-dependencies`. Publication and deployment stay outside this operation.
 - This repository's `scripts/node/` utilities are a separate route with their own Bun and

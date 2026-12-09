@@ -162,7 +162,9 @@ This page owns the documentation-text conventions: the comment-versus-caller-con
 
 - An annotation validates nothing at run time; per-construct runtime gaps are stated in [Annotations And Typing Idioms](annotations-and-typing-idioms.md).
 - The public-API promise and deprecation channels are stated in `python-project-reference -> reference/api-contracts-and-deprecation.md#what-a-public-promise-covers`.
-- What a project declares and ships as a consumer documentation surface is a distribution question: `python-package-distribution -> reference/metadata-and-declared-surface.md#static-and-dynamic-metadata`, the `Metadata And Declared Surface` question.
+- What a project declares and ships as a consumer documentation surface is a distribution
+  question owned by `python-package-distribution`, the `Metadata And Declared Surface`
+  question.
 - Whether a disagreement about a documented form is a hazard or a convention is settled by the evidence order in [Method And Decision Order](python-source-style-guide.md); this page does not set that order.
 
 A route is a reading pointer; it grants no operation, tool, edit, permission, sequence, approval, or completion authority.

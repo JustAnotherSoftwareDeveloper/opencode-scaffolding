@@ -60,15 +60,11 @@ materially change the behavior, compatibility surface, target, or allowed effect
    promises, then applicable local policy. Identify the smallest authorized production
    edits and directly coupled regression tests. Do not silently migrate module formats,
    runtimes, frameworks, adapters, managers, build systems, dependency graphs, or public
-   interfaces. Keep test-only work with
-   `node-project-test-writer -> #test-only-change-workflow`, dependency and environment
-   changes with
-   `node-project-dependencies -> #dependency-decision-and-environment-workflow`,
-   standalone quality with `node-quality-workflow -> #standalone-quality-workflow`, and
-   package artifacts with
-   `node-package-distribution -> #package-artifact-and-consumer-workflow`. Publication,
-   deployment, and registry administration stay outside this operation, and executable
-   source-based plans remain with `plan-writer`.
+   interfaces. Route test-only work to `node-project-test-writer`, dependency and
+   environment changes to `node-project-dependencies`, standalone quality to
+   `node-quality-workflow`, and package artifacts to `node-package-distribution`.
+   Publication, deployment, and registry administration stay outside this operation, and
+   executable source-based plans remain with `plan-writer`.
 3. **Resolve version-sensitive details.** Use the target project's declared and effective
    versions, commands, package/workspace scope, and verified local documentation. Runtime,
    package manager, checker, transpiler, build tool, framework, adapter, test runner, and

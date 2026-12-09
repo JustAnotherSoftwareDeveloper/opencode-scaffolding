@@ -1,8 +1,6 @@
 # Skills
 
-Browse these broad work-area groups to find a likely skill. Read its entry point
-only when the profile matches your request, then use its references for deeper
-contract details.
+Browse these broad work-area groups to find a likely skill. When one matches your request, load it through the skill tool before relying on its guidance; use its references only through the loaded skill.
 
 ## Planning References
 

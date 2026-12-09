@@ -257,8 +257,8 @@ This page interprets only. It does not run a check, select or configure a tool,
 authorize a fix, or report completion.
 
 - Ruff and Pyright configuration resolution, target inference, rule selection, and
-  invocation are stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#ruff-configuration-discovery`,
-  the `Tool Configuration And Target Selection` question.
+  invocation belong to the `python-quality-workflow` operation, whose `Tool Configuration
+  And Target Selection` material owns Ruff configuration discovery.
 - Per-construct runtime gaps and typing constructs are stated at
   `python-source-style-guide -> reference/annotations-and-typing-idioms.md#per-construct-gaps`, the
   `Annotations And Typing Idioms` question.

@@ -6,7 +6,7 @@ This page answers which package manager and version, lockfile, workspace root, t
 
 The layers are ordered for a reason: a manifest constrains a lockfile, a lockfile constrains an install, an install produces a layout, a layout determines which binaries a script can reach, a script is started by a wrapper, and a wrapper starts an executable. Each layer records something real, and none of them proves the next. Most misreadings of a project come from collapsing two layers, such as treating a lockfile as proof of the executing runtime or a script line as proof of the command that ran.
 
-Manager-specific mechanics belong to `node-project-dependencies -> reference/manager-semantics-and-workspace-placement.md`; candidate evaluation and authorized install, lock, or workspace work belong to `node-project-dependencies -> reference/evaluation-and-environment-changes.md`. Runtime execution, checking, module resolution, and the worked manager-and-runtime clue case are covered in [Runtime And Project Structure](runtime-and-project-structure.md).
+Manager-specific mechanics belong to `node-project-dependencies` in its `reference/manager-semantics-and-workspace-placement.md` page; candidate evaluation and authorized install, lock, or workspace work belong to `node-project-dependencies` in its `reference/evaluation-and-environment-changes.md` page. Runtime execution, checking, module resolution, and the worked manager-and-runtime clue case are covered in [Runtime And Project Structure](runtime-and-project-structure.md).
 
 Statements about a manager stay with the publisher, version, command, and configuration they describe. npm documentation is version-pinned to CLI v12; pnpm documentation is mostly unversioned with feature-specific annotations; Yarn Modern pages are unversioned while Yarn Classic pages identify Yarn 1; Bun package-manager pages are rolling and name versions only for particular changes. No install or invocation experiment supports this page, so it describes documented mechanisms and how to read project evidence, not a tested cross-manager baseline.
 
@@ -117,7 +117,7 @@ With those records, a green exit establishes a bounded claim: npm selected the `
 
 The result still does not establish several things that readers commonly assume:
 
-- That `packages/web/src/client.ts` was in the compiler's program. Membership comes from the effective file list, not from the file having changed; scope diagnosis belongs to `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
+- That `packages/web/src/client.ts` was in the compiler's program. Membership comes from the effective file list, not from the file having changed; scope diagnosis belongs to `node-quality-workflow` in its `reference/quality-scope-and-mutation.md` page.
 - That the application executes on the same runtime as the compiler host. The check ran a tool; it did not run the application.
 - That the compiler is the version the root lockfile records. The reached `tsc` can come from a nested or hoisted layout, and only its printed version answers that question.
 - That imports resolve under the production loader. `moduleResolution` and `paths` describe the checker's model, and their limits are covered in [Runtime And Project Structure](runtime-and-project-structure.md).
@@ -131,7 +131,7 @@ Two lockfiles in the same project area establish competing repository evidence, 
 
 The manager's own rules decide, and those rules are manager-specific. npm documents that `package-lock.json` takes precedence over `yarn.lock` when npm considers both ([npm install, CLI v12](https://docs.npmjs.com/cli/v12/commands/npm-install/)); that is npm's resolution rule, not a statement that the repository intends npm. Bun documents lockfile migration when `bun.lock` is absent, with an order across recognized lockfiles and preservation of the original file ([Bun lockfile](https://bun.com/docs/pm/lockfile)); an import path establishes that Bun can read another manager's record, not that the resulting graph, layout, or behavior is identical. pnpm's workspace model centers on `pnpm-lock.yaml` and `pnpm-workspace.yaml` ([pnpm workspaces](https://pnpm.io/workspaces)), so a root manifest lock from another manager is not pnpm's record even when the manifest globs look familiar.
 
-The diagnostic sequence is therefore evidence-based rather than alphabetical. Identify each file's format and version field, the manager and command that could have written it, and the workspace root the invoked manager computes. npm documents that when the current directory is inside a workspace, the workspace configuration is implicitly set and `prefix` points at the root workspace ([npm workspaces](https://docs.npmjs.com/cli/v12/using-npm/workspaces/)), so a lockfile in a parent directory can be the relevant one even when a package directory contains the files under review. Do not delete, regenerate, or edit either lockfile to resolve the ambiguity; that is a dependency-state change and belongs to `node-project-dependencies -> reference/evaluation-and-environment-changes.md`.
+The diagnostic sequence is therefore evidence-based rather than alphabetical. Identify each file's format and version field, the manager and command that could have written it, and the workspace root the invoked manager computes. npm documents that when the current directory is inside a workspace, the workspace configuration is implicitly set and `prefix` points at the root workspace ([npm workspaces](https://docs.npmjs.com/cli/v12/using-npm/workspaces/)), so a lockfile in a parent directory can be the relevant one even when a package directory contains the files under review. Do not delete, regenerate, or edit either lockfile to resolve the ambiguity; that is a dependency-state change and belongs to `node-project-dependencies` in its `reference/evaluation-and-environment-changes.md` page.
 
 ### The npm v12 And Bun Shrinkwrap Wording
 
@@ -154,11 +154,11 @@ Record the npm version and observe which command reads the file when a repositor
 
 This page interprets manager, workspace, lockfile, layout, and invocation evidence. It does not evaluate a candidate dependency, select or migrate a manager, run an install, change a lockfile, edit a workspace declaration, or repair a script. Those actions need their owner's evaluation and the user's authorization.
 
-- Manager behavior behind a shared field, including dependency groups, peers, optional dependencies, lock and install guarantees, and workspace linking: `node-project-dependencies -> reference/manager-semantics-and-workspace-placement.md`.
-- Candidate evaluation, authorized installs, lock changes, workspace placement, and environment changes: `node-project-dependencies -> reference/evaluation-and-environment-changes.md`.
+- Manager behavior behind a shared field, including dependency groups, peers, optional dependencies, lock and install guarantees, and workspace linking: `node-project-dependencies`, in its `reference/manager-semantics-and-workspace-placement.md` page.
+- Candidate evaluation, authorized installs, lock changes, workspace placement, and environment changes: `node-project-dependencies`, in its `reference/evaluation-and-environment-changes.md` page.
 - Runtime execution, TypeScript checking, module resolution, and the canonical mixed manager-and-runtime clue case: [Runtime And Project Structure](runtime-and-project-structure.md).
-- Check scope and target sets, including a changed file that is absent from a green check: `node-quality-workflow -> reference/quality-scope-and-mutation.md`.
-- Production behavior changes that must respect the recorded runtime, manager, and invocation: `node-project-writer -> reference/change-design-and-validation.md`.
+- Check scope and target sets, including a changed file that is absent from a green check: `node-quality-workflow`, in its `reference/quality-scope-and-mutation.md` page.
+- Production behavior changes that must respect the recorded runtime, manager, and invocation: `node-project-writer`, in its `reference/change-design-and-validation.md` page.
 - Project structure and outcome planning around workspaces: `node-domain-planning -> reference/project-structure.md`.
 
 When an observation cannot be tied to a manager version and an invocation, report that gap. A declaration is not a substitute for the executable, and the correct answer is often that the project evidence supports a narrower claim than the one requested.

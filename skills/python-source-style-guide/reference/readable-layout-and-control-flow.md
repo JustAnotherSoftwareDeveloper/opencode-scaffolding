@@ -374,7 +374,7 @@ no tool configuration, import mechanism, callable binding, or API promise, and i
 authorizes no edit.
 
 - Ruff and Pyright configuration resolution, rule selection, target inference, and
-  invocation are stated in `python-quality-workflow -> reference/tool-configuration-and-target-selection.md#ruff-configuration-discovery`,
+  invocation belong to `python-quality-workflow`,
   the `Tool Configuration And Target Selection` page.
 - The evidence order for a style conflict and the bound on a green lint or type-check run
   are stated in [Method And Decision Order](python-source-style-guide.md).
