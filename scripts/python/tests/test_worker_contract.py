@@ -1,68 +1,62 @@
-"""Regression tests for the worker planning and assignment contract."""
+"""Regression tests for the orchestrator, decomposer, and worker contracts."""
+
+from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
+
+from lib.schema import load_worker_result_schema
 
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).parents[3]
 
 
-def read(relative: str) -> str:
-    """Read a repository file as text."""
-    return (ROOT / relative).read_text()
-
-
 def normalized(relative: str) -> str:
     """Read repository prose with case and whitespace normalized."""
-    return " ".join(read(relative).split()).casefold()
+    return " ".join(
+        (ROOT / relative).read_text(encoding="utf-8").split()
+    ).casefold()
 
 
-def test_worker_reports_planning_context_separately() -> None:
-    """Verify worker separates planning context from executable skills."""
+def test_worker_is_execution_focused_without_breakdown_internals() -> None:
+    """Verify worker.md stays focused on execution and omits breakdown logic."""
     worker = normalized("agents/worker.md")
-    contract = normalized("output-contract-template.md")
-    assert "load every materially relevant planning" in worker
-    assert "separately" in worker
-    assert "planning context loaded" in contract
-    assert "successfully loaded executable skill" in contract
+    assert "breakdown-tasks" not in worker
+    assert "schemas/worker-result.schema.json" in worker
+    assert "files to read" in worker
+    assert "files to write" in worker
+    assert "contracts" in worker
+    assert "never load `planning` skills" in worker
+    assert "single assigned `operation` owner" in worker
 
 
-def test_worker_requires_bounded_assignments_and_two_pass_reconciliation() -> (
-    None
-):
-    """Verify workers enforce bounded assignments and reconciliation passes."""
-    content = normalized("agents/worker.md")
-    assert "one operation owner and zero to two documentation skills" in content
-    assert "collector-winning existing `skill.md` path" in content
-    assert (
-        "reconcile each generated task to exactly one `class: operation` owner"
-        in content
-    )
-    assert "any stale path" in content
+def test_decomposer_owns_breakdown_and_planning_skills() -> None:
+    """Verify decomposer.md handles breakdown-tasks and planning skills."""
+    decomposer = normalized("agents/decomposer.md")
+    schema = load_worker_result_schema()
+    assert "breakdown-tasks" in decomposer
+    assert "skillsloaded.planning" in decomposer
+    assert "planning" in schema["properties"]["skillsLoaded"]["properties"]
 
 
-def test_delegation_uses_flexible_resource_semantics_and_list_envelope() -> (
-    None
-):
-    """Verify delegation uses flexible resources and the list-based envelope."""
+def test_task_delegation_uses_schema_envelope_and_continuation() -> None:
+    """Verify task-delegation enforces the JSON schema envelope and retries."""
     content = normalized("skills/task-delegation/SKILL.md")
-    assert "block on stale or substituted paths" in content
-    assert "reads as minimum starting context" in content
-    assert "writes as strong suggestions" in content
-    assert "output-contract-template.md" in content
-    assert "sole authority for the envelope grammar" in content
-    assert "do not maintain a second grammar" in content
-    assert "malformed report is not a deliverable" in content
+    assert "schemas/worker-result.schema.json" in content
+    assert "## deliverable" in content
+    assert "minimum starting context" in content
+    assert "strong suggestions" in content
+    assert "task_id" in content
+    assert "malformed response is not a deliverable" in content
 
 
-def test_live_delegation_contracts_preserve_supplied_identity() -> None:
-    """Verify the live delegator and worker contracts preserve task identity."""
-    delegator = normalized("agents/delegator.md")
-    assert "preserve the slug unchanged" in delegator
-    assert "accepted canonical packets unchanged" in delegator
-
-    worker = normalized("agents/worker.md")
-    assert "one stateless delegation packet" in worker
-    assert "eight sections" in worker
+def test_orchestrator_preserves_packets_and_supports_continuation() -> None:
+    """Verify orchestrator keeps packets immutable and supports retries."""
+    orchestrator = normalized("agents/orchestrator.md")
+    assert "schemas/task-packet.schema.json" in orchestrator
+    assert "schemas/worker-result.schema.json" in orchestrator
+    assert "planningcontext.assumptions" in orchestrator
+    assert "task_id" in orchestrator
+    assert "immutable throughout execution" in orchestrator

@@ -23,7 +23,6 @@ CONSUMERS = (
     "skill-reviewer",
     "generic-executor",
     "plan-writer",
-    "breakdown-tasks",
     "plan-audit",
 )
 
@@ -79,7 +78,7 @@ def test_cross_references_resolve_within_the_named_passive_skill(
             )
 
 
-@pytest.mark.parametrize("workflow", ("plan-writer", "breakdown-tasks"))
+@pytest.mark.parametrize("workflow", ("plan-writer",))
 def test_planning_and_documentation_require_actual_skill_tool_loads(
     workflow: str,
 ) -> None:
@@ -88,7 +87,17 @@ def test_planning_and_documentation_require_actual_skill_tool_loads(
     _assert_planning_load_obligations(text)
 
 
-@pytest.mark.parametrize("workflow", ("plan-writer", "breakdown-tasks"))
+def test_breakdown_tasks_loads_planning_skills_via_skill_tool() -> None:
+    """Verify breakdown-tasks collects and loads planning skills."""
+    text = (SKILLS / "breakdown-tasks" / "SKILL.md").read_text(encoding="utf-8")
+    lowered = " ".join(text.split()).lower()
+    assert "collect-skills --class planning" in lowered
+    assert "load each via the `skill` tool" in lowered
+    assert "reading `skill.md` does not substitute for loading it" in lowered
+    assert "block on an absent winner, stale path, or load failure" in lowered
+
+
+@pytest.mark.parametrize("workflow", ("plan-writer",))
 @pytest.mark.parametrize("obligation", ("load", "failure"))
 def test_planning_load_policy_rejects_missing_load_or_failure_block(
     workflow: str, obligation: str

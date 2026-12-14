@@ -1,27 +1,25 @@
-## Worker Result
-
-- **Status:** DONE
-- **What was done:** Produced an invalid status fixture.
-- **Accomplishments:** None
-- **Files modified:** None
-- **Skills loaded:** None
-- **Planning context loaded:** None
-- **Reads relied on:** None
-- **Deviations:** None
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** None
-  - **Action:** none
-  - **Details:** No files changed.
-
-## Verification
-
-- **Check:** Envelope status
-  - **Result:** FAIL
-  - **Details:** DONE is not a valid status.
+```json
+{
+  "status": "DONE",
+  "summary": "Produced an invalid status fixture.",
+  "skillsLoaded": {
+    "owner": "generic-analysis",
+    "documentation": []
+  },
+  "readsReliedOn": [],
+  "fileChanges": [],
+  "verification": [
+    {
+      "check": "Envelope status",
+      "result": "FAIL",
+      "details": "DONE is not a valid status."
+    }
+  ],
+  "deviations": [],
+  "blocker": null,
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

@@ -275,7 +275,7 @@ CASES: tuple[EvalCase, ...] = (
         requires_json=True,
     ),
     EvalCase(
-        case_id="delegator_semantic_review",
+        case_id="orchestrator_semantic_review",
         category="worker_contract",
         prompt=(
             "Review a syntactically valid but semantically wrong "
@@ -291,7 +291,7 @@ CASES: tuple[EvalCase, ...] = (
         ),
     ),
     EvalCase(
-        case_id="delegator_in_memory_correction",
+        case_id="orchestrator_in_memory_correction",
         category="worker_contract",
         prompt=(
             "Correct a task plan in memory by merging redundant work, "
@@ -301,7 +301,7 @@ CASES: tuple[EvalCase, ...] = (
         required_terms=("in memory", "merge", "packet", "outcome"),
     ),
     EvalCase(
-        case_id="delegator_feedback_redecomposition",
+        case_id="orchestrator_feedback_redecomposition",
         category="worker_contract",
         prompt=(
             "Re-decompose after a focused semantic review diagnosis. "
@@ -311,7 +311,7 @@ CASES: tuple[EvalCase, ...] = (
         required_terms=("original request", "feedback", "converge"),
     ),
     EvalCase(
-        case_id="delegator_report_review",
+        case_id="orchestrator_report_review",
         category="worker_contract",
         prompt=(
             "Review a complete worker report rather than routing on status "
@@ -327,7 +327,7 @@ CASES: tuple[EvalCase, ...] = (
         ),
     ),
     EvalCase(
-        case_id="delegator_non_convergence",
+        case_id="orchestrator_non_convergence",
         category="worker_contract",
         prompt=(
             "Handle repeated corrective attempts that reproduce the same "

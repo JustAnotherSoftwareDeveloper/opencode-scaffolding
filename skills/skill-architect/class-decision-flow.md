@@ -19,7 +19,7 @@ Answer three questions in order:
    - **No:** Choose `operation` (bounded, self-validating procedure with no
      sub-delegation).
 
-Multi-phase orchestration belongs to the delegator and bounded workers, not a hybrid
+Multi-phase orchestration belongs to the orchestrator and bounded workers, not a hybrid
 skill class.
 
 ## Choose Script Delegation And Runtime

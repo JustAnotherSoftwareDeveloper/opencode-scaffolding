@@ -60,7 +60,7 @@ COLLECTOR_ARGS = [
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS_PROJECT = PROJECT_ROOT / "scripts" / "python"
-TASK_SCHEMA = PROJECT_ROOT / "skills" / "breakdown-tasks" / "schema" / "task-packet.schema.json"
+TASK_SCHEMA = PROJECT_ROOT / "schemas" / "task-packet.schema.json"
 STOPWORDS = {
     "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of",
     "on", "or", "the", "to", "under", "use", "when", "with",
@@ -1145,25 +1145,6 @@ def _atomicity_check(tasks: Any, schema_diagnostics: list[Diagnostic], schema_bl
         if task_key in identities:
             diagnostics.append(_diag("TA", "FAIL", "DUPLICATE-IDENTITY", f"tasks[{index}]", task_key, "unique task identity", "task boundaries are ambiguous", f"duplicate task identity {task_key}"))
         identities[task_key] = index
-        missing_optional = [key for key in ("taskId", "verificationCoverage", "antiPatternSignals", "purposeOutputAlignment") if key not in task]
-        for key in missing_optional:
-            diagnostics.append(_diag("TA", "WARNING", "OPTIONAL-METADATA", f"tasks[{index}].{key}", "omitted", "migration-compatible metadata when authoring evidence is available", "review confidence is reduced", f"optional metadata {key} is absent", "MEDIUM"))
-        signals = [value for value in task.get("antiPatternSignals", []) if value != "none"]
-        coupling = task.get("couplingRationale")
-        if signals:
-            diagnostics.append(_diag("TA", "FAIL", "COMPOUND-SIGNAL", f"tasks[{index}].antiPatternSignals", ", ".join(signals), "one independently reviewable concern", "task must be split or explicitly reconsidered by its owner", "declared compound-task signal requires boundary review"))
-        purpose = str(task.get("purpose", ""))
-        action_clauses = [actions for actions in _clause_actions(purpose) if actions]
-        result_boundaries = _result_boundaries(task)
-        if len(action_clauses) > 1 and result_boundaries > 1 and not _valid_coupling(coupling):
-            diagnostics.append(_diag("TA", "FAIL", "SPLIT-TEST", f"tasks[{index}]", purpose, "one independently assignable, rejectable, retryable, completable, and verifiable result or explicit coupling evidence", "independently separable actions and results are merged", "purpose and expected output expose multiple uncoupled action boundaries"))
-        elif len(action_clauses) > 1 and not _valid_coupling(coupling):
-            diagnostics.append(_diag("TA", "WARNING", "SPLIT-HEURISTIC", f"tasks[{index}].purpose", purpose, "one independently reviewable concern", "multiple action clauses need semantic review", "purpose exposes multiple action clauses without coupling evidence", "MEDIUM"))
-        alignment = task.get("purposeOutputAlignment")
-        if isinstance(alignment, Mapping) and alignment.get("status") == "not-aligned":
-            diagnostics.append(_diag("TA", "FAIL", "RESULT-ALIGNMENT", f"tasks[{index}].purposeOutputAlignment", str(alignment), "aligned purpose and expected output", "task result is not reviewable as stated", "purpose/output metadata declares misalignment"))
-        if signals and not _valid_coupling(coupling):
-            diagnostics.append(_diag("TA", "FAIL", "COUPLING-EVIDENCE", f"tasks[{index}]", "compound signal without couplingRationale", "one shared result and verification boundary with safety rationale", "merged concerns lack coupling evidence", "coupling evidence is required for a compound signal"))
     graph: dict[str, list[str]] = {key: [] for key in identities}
     for index, task in enumerate(task_list):
         current = str(task.get("taskId") or f"task-{index + 1}")

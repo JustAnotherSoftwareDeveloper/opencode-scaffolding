@@ -1,70 +1,26 @@
-# Direct Skill Selection
+# Skill Assignment
 
-Assign skills only after the task boundaries are accepted. This reference covers
-per-task assignment from the distinct operation and documentation results; the
-[producer workflow](../SKILL.md) owns collection and pre-authoring sequence. The
-documentation result also supplies the earlier passive `task-contract` load, but
-that load is not a task assignment and does not authorize assignment before
-boundary acceptance.
+Assign skills only after task slices, `contracts`, and `dependencies` are drafted. Every task's flat `skills` array contains **exactly one `class: operation` owner** followed by **zero to two `class: documentation` skills**.
 
-## Documentation Relevance
+## Selecting the Operation Owner
 
-After selecting one operation owner, actively consider whether a documentation
-profile adds distinct, material execution value beyond the task context and its
-listed materials. Include a profile when it clarifies a relevant contract,
-resolves a task-specific semantic, or helps prevent a likely execution error.
-Availability or name similarity alone is not evidence of fit, and duplicating
-guidance already supplied does not add distinct value.
+1. Review the collector output from `collect-skills --class operation`.
+2. Choose a specialized `class: operation` skill when it clearly owns the task's domain lifecycle, artifact format, or verification workflow.
+3. If multiple specialized operations seem relevant, determine which one owns the task's primary outcome; never assign two operation skills to one task, and do not reshape a cohesive slice solely because two skills partially overlap.
+4. When no specialized operation semantically fits, assign the exact collector-winning `generic-executor` record.
 
-For example, a worker-packet task may benefit from `customize-opencode` when
-packet or result-envelope rules affect the outcome and are not already provided
-in the task materials. Omit it for unrelated work, or when the relevant guidance
-is already supplied. Do not impose a documentation quota or target, score or
-rank candidates, or require a candidate-by-candidate rejection log. Zero
-documentation assignments is valid when none adds distinct material value; the
-existing maximum remains two.
+## Selecting Passive Documentation Skills (0–2)
 
-## Task Assignment
+After choosing the operation owner, check the `collect-skills --class documentation` array:
 
-For each accepted task:
+- Add a `documentation` skill only when it provides distinct, material guidance not already covered by the task's `context`, `contracts`, and listed files (for example, language style conventions, domain mechanics, or Markdown prose guidance for substantive prose authoring).
+- Zero documentation skills is valid and preferred when none adds distinct value.
+- Do not add documentation skills merely to fill the 2-skill cap, and do not automatically assign `markdown-writing-guide` for mechanical edits or JSON/table rendering.
+- Never place a `class: planning` skill in any task's `skills` array.
 
-1. Select exactly one `class: operation` execution owner without changing the
-   accepted task boundary.
-2. When one specialized operation clearly owns the task's distinct lifecycle,
-   artifact contract, orchestration flow, destructive authority, or other special
-   execution semantics, select that operation.
-3. When no specialized operation semantically fits, select the collector-winning
-   `generic-executor` operation. A missing specialized match is not a blocker.
-4. Select zero to two `class: documentation` skills from the documentation
-   result when they add material value under the criteria above. Documentation
-   is passive and cannot replace or compete with the operation owner.
-5. Store the assignment in the existing flat `skills` array: one operation
-   owner followed by any selected documentation skills.
+## Verification & Fail-Closed Rules
 
-The pre-authoring `task-contract` load is passive, documentation-only, and
-non-transitive; that load itself is excluded from executable task assignments.
-This is not a blanket ban on assigning the `task-contract` profile: after a
-boundary is accepted, it may be selected as a task's documentation assignment
-when it independently adds material value under the same criteria. Such an
-assignment must be reconciled like any other and counts toward the two-skill
-documentation limit.
-
-If more than one specialized operation initially appears relevant, determine
-which one owns the bounded result. Do not publish two operation owners or change
-an accepted boundary merely because skill coverage overlaps.
-
-Any later `task-contract` reference is an explicit read, not an automatic
-recursive load.
-
-`generic-executor` is a semantic fallback only. It must itself be the exact
-collector-winning `class: operation` record. Do not use it to conceal a
-collector failure, broken specialized record, failed required load, or an
-unresolved assignment to a known specialized owner.
-
-## Prohibited Semantics
-
-Do not score, rank, threshold, rerank, clip, use lexical or path fallback, or
-manually repair assignments. Do not recollect or rebuild metadata from names.
-Do not select documentation merely to fill the available limit. Documentation
-remains passive and non-transitive; it adds no execution authority, workflow,
-tools, writes, delegation, or completion evidence.
+- Reconcile every assigned skill name against its exact collector-winning `name`, `class`, and `path`.
+- Inspect a candidate skill's `SKILL.md` only when its collector `description` and `selection` tags are not sufficient to confirm fit; do not load every assigned documentation skill during decomposition.
+- Never score, rank, clip, or fall back by fuzzy/lexical name similarity.
+- Never use `generic-executor` to hide a collector failure, stale/missing record, class mismatch, or unresolved assignment. Block instead.

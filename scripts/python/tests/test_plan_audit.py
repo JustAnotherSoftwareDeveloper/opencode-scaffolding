@@ -131,6 +131,9 @@ def _task(
             "Preserve the Open Question: label and copied source identity. "
             "The task is read-only and writes only the external audit report."
         ),
+        "contracts": [
+            "Report contains all three independently statused checks."
+        ],
         "filesToRead": ["PROPOSAL.md", "analysis/source.md"],
         "filesToWrite": ["audit-report.md"],
         "skills": skills or ["plan-audit"],
@@ -142,20 +145,7 @@ def _task(
             "The report contains all three independently statused checks."
         ],
         "expectedOutput": "One UTF-8 Markdown audit report.",
-        "verificationCoverage": {
-            "observable": ["Report sections and disposition are present."],
-            "coverage": "complete",
-        },
         "dependencies": [],
-        "antiPatternSignals": (
-            ["implementation-plus-independent-verification"]
-            if compound
-            else ["none"]
-        ),
-        "purposeOutputAlignment": {
-            "status": "aligned",
-            "evidence": "The purpose names the one Markdown report.",
-        },
     }
 
 
@@ -222,28 +212,12 @@ def _plan(
     packet = {
         "summary": "audit fixture",
         "slug": "audit-fixture",
-        "tasks": tasks,
-        "boundaryReview": {
-            "requestResultInventory": {
-                "auditReport": {
-                    "result": "Produce one immutable plan audit report.",
-                    "kind": "immediate",
-                    "disposition": "represented-by-task",
-                },
-            },
-            "taskReviews": {
-                str(task.get("taskId") or f"task-{index + 1}"): {
-                    "immediateResult": str(
-                        task.get("expectedOutput", "Audit report")
-                    ),
-                    "predecessorOutputs": [],
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                }
-                for index, task in enumerate(tasks)
-            },
-            "warningDispositions": {},
+        "planningContext": {
+            "planningSkills": ["planning-pipeline-architecture"],
+            "assumptions": [],
+            "sharedContracts": [],
         },
+        "tasks": tasks,
     }
     _write(root / "tasks.json", json.dumps(packet, indent=2))
 
@@ -424,7 +398,7 @@ def test_independent_failure_controls_despite_traceability_hints(
     """Verify an independent FAIL still drives the check and overall result."""
     raw, plan, proposal = _input(tmp_path)
     _untraceable_proposal(proposal)
-    _plan(plan, [_task(compound=True)])
+    _plan(plan, [_task(), _task()])
     result = plan_audit.audit(
         raw,
         workspace_root=tmp_path,
@@ -433,7 +407,7 @@ def test_independent_failure_controls_despite_traceability_hints(
     assert result.overall == "FAIL"
     assert result.checks[1].disposition == "FAIL"
     assert any(
-        item.criterion == "COMPOUND-SIGNAL"
+        item.criterion == "DUPLICATE-IDENTITY"
         for item in result.checks[1].diagnostics
     )
     assert any(item.status == "HINT" for item in result.checks[0].diagnostics)
@@ -481,12 +455,12 @@ def test_missing_packet_slug_fails_closed_as_a_schema_error(
     )
 
 
-def test_compound_task_fails_only_atomicity_and_keeps_sections(
+def test_duplicate_task_identity_fails_only_atomicity_and_keeps_sections(
     tmp_path: Path,
 ) -> None:
-    """Verify a compound task fails atomicity without hiding other checks."""
+    """Verify an atomicity failure does not hide passing checks."""
     raw, plan, _ = _input(tmp_path)
-    _plan(plan, [_task(compound=True)])
+    _plan(plan, [_task(), _task()])
     result = plan_audit.audit(
         raw,
         workspace_root=tmp_path,
@@ -686,9 +660,7 @@ def test_generic_executor_fallback_identity_mismatch_fails_winning_identity(
             "name: generic-executor", "name: generic-executor-renamed", 1
         )
     else:
-        text = real_skill.replace(
-            "class: operation", "class: documentation", 1
-        )
+        text = real_skill.replace("class: operation", "class: documentation", 1)
     skill_file = tmp_path / "impostor-skill" / "SKILL.md"
     _write(skill_file, text)
 
@@ -1012,54 +984,6 @@ def test_actual_unresolved_statement_must_be_preserved(tmp_path: Path) -> None:
     )
 
 
-def test_coupled_multi_action_task_passes_with_complete_coupling_evidence(
-    tmp_path: Path,
-) -> None:
-    """Verify coupled actions pass with complete coupling evidence."""
-    raw, plan, _ = _input(tmp_path)
-    task = _task()
-    task["purpose"] = "Create and validate one immutable audit report."
-    task["expectedOutput"] = "One created and validated audit report."
-    task["couplingRationale"] = {
-        "rationale": "Validation is completion evidence for the one report.",
-        "sharedResult": "One immutable audit report.",
-        "verification": "The report passes its contract checks.",
-    }
-    _plan(plan, [task])
-
-    result = plan_audit.audit(
-        raw,
-        workspace_root=tmp_path,
-        collector_runner=lambda cwd: _collector(cwd),
-    )
-
-    assert result.checks[1].disposition == "PASS"
-
-
-def test_separable_actions_fail_without_declared_anti_pattern_signal(
-    tmp_path: Path,
-) -> None:
-    """Verify separable actions fail without a matching anti-pattern signal."""
-    raw, plan, _ = _input(tmp_path)
-    task = _task()
-    task["purpose"] = "Analyze migration risk and implement the parser."
-    task["expectedOutput"] = "A risk report and an updated parser module."
-    task["filesToWrite"] = ["reports/risk.md", "src/parser.py"]
-    task["antiPatternSignals"] = ["none"]
-    _plan(plan, [task])
-
-    result = plan_audit.audit(
-        raw,
-        workspace_root=tmp_path,
-        collector_runner=lambda cwd: _collector(cwd),
-    )
-
-    assert result.checks[1].disposition == "FAIL"
-    assert any(
-        item.criterion == "SPLIT-TEST" for item in result.checks[1].diagnostics
-    )
-
-
 def test_dependency_glob_matches_concrete_predecessor_read(
     tmp_path: Path,
 ) -> None:
@@ -1072,7 +996,7 @@ def test_dependency_glob_matches_concrete_predecessor_read(
     second["taskId"] = "consume-contract"
     second["filesToRead"].append("skills/task-contract/SKILL.md")
     second["dependencies"] = [
-        {"taskId": "create-contract", "reason": "Consume the contract."}
+        {"taskId": "create-contract", "handoff": "Consume the contract."}
     ]
     _plan(plan, [first, second])
 

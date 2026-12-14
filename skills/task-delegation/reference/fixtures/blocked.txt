@@ -1,27 +1,25 @@
-## Worker Result
-
-- **Status:** BLOCKED
-- **What was done:** Validated the packet and stopped before execution.
-- **Accomplishments:** None
-- **Files modified:** None
-- **Skills loaded:** None
-- **Planning context loaded:** None
-- **Reads relied on:** None
-- **Deviations:** None
-- **Blocker:** A required skill was unavailable.
-- **Unblock condition:** Make the required skill available.
-
-## File Changes
-
-- **Path:** None
-  - **Action:** none
-  - **Details:** No files changed.
-
-## Verification
-
-- **Check:** Deliverable validation
-  - **Result:** NOT RUN
-  - **Details:** Execution was blocked.
+```json
+{
+  "status": "BLOCKED",
+  "summary": "Validated the packet and stopped before execution.",
+  "skillsLoaded": {
+    "owner": null,
+    "documentation": []
+  },
+  "readsReliedOn": [],
+  "fileChanges": [],
+  "verification": [
+    {
+      "check": "Deliverable validation",
+      "result": "NOT RUN",
+      "details": "Execution was blocked before side effects."
+    }
+  ],
+  "deviations": [],
+  "blocker": "A required skill was unavailable.",
+  "unblockCondition": "Make the required skill available and re-dispatch."
+}
+```
 
 ## Deliverable
 

@@ -16,7 +16,6 @@ pytestmark = pytest.mark.unit
 def _task(task_id: str = "one", **updates: object) -> dict[str, object]:
     task: dict[str, object] = {
         "taskId": task_id,
-        "verificationCoverage": {"observable": ["the result is checked"]},
         "dependencies": [],
         "filesToWrite": [],
         "filesToRead": [],
@@ -28,75 +27,26 @@ def _task(task_id: str = "one", **updates: object) -> dict[str, object]:
 
 
 def _root(*tasks: dict[str, object]) -> dict[str, object]:
-    ids = [str(task["taskId"]) for task in tasks]
     return {
         "summary": "A canonical structural packet.",
         "slug": "structural-tests",
+        "planningContext": {
+            "planningSkills": [],
+            "assumptions": [],
+            "sharedContracts": [],
+        },
         "tasks": list(tasks),
-        "boundaryReview": {
-            "taskReviews": {
-                task_id: {
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                }
-                for task_id in ids
-            },
-            "warningDispositions": {},
-        },
     }
-
-
-def test_root_validation_reports_task_review_and_warning_references() -> None:
-    """Check exact review coverage and consistency for each final task ID."""
-    packet = _root(_task())
-    boundary_review = packet["boundaryReview"]
-    assert isinstance(boundary_review, dict)
-    review = boundary_review["taskReviews"]
-    assert isinstance(review, dict)
-    del review["one"]
-    review["unknown"] = {
-        "preAssignmentDisposition": "single-result",
-        "acceptanceDisposition": "accepted",
-    }
-    review["extra-evidence"] = {
-        "preAssignmentDisposition": "single-result",
-        "acceptanceDisposition": "accepted",
-        "indivisibilityEvidence": {},
-    }
-    boundary_review["warningDispositions"] = {
-        "unknown-reference": {
-            "taskId": "absent",
-            "disposition": "split",
-        },
-        "inconsistent-acceptance": {
-            "taskId": "one",
-            "disposition": "accepted-indivisible",
-        },
-    }
-
-    valid, diagnostics = core.validate_root(packet, {})
-
-    assert valid is False
-    assert any("boundary-review-task-coverage" in item for item in diagnostics)
-    assert any("boundary-review-task-reference" in item for item in diagnostics)
-    assert any(
-        "boundary-review-indivisibility-evidence" in item
-        for item in diagnostics
-    )
-    assert any(
-        "boundary-review-warning-reference" in item for item in diagnostics
-    )
-    assert any(
-        "boundary-review-warning-consistency" in item for item in diagnostics
-    )
 
 
 def test_metadata_validation_reports_identity_and_write_conflicts() -> None:
-    """Reject duplicate IDs, missing observables, and write races."""
+    """Reject duplicate IDs, bad refs, self-cycles, and write races."""
     first = _task(
         "same",
-        verificationCoverage={"observable": []},
-        dependencies=[{"taskId": "same"}, {"taskId": "missing"}],
+        dependencies=[
+            {"taskId": "same", "handoff": "self"},
+            {"taskId": "missing", "handoff": "absent"},
+        ],
         filesToWrite=["shared.txt", 4],
     )
     second = _task("same", filesToWrite=["shared.txt"])
@@ -106,31 +56,23 @@ def test_metadata_validation_reports_identity_and_write_conflicts() -> None:
 
     assert valid is False
     assert any("identity" in item for item in diagnostics)
-    assert any("verification-coverage" in item for item in diagnostics)
     assert any("dependency-reference" in item for item in diagnostics)
     assert sum("dependency-cycle" in item for item in diagnostics) >= 1
     assert any("write-target-conflict" in item for item in diagnostics)
 
 
 def test_metadata_cycles_and_write_sharing_distinguish_safe_edges() -> None:
-    """Allow serialized or coupled writes while detecting graph back-edges."""
+    """Allow serialized writes while detecting graph cycles."""
     first = _task("first", filesToWrite=["shared.txt"])
     second = _task(
         "second",
-        dependencies=[{"taskId": "first"}],
+        dependencies=[{"taskId": "first", "handoff": "shared.txt updated"}],
         filesToWrite=["shared.txt"],
-        couplingRationale={"group": "one publication"},
     )
     packet = _root(first, second)
-    tasks = packet["tasks"]
-    assert isinstance(tasks, list)
-    first_task = tasks[0]
-    assert isinstance(first_task, dict)
-    first_task["couplingRationale"] = {"group": "one publication"}
     assert core.validate(packet, {}) == (True, [])
 
-    second["dependencies"] = [{"taskId": "first"}]
-    first_task["dependencies"] = [{"taskId": "second"}]
+    first["dependencies"] = [{"taskId": "second", "handoff": "cycle"}]
     valid, diagnostics = core.validate(packet, {})
     assert valid is False
     assert any(
@@ -144,17 +86,14 @@ def test_metadata_skips_dependency_items_already_rejected_by_schema() -> None:
 
 
 def test_root_schema_errors_are_stably_formatted() -> None:
-    """Format schema failures with a JSON path and boundary-specific context."""
+    """Format schema failures with deterministic JSON paths."""
     valid, diagnostics = core.validate_root(
         {"summary": "missing slug"},
-        {"type": "object", "required": ["slug", "boundaryReview"]},
+        {"type": "object", "required": ["slug", "planningContext"]},
     )
     assert valid is False
     assert len(diagnostics) == 2
-    assert any(
-        item.startswith("ERROR [boundary-review-interface]")
-        for item in diagnostics
-    )
+    assert all(item.startswith("$: ") for item in diagnostics)
 
 
 def test_file_and_step_helpers_cover_types_placeholders_and_order() -> None:
@@ -214,9 +153,7 @@ def test_auto_fix_task_structure_handles_bad_roots_and_repairable_schema_errors(
     def schema_errors(_parsed: object, _schema: dict[str, object]):
         nonlocal calls
         calls += 1
-        if calls == 1:
-            return [error]
-        return []
+        return [error] if calls == 1 else []
 
     monkeypatch.setattr(core, "_root_schema_errors", schema_errors)
     fixed = core.auto_fix_task_structure(path, {})
@@ -272,17 +209,12 @@ def test_auto_fix_task_structure_preserves_warnings_and_enforces_retry_limit(
     assert attempts == 3
 
 
-def test_auto_fix_revalidates_schema_and_boundary_after_skill_repair(
+def test_auto_fix_revalidates_schema_after_skill_repair(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Do not write repairs when revalidation exposes additional errors."""
     path = tmp_path / "packet.json"
     packet = _root(_task(skills=["a", "a"]))
-    boundary_review = packet["boundaryReview"]
-    assert isinstance(boundary_review, dict)
-    boundary_review["warningDispositions"] = {
-        "unknown-task": {"taskId": "absent", "disposition": "split"}
-    }
     original = json.dumps(packet)
     path.write_text(original, encoding="utf-8")
 
@@ -309,19 +241,4 @@ def test_auto_fix_revalidates_schema_and_boundary_after_skill_repair(
     schema_failure = core.auto_fix_task_structure(path, {})
     assert schema_failure["valid"] is False
     assert "new root constraint" in schema_failure["errors"][0]
-    assert path.read_text(encoding="utf-8") == original
-
-    calls = 0
-
-    def root_valid_after_repair(_packet: object, _schema: dict[str, object]):
-        nonlocal calls
-        calls += 1
-        return [repairable] if calls == 1 else []
-
-    monkeypatch.setattr(core, "_root_schema_errors", root_valid_after_repair)
-    boundary_failure = core.auto_fix_task_structure(path, {})
-    assert boundary_failure["valid"] is False
-    assert any(
-        "unknown taskId" in error for error in boundary_failure["errors"]
-    )
     assert path.read_text(encoding="utf-8") == original

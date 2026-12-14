@@ -19,29 +19,17 @@ def _packet() -> dict:
     return {
         "summary": "Render a plan.",
         "slug": "render-a-plan",
-        "boundaryReview": {
-            "requestResultInventory": {
-                "render": {
-                    "result": "Markdown task plan.",
-                    "kind": "immediate",
-                    "disposition": "represented-by-task",
-                }
-            },
-            "taskReviews": {
-                "render": {
-                    "immediateResult": "Markdown task plan.",
-                    "predecessorOutputs": [],
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                }
-            },
-            "warningDispositions": {},
+        "planningContext": {
+            "planningSkills": ["python-domain-planning"],
+            "assumptions": [],
+            "sharedContracts": [],
         },
         "tasks": [
             {
                 "taskId": "render",
                 "purpose": "Render Markdown.",
                 "context": VALID_CONTEXT,
+                "contracts": ["Render valid Markdown headings."],
                 "filesToRead": [],
                 "filesToWrite": [],
                 "skills": ["documentation"],
@@ -50,15 +38,7 @@ def _packet() -> dict:
                 ],
                 "verification": ["Rendered Markdown file exists."],
                 "expectedOutput": "Markdown task plan.",
-                "verificationCoverage": {
-                    "observable": ["Markdown output exists."]
-                },
                 "dependencies": [],
-                "antiPatternSignals": ["none"],
-                "purposeOutputAlignment": {
-                    "status": "aligned",
-                    "evidence": "Rendering produces the Markdown task plan.",
-                },
             }
         ],
     }
@@ -72,29 +52,22 @@ def test_cli_renders_markdown(tmp_path: Path) -> None:
         output_file = Path.cwd() / "tasks.md"
         packet = _packet()
         packet["tasks"][0]["dependencies"] = [
-            {"taskId": "source", "reason": "Consumes the source packet."}
+            {"taskId": "source", "handoff": "Consumes the source packet."}
         ]
-        packet["tasks"][0]["verificationCoverage"]["coverage"] = "complete"
         input_file.write_text(json.dumps(packet))
         result = runner.invoke(
             main,
-            [
-                "--input",
-                str(input_file),
-                "--output",
-                str(output_file),
-            ],
+            ["--input", str(input_file), "--output", str(output_file)],
         )
     assert result.exit_code == 0, result.output
     assert output_file.is_file()
     content = output_file.read_text()
     assert "## Task 1 — render\n\nPurpose: Render Markdown." in content
     assert "### Task 1 Context" in content
+    assert "### Task 1 Contracts" in content
+    assert "- Render valid Markdown headings." in content
     assert "### Task 1 Dependencies" in content
     assert "- `source` - Consumes the source packet." in content
-    assert "### Task 1 Verification Coverage" in content
-    assert "- Coverage: complete" in content
-    assert "- Markdown output exists." in content
 
 
 def test_cli_preserves_existing_output_without_overwrite_flag(
@@ -149,12 +122,7 @@ def test_cli_rejects_invalid_json(tmp_path: Path) -> None:
     input_file.write_text("not json")
     result = CliRunner().invoke(
         main,
-        [
-            "--input",
-            str(input_file),
-            "--output",
-            str(tmp_path / "tasks.md"),
-        ],
+        ["--input", str(input_file), "--output", str(tmp_path / "tasks.md")],
     )
     assert result.exit_code == 2
     assert "Error:" in result.stderr
@@ -167,12 +135,7 @@ def test_cli_rejects_output_outside_cwd(tmp_path: Path) -> None:
     input_file.write_text(json.dumps(_packet()))
     result = CliRunner().invoke(
         main,
-        [
-            "--input",
-            str(input_file),
-            "--output",
-            str(tmp_path / "tasks.md"),
-        ],
+        ["--input", str(input_file), "--output", str(tmp_path / "tasks.md")],
     )
     assert result.exit_code == 2
     assert "within the current working directory" in result.stderr

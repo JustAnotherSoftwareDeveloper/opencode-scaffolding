@@ -51,7 +51,7 @@ class: documentation
 - A bounded pattern must identify a directory, filename structure, and extension.
 - Do not use recursive wildcards or repository-wide write patterns.
 - Report each listed path according to the canonical
-  `~/.config/opencode/output-contract-template.md` reconciliation contract.
+  `~/.config/opencode/schemas/worker-result.schema.json` reconciliation contract.
 - You may leave a path unchanged when verification establishes that it already satisfies the requested state.
 
 ### Skills
@@ -72,7 +72,7 @@ class: documentation
 
 - The `## VERIFICATION` section defines applicable quality checks.
 - Report every check according to
-  `~/.config/opencode/output-contract-template.md`.
+  `~/.config/opencode/schemas/worker-result.schema.json`.
 - You may remediate failures within the hard boundaries.
 
 ### Expected Output
@@ -100,13 +100,14 @@ class: documentation
 ## Status Values
 
 Status vocabulary and invariants are defined only in
-`~/.config/opencode/output-contract-template.md`.
+`~/.config/opencode/schemas/worker-result.schema.json`.
 
 ## Output Format
 
-`~/.config/opencode/output-contract-template.md` is the sole canonical source for
-the worker result envelope. Read it when producing, validating, or consuming a worker
-report. This reference intentionally does not reproduce the envelope grammar.
+`~/.config/opencode/schemas/worker-result.schema.json` (paired with the opaque
+`## Deliverable` payload boundary) is the sole canonical source for the worker result
+envelope. Read it when producing, validating, or consuming a worker report. This
+reference intentionally does not reproduce the envelope schema.
 
 ## Consumer Contract
 
@@ -115,7 +116,7 @@ report. This reference intentionally does not reproduce the envelope grammar.
 - Payload-specific consumers extract all content after `## Deliverable` and validate that content against their own contract.
 - Malformed envelopes fail before payload consumption.
 - Envelope parsing and reconciliation follow
-  `~/.config/opencode/output-contract-template.md` without a
+  `~/.config/opencode/schemas/worker-result.schema.json` without a
   local compatibility grammar.
 
 ## Docs

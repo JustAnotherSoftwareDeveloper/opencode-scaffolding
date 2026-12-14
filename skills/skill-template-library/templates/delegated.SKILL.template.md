@@ -39,7 +39,7 @@ if missing purpose, instructions, or expected output prevents useful work.
    exit returns `BLOCKED`).
 3. Run verification checks from `VERIFICATION` and self-validate the deliverable.
 4. Return the exact payload requested by `EXPECTED OUTPUT` under `## Deliverable` in the
-   canonical worker envelope (`~/.config/opencode/output-contract-template.md`).
+   canonical worker envelope (`~/.config/opencode/schemas/worker-result.schema.json`).
 
 ## Gotchas
 
@@ -48,5 +48,5 @@ if missing purpose, instructions, or expected output prevents useful work.
 ## Guardrails
 
 - Work strictly within packet scope and authorized write targets.
-- Preserve the envelope defined by `~/.config/opencode/output-contract-template.md`
+- Preserve the envelope defined by `~/.config/opencode/schemas/worker-result.schema.json`
   verbatim; report blockers through `BLOCKED` status with blocker and unblock condition.

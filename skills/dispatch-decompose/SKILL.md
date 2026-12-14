@@ -1,151 +1,74 @@
 ---
 name: dispatch-decompose
-description: "Use when forwarding an effective request or focused correction context to a breakdown-tasks worker and returning its relative tasks path."
+description: "Use when forwarding an effective request or focused correction diagnosis to the decomposer subagent and returning its published .tasks path."
 selection:
   role: owner
   tags:
     actions: [dispatch decomposition, corrective decomposition]
     inputs: [effective request context, focused correction feedback]
     outputs: [relative tasks path]
-    topics: [task delegation]
-  use_when: [a delegator must invoke breakdown-tasks and forward its path]
-  not_for: [decomposing tasks directly]
+    topics: [task orchestration, task decomposition]
+  use_when: [the orchestrator must invoke decomposer with breakdown-tasks and retrieve its .tasks path]
+  not_for: [decomposing tasks directly, executing an individual task packet]
 class: inline
 ---
 
 # Dispatch Decompose
 
-Construct one decomposition packet for `breakdown-tasks`. The effective context may
-be the full original request or the original request followed by concise feedback
-from a semantic review. Preserve the original outcome and make correction context
-explicit; do not provide implementation advice or silently change intent.
-Invoke exactly one worker with the packet.
-Validate the canonical worker envelope and return a valid `.tasks/` path from it.
-Return `BLOCKED:` for incomplete, blocked, or malformed worker results.
+Construct one decomposition packet for the `decomposer` subagent running `breakdown-tasks`, launch `decomposer` once, validate its report against `~/.config/opencode/schemas/worker-result.schema.json` and the `## Deliverable` boundary, and return the workspace-relative `.tasks/` path (or a `BLOCKED:` diagnostic).
 
 ## Input
 
-Accept the effective request context as plaintext — not necessarily the latest user
-message. When the user references prior work ("execute it", "use that info"), the
-caller must resolve what that prior work entails before invoking this skill.
-Preserve the resolved context verbatim in the decomposition packet.
+Accept the full effective request context as plaintext (resolving any prior-turn references such as "execute it" before invoking this skill). On corrective re-decomposition, include the original request followed by concise, explicit feedback explaining the diagnosed defect without changing the user's intent.
 
-### Plaintext Packet Format Sent To Worker
+### Decomposition Packet Format
 
 ```text
 ## PURPOSE
-Decompose the request into atomic task-delegation work items.
+Decompose the request into cohesive, verifiable task packets grounded in planning skills and repository evidence.
 
 ## DETAILS
-<effective request context, including focused correction feedback when present>
+<full effective request context, plus focused correction feedback when present>
 
 ## FILES TO READ
-<required source-document paths, or None>
+<explicit source-document paths from the request, or None>
 
 ## FILES TO WRITE
-.tasks/<epoch-milliseconds>-<packet-slug>.json
+.tasks/<timestamp>-<packet-slug>.json (published via init-task-packet)
 
 ## SKILLS
 breakdown-tasks
 
 ## EXECUTION INSTRUCTIONS
-Load the breakdown-tasks skill and use it to decompose the full request into atomic delegation packets.
-Place only the relative `.tasks/` path of the state file in the worker envelope's Deliverable section.
-Maintain decomposition state in the .tasks/ file declared in ## FILES TO WRITE.
-Require the decomposition author to select a packet slug and preserve it unchanged
-in the canonical root; canonical root requirements belong to
-`skills/breakdown-tasks/schema/task-packet.schema.json`.
+Load the breakdown-tasks skill and follow it to produce and validate a canonical task packet conforming to `~/.config/opencode/schemas/task-packet.schema.json`.
+Let `init-task-packet` generate the epoch-millisecond timestamp prefix from your chosen packet slug.
+Place only the workspace-relative `.tasks/` path in the report's `## Deliverable` section.
 
 ## VERIFICATION
-The Deliverable payload must be a non-empty, whitespace-trimmed relative `.tasks/`
-JSON path for the published packet.
-Do NOT wrap the Deliverable path in backticks, Markdown code spans, or any other formatting.
+- `validate-task-structure` exits 0 against `~/.config/opencode/schemas/task-packet.schema.json`.
+- `## Deliverable` contains only the plain, whitespace-trimmed relative `.tasks/<timestamp>-<packet-slug>.json` path (no backticks or commentary).
 
 ## EXPECTED OUTPUT
-A single string payload under Deliverable: the relative `.tasks/<epoch-milliseconds>-<packet-slug>.json` path written during decomposition.
+The single workspace-relative `.tasks/<timestamp>-<packet-slug>.json` path under `## Deliverable`.
 ```
-
-## Output
-
-First read `~/.config/opencode/output-contract-template.md` and validate the
-complete worker envelope against that canonical contract and the ordinary
-`task-delegation` reconciliation rules. Then return the valid relative `.tasks/` path
-extracted from a `COMPLETE` envelope.
-Return `BLOCKED:` for every non-complete or invalid result.
 
 ## Execution Plan
 
-1. **Accept decomposition context** from the delegator.
-   Confirm it includes the original user request.
-2. **Reject empty context.**
-   If the input is absent, empty, or whitespace-only, return `BLOCKED: dispatch-decompose requires the full original user request.`
-3. **Construct the decomposition packet.**
-   Before composing packet text, explicitly load `markdown-writing-guide` and read
-   `markdown-writing-guide -> reference/writing-quality.md`. Apply it only to newly
-   authored purpose, execution-instruction, verification, and expected-output prose,
-   where compatible with this packet contract. Preserve the effective request verbatim
-   in `## DETAILS`; do not rewrite it for style. Keep the exact packet sections and
-   `breakdown-tasks` assignment, and do not add the guide to the nested packet or imply
-   that it loads transitively.
-   Use the packet template above.
-   Insert the full input verbatim into `## DETAILS`.
-   Set `## FILES TO READ` to `None` unless the effective request identifies
-   required source-document paths.
-   Set `## FILES TO WRITE` to the literal bounded pattern
-   `.tasks/<epoch-milliseconds>-<packet-slug>.json`.
-   Generate the epoch value from the current Unix epoch time in milliseconds when
-   constructing the packet. Supply the concrete value in `## EXECUTION INSTRUCTIONS`
-   and require the decomposition author to substitute it for `<epoch-milliseconds>`
-   in the concrete published and returned path. Do not resolve `<packet-slug>` in
-   the bounded pattern; the decomposition author selects it and preserves it
-   unchanged in the canonical root.
-   Keep `## SKILLS` hardcoded to `breakdown-tasks`.
-4. **Validate the packet.**
-   Confirm all 8 standard packet sections are present.
-   Confirm `## DETAILS` contains the complete input verbatim.
-   Confirm `## SKILLS` is exactly `breakdown-tasks`.
-5. **Invoke the worker.**
-   For the current supervisor environment only, call:
-
-   ```text
-   functions.subagent({
-     agent: "worker",
-     description: "Decompose request into atomic tasks",
-     prompt: <complete decomposition packet>
-   })
-   ```
-
-6. **Validate the worker result envelope.**
-   Read `~/.config/opencode/output-contract-template.md` and validate the report
-   against its complete envelope grammar, status rules, reconciliation rules, and
-   payload boundary.
-   Return `BLOCKED: decomposition worker returned a malformed result envelope.` when validation fails.
-7. **Handle non-complete status.**
-   Return `BLOCKED: decomposition worker was blocked — <Blocker>. Unblock condition: <Unblock condition>.` for `BLOCKED`.
-   Return `BLOCKED: decomposition requires COMPLETE status; worker returned PARTIAL.` for `PARTIAL`.
-8. **Extract and validate the payload.**
-   Read all content after the `## Deliverable` heading.
-   Strip leading and trailing whitespace.
-   Return the payload unchanged when it is a relative `.tasks/` JSON path.
-   Return `BLOCKED: decomposition deliverable must be a timestamped relative .tasks path.` for every other payload.
-
-Execute this as a single-pass process.
-Launch exactly one worker task per invocation.
+1. **Validate context.** If the input is absent, empty, or whitespace-only, return `BLOCKED: dispatch-decompose requires the full original user request.`
+2. **Build the decomposition packet.** Use the template above. Insert the effective request verbatim into `## DETAILS` (never compress or rewrite it). Set `## FILES TO READ` to explicit request paths or `None`. Keep `## SKILLS` set to `breakdown-tasks`.
+3. **Invoke `decomposer` once.** Call the subagent (`task`) tool targeting `decomposer` with a short description and the complete packet prompt. Never invoke `worker` or more than one subagent.
+4. **Validate the report envelope.** Read `~/.config/opencode/schemas/worker-result.schema.json` and verify the response begins with one fenced `json` block conforming to that schema followed by `## Deliverable`. On failure, return `BLOCKED: decomposition subagent returned a malformed result envelope.` along with the original response and diagnostics.
+5. **Check status.**
+   - For `BLOCKED`: return `BLOCKED: decomposer was blocked — <blocker>. Unblock condition: <unblockCondition>.`
+   - For `PARTIAL`: return `BLOCKED: decomposition requires COMPLETE status; decomposer returned PARTIAL.`
+6. **Extract and return the path.** Read everything after the first `## Deliverable` heading, trim whitespace, and return it unchanged if it is a workspace-relative `.tasks/*.json` path. Otherwise return `BLOCKED: decomposition deliverable must be a relative .tasks/*.json path.`
 
 ## Guardrails
 
-- Always pass the complete original request into `## DETAILS`.
-- Never summarize, compress, omit, or reinterpret the original request. Focused
-  correction feedback may be appended only to explain a diagnosed decomposition defect.
-- Never construct a decomposition packet without `## SKILLS` set to `breakdown-tasks`.
-- Never replace the `## FILES TO WRITE` placeholders before worker execution.
-- Never invoke more than one worker.
-- Never call any subagent type other than `worker`.
-- Never rewrite a valid relative `.tasks/` payload before returning it.
-- Never treat `PARTIAL` or `BLOCKED` worker status as valid decomposition output.
-- Never accept an envelope that violates
-  `~/.config/opencode/output-contract-template.md`.
-- Never write files outside the .tasks/ state file declared in ## FILES TO WRITE.
+- Always pass the complete original request verbatim into `## DETAILS`; append focused correction feedback only when re-decomposing a diagnosed defect.
+- Never fabricate or inject epoch-millisecond timestamps; `init-task-packet` generates the timestamp.
+- Never invoke any subagent other than `decomposer`, and launch at most one per invocation.
+- Never accept `PARTIAL`, `BLOCKED`, or malformed envelopes as valid decomposition output.
 
 ## Docs
 

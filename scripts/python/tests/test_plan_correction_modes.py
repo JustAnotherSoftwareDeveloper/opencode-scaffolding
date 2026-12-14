@@ -20,11 +20,7 @@ from cli.validate_task_structure import main as validate_main
 pytestmark = pytest.mark.integration
 
 SCHEMA_PATH = (
-    Path(__file__).resolve().parents[3]
-    / "skills"
-    / "breakdown-tasks"
-    / "schema"
-    / "task-packet.schema.json"
+    Path(__file__).resolve().parents[3] / "schemas" / "task-packet.schema.json"
 )
 
 PROPOSAL_TEXT = """\
@@ -72,42 +68,17 @@ def _packet(*, proposal_linked: bool) -> dict[str, Any]:
     return {
         "summary": "Correct a plan workspace and regenerate its projection.",
         "slug": "plan-correction-modes",
-        "boundaryReview": {
-            "requestResultInventory": {
-                "collected-facts": {
-                    "result": "A note of the collected source facts.",
-                    "kind": "immediate",
-                    "disposition": "represented-by-task",
-                },
-                "plan-projection": {
-                    "result": "A regenerated tasks.md projection.",
-                    "kind": "immediate",
-                    "disposition": "represented-by-task",
-                },
-            },
-            "taskReviews": {
-                "collect-source-facts": {
-                    "immediateResult": "A note of the collected source facts.",
-                    "predecessorOutputs": [],
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                },
-                "render-plan-projection": {
-                    "immediateResult": "A regenerated tasks.md projection.",
-                    "predecessorOutputs": [
-                        "A note of the collected source facts."
-                    ],
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                },
-            },
-            "warningDispositions": {},
+        "planningContext": {
+            "planningSkills": ["planning-pipeline-architecture"],
+            "assumptions": [],
+            "sharedContracts": ["tasks.md is rendered from tasks.json."],
         },
         "tasks": [
             {
                 "taskId": "collect-source-facts",
                 "purpose": "Collect the source facts.",
                 "context": producer_context,
+                "contracts": ["Facts note cites copied source."],
                 "filesToRead": producer_read,
                 "filesToWrite": ["notes/collected-facts.md"],
                 "skills": ["generic-executor"],
@@ -123,21 +94,13 @@ def _packet(*, proposal_linked: bool) -> dict[str, Any]:
                     "The facts note records the adopted direction."
                 ],
                 "expectedOutput": "A facts note in the plan workspace.",
-                "verificationCoverage": {
-                    "observable": ["The facts note exists."],
-                    "coverage": "complete",
-                },
                 "dependencies": [],
-                "antiPatternSignals": ["none"],
-                "purposeOutputAlignment": {
-                    "status": "aligned",
-                    "evidence": "The purpose names the one facts note.",
-                },
             },
             {
                 "taskId": "render-plan-projection",
                 "purpose": "Render the corrected plan projection.",
                 "context": consumer_context,
+                "contracts": ["Projection exposes task IDs and dependencies."],
                 "filesToRead": consumer_read,
                 "filesToWrite": ["tasks.md"],
                 "skills": ["generic-executor"],
@@ -151,23 +114,12 @@ def _packet(*, proposal_linked: bool) -> dict[str, Any]:
                     "The projection exposes task IDs and dependencies."
                 ],
                 "expectedOutput": "A regenerated tasks.md projection.",
-                "verificationCoverage": {
-                    "observable": ["tasks.md reflects the corrected purpose."],
-                    "coverage": "complete",
-                },
                 "dependencies": [
                     {
                         "taskId": "collect-source-facts",
-                        "reason": "Uses the collected source facts.",
+                        "handoff": "Uses the collected source facts.",
                     }
                 ],
-                "antiPatternSignals": ["none"],
-                "purposeOutputAlignment": {
-                    "status": "aligned",
-                    "evidence": (
-                        "The purpose names the one Markdown projection."
-                    ),
-                },
             },
         ],
     }
@@ -209,20 +161,15 @@ def _render(runner: CliRunner, *, overwrite: bool) -> None:
     assert "Traceback" not in result.output
 
 
-def _assert_ids_and_dependencies(
-    content: str, packet: dict[str, Any]
-) -> None:
+def _assert_ids_and_dependencies(content: str, packet: dict[str, Any]) -> None:
     """Assert every task ID heading and dependency edge survives rendering."""
     for index, task in enumerate(packet["tasks"], start=1):
         assert f"## Task {index} — {task['taskId']}" in content
         for dependency in task["dependencies"]:
-            if "reason" in dependency:
-                assert (
-                    f"- `{dependency['taskId']}` - {dependency['reason']}"
-                    in content
-                )
-            else:
-                assert f"- `{dependency['taskId']}`" in content
+            assert (
+                f"- `{dependency['taskId']}` - {dependency['handoff']}"
+                in content
+            )
 
 
 def _assert_no_audit_inputs(plan_dir: Path) -> None:
@@ -321,16 +268,13 @@ def test_proposal_linked_correction_preserves_sources_and_authority(
     assert "Decision-owner: architecture-owner" in proposal_bytes.decode(
         "utf-8"
     )
-    assert "Planning authorization: explicit" in proposal_bytes.decode(
-        "utf-8"
-    )
+    assert "Planning authorization: explicit" in proposal_bytes.decode("utf-8")
 
     saved = json.loads((plan_dir / "tasks.json").read_text(encoding="utf-8"))
     assert saved["slug"] == "plan-correction-modes"
     assert saved["tasks"][1] == before["tasks"][1]
     assert (
-        saved["tasks"][1]["dependencies"]
-        == before["tasks"][1]["dependencies"]
+        saved["tasks"][1]["dependencies"] == before["tasks"][1]["dependencies"]
     )
-    assert saved["boundaryReview"] == before["boundaryReview"]
+    assert saved["planningContext"] == before["planningContext"]
     _assert_no_audit_inputs(plan_dir)

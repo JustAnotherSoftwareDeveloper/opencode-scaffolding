@@ -1,4 +1,4 @@
-"""Regression checks for the intended top-level agent role boundaries."""
+"""Regression checks for top-level agent roles and opencode.json permissions."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-
 ROOT = Path(__file__).resolve().parents[3]
 AGENTS = ROOT / "agents"
 
@@ -18,22 +17,31 @@ def _text(name: str) -> str:
     return (AGENTS / name).read_text(encoding="utf-8")
 
 
-def test_delegator_is_smart_read_only_supervisor() -> None:
-    """Verify the delegator preserves its read-only supervisor role."""
-    text = _text("delegator.md")
+def test_orchestrator_is_read_only_supervisor() -> None:
+    """Verify the orchestrator preserves its read-only supervisory role."""
+    text = _text("orchestrator.md").lower()
 
-    assert "detect obviously wrong tasks" in text
-    assert (
-        "Structural validity is not evidence that a task is semantically sane"
-        in text
-    )
-    assert "Do not patch a published packet in place" in text
-    assert "The accepted canonical packet remains immutable" in " ".join(
-        text.split()
-    )
-    assert "Do not silently substitute or add a second operation owner" in text
-    assert "ADAPT` is a supervisory behavior, not a worker status" in text
-    assert "Never use shell, edit, implementation, or research tools" in text
+    assert "read`, `glob`, and `grep`" in text
+    assert "never modify repository files" in text
+    assert "dispatch-decompose" in text
+    assert "decomposer" in text
+    assert "task-delegation" in text
+    assert "worker" in text
+    assert "schemas/task-packet.schema.json" in text
+    assert "schemas/worker-result.schema.json" in text
+    assert "never load `breakdown-tasks` directly" in text
+    assert not (AGENTS / "delegator.md").exists()
+
+
+def test_decomposer_is_dedicated_breakdown_subagent() -> None:
+    """Verify the decomposer subagent owns breakdown-tasks execution."""
+    text = _text("decomposer.md").lower()
+
+    assert "breakdown-tasks" in text
+    assert "schemas/task-packet.schema.json" in text
+    assert "schemas/worker-result.schema.json" in text
+    assert "never modify repository source files" in text
+    assert "do not call `task` or `question`" in text
 
 
 def test_planner_is_direct_multi_skill_agent() -> None:
@@ -72,21 +80,60 @@ def test_godmode_is_intentionally_unrestricted() -> None:
     assert "Delegate when specialization" in text
 
 
-def test_live_agent_config_matches_delegator_and_worker_surface() -> None:
-    """Verify the live delegator and worker configuration is intact."""
+def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
+    None
+):
+    """Verify live opencode.json permissions and agent boundaries."""
     config = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
-    delegator = config["agent"]["delegator"]
-    worker = config["agent"]["worker"]
-
+    assert config["default_agent"] == "orchestrator"
+    assert "delegator" not in config["agent"]
     assert "executor" not in config["agent"]
+
+    orchestrator = config["agent"]["orchestrator"]
+    assert orchestrator["mode"] == "primary"
+    assert orchestrator["prompt"] == "{file:./agents/orchestrator.md}"
+    assert orchestrator["permission"]["read"]["schemas/**"] == "allow"
     assert (
-        delegator["permission"]["read"][
-            "skills/breakdown-tasks/schema/task-packet.schema.json"
-        ]
+        orchestrator["permission"]["read"]["~/.config/opencode/schemas/**"]
         == "allow"
     )
-    assert delegator["permission"]["glob"] == "allow"
-    assert delegator["permission"]["task"] == {"*": "deny", "worker": "allow"}
+    assert orchestrator["permission"]["glob"] == "allow"
+    assert orchestrator["permission"]["grep"] == "allow"
+    assert orchestrator["permission"]["task"] == {
+        "*": "deny",
+        "decomposer": "allow",
+        "worker": "allow",
+    }
+    assert orchestrator["permission"]["skill"] == {
+        "*": "deny",
+        "ask-question": "allow",
+        "dispatch-decompose": "allow",
+        "display-tasks": "allow",
+        "task-delegation": "allow",
+    }
+
+    decomposer = config["agent"]["decomposer"]
+    assert decomposer["mode"] == "subagent"
+    assert decomposer["hidden"] is True
+    assert decomposer["prompt"] == "{file:./agents/decomposer.md}"
+    assert decomposer["permission"]["edit"] == "deny"
+    assert decomposer["permission"]["write"] == "deny"
+    assert decomposer["permission"]["task"] == "deny"
+    assert decomposer["permission"]["question"] == "deny"
+    assert decomposer["permission"]["skill"] == "allow"
+
+    worker = config["agent"]["worker"]
     assert worker["mode"] == "subagent"
+    assert worker["prompt"] == "{file:./agents/worker.md}"
     assert worker["permission"]["task"] == "deny"
     assert worker["permission"]["question"] == "deny"
+
+
+def test_orchestrator_inline_skills_do_not_require_denied_skills() -> None:
+    """Verify inline skills run by orchestrator never demand denied skills."""
+    for skill in ("dispatch-decompose", "task-delegation"):
+        text = (ROOT / "skills" / skill / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        assert "markdown-writing-guide" not in text
+        assert "functions.subagent" not in text

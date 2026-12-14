@@ -50,4 +50,4 @@ cannot be resolved from the request and repository context.
 
 ## Expected Output
 
-<<Artifact path/location, format, and concise report fields aligned with `~/.config/opencode/output-contract-template.md`.>>
+<<Artifact path/location, format, and concise report fields aligned with `~/.config/opencode/schemas/worker-result.schema.json`.>>

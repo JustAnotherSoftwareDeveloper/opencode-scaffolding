@@ -18,7 +18,7 @@ class: operation
 
 # Plan Writer
 
-Plan-writer owns the source-workspace mode of breakdown-tasks. It authors one canonical task packet from copied sources, keeps `tasks.json` as the authoritative, editable plan artifact, and generates `tasks.md` from that JSON. A plan may stand alone or link one present `PROPOSAL.md`; proposal-derived extraction and labeling apply only in the proposal-linked mode. Publication is not execution. A published plan is advisory until a canonical packet is published under `.tasks/` through the existing delegator decomposition route and accepted by the delegator; this skill adds no separate execution route, `.tasks/` emitter, or saved-packet entry. This workflow adds no `.plans` dispatch route, executor, command, saved-artifact rewrite, or execution authorization, and publication never requires an audit.
+Plan-writer owns the source-workspace mode of breakdown-tasks. It authors one canonical task packet from copied sources, keeps `tasks.json` as the authoritative, editable plan artifact, and generates `tasks.md` from that JSON. A plan may stand alone or link one present `PROPOSAL.md`; proposal-derived extraction and labeling apply only in the proposal-linked mode. Publication is not execution. A published plan is advisory until a canonical packet is published under `.tasks/` through the existing orchestrator decomposition route and accepted by the orchestrator; this skill adds no separate execution route, `.tasks/` emitter, or saved-packet entry. This workflow adds no `.plans` dispatch route, executor, command, saved-artifact rewrite, or execution authorization, and publication never requires an audit.
 
 Initial creation always creates a new plan workspace. Ordinary bounded correction edits only the affected JSON in an existing workspace, validates it, and regenerates its Markdown. Neither publication nor ordinary correction requires an audit report, a proposal baseline, an audit manifest, or a re-audit; a targeted audit is optional and occurs only on an explicit audit request.
 
@@ -93,7 +93,7 @@ For ordinary correction, require the existing plan-directory path. Accept an opt
     ```bash
     uv run --project ~/.config/opencode/scripts/python validate-task-structure \
       --state-file tasks.json \
-      --schema ~/.config/opencode/skills/breakdown-tasks/schema/task-packet.schema.json \
+      --schema ~/.config/opencode/schemas/task-packet.schema.json \
       --auto-fix
     ```
 

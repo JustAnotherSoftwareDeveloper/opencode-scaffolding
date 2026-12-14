@@ -1,4 +1,4 @@
-"""Source-level checks for approved clarification and recovery boundaries."""
+"""Source-level checks for clarification and malformed-report recovery."""
 
 from __future__ import annotations
 
@@ -35,17 +35,16 @@ def test_no_material_question_blocks_without_empty_tool_call() -> None:
     assert "Do not invent confirmation or preference questions" in content
 
 
-def test_malformed_report_requires_supervisory_redispatch_not_repair() -> None:
-    """Verify malformed reports require redispatch rather than repair."""
+def test_malformed_report_requires_supervisory_retry_not_fabrication() -> None:
+    """Verify malformed reports are preserved with diagnostics."""
     delegation = (ROOT / "skills/task-delegation/SKILL.md").read_text(
         encoding="utf-8"
     )
-    delegator = (ROOT / "agents/delegator.md").read_text(encoding="utf-8")
-    for content in (delegation, delegator):
+    orchestrator = (ROOT / "agents/orchestrator.md").read_text(encoding="utf-8")
+    for content in (delegation, orchestrator):
         assert "original response" in content
         assert "diagnostics" in content
-        assert "re-dispatch" in content
     assert "Never translate malformed output into a valid report" in delegation
-    assert re.search(r"one worker per\s+invocation", delegation)
-    assert "transient" in delegator
-    assert "Do not edit or repair" in delegator
+    assert "one worker at a time" in delegation.lower()
+    assert "transient" in orchestrator
+    assert "Do not edit a published `.tasks/*.json` file" in orchestrator

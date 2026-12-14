@@ -1,0 +1,213 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://opencode.ai/schemas/task-packet.schema.json",
+  "title": "TaskPacketDocument",
+  "description": "Canonical task-packet root produced by breakdown-tasks and plan-writer: shared planning context plus an ordered list of bounded, verifiable tasks.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "$ref": "#/definitions/PacketSummary"
+    },
+    "slug": {
+      "$ref": "#/definitions/PacketSlug"
+    },
+    "planningContext": {
+      "$ref": "#/definitions/PlanningContext"
+    },
+    "tasks": {
+      "description": "Ordered list of cohesive, independently verifiable tasks that together satisfy the request.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/TaskPacket"
+      },
+      "minItems": 1
+    }
+  },
+  "required": ["summary", "slug", "planningContext", "tasks"],
+  "definitions": {
+    "PacketSlug": {
+      "description": "Author-selected lowercase ASCII kebab-case identity for this packet, preserved unchanged by publishers and consumers.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "PacketSummary": {
+      "description": "Concise overview of the user request, overall goal, scope, and repository-wide constraints.",
+      "type": "string",
+      "minLength": 1
+    },
+    "PlanningContext": {
+      "description": "Cross-task planning context captured during decomposition: loaded planning skills, explicit assumptions, and shared contracts.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planningSkills": {
+          "description": "Names of class: planning skills loaded to inform this breakdown. Empty only when no planning skill applies.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "assumptions": {
+          "description": "Concrete assumptions or defaults adopted during decomposition so the orchestrator can verify or clarify risky ones before dispatch.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "sharedContracts": {
+          "description": "Cross-task invariants, formats, conventions, or interface agreements that multiple tasks must honor.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": ["planningSkills", "assumptions", "sharedContracts"]
+    },
+    "TaskPacket": {
+      "description": "One bounded, independently verifiable task packet.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "taskId": {
+          "description": "Stable identifier for this task within the packet.",
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "purpose": {
+          "description": "Single concrete outcome this task accomplishes.",
+          "type": "string",
+          "minLength": 1
+        },
+        "context": {
+          "description": "Observed repository facts, conventions, relevant constraints, and explicit non-goals or out-of-scope boundaries.",
+          "type": "string",
+          "minLength": 1
+        },
+        "contracts": {
+          "description": "Concrete agreements this task honors or exposes (e.g., function/type signatures, CLI flags, exit codes, schema keys, file formats, or required document sections). Empty when none apply.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "filesToRead": {
+          "description": "Minimum starting files the worker must read first (including predecessor outputs). Purposeful task-related discovery remains permitted.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "filesToWrite": {
+          "description": "Suggested file paths or bounded path patterns this task may create, modify, or delete. Minor purpose-preserving adjustments are permitted when reconciled.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "skills": {
+          "description": "One class: operation owner followed by zero to two class: documentation skills. Each name must match an exact collector-winning skill.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "executionInstructions": {
+          "description": "Ordered, sequential steps for executing the task.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Concrete action to perform in this step."
+              },
+              "verification": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Optional per-step check."
+              }
+            },
+            "required": ["step", "action"]
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "verification": {
+          "description": "Concrete runnable checks or acceptance criteria this task owns and must verify before returning.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "expectedOutput": {
+          "description": "Exact content or shape required under the worker report's ## Deliverable section.",
+          "type": "string",
+          "minLength": 1
+        },
+        "dependencies": {
+          "description": "Directed dependency edges naming predecessor taskIds and the specific artifact or contract handed off.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "handoff": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Artifact, finding, or contract this task consumes from the predecessor."
+              }
+            },
+            "required": ["taskId", "handoff"]
+          }
+        }
+      },
+      "required": [
+        "taskId",
+        "purpose",
+        "context",
+        "contracts",
+        "filesToRead",
+        "filesToWrite",
+        "skills",
+        "executionInstructions",
+        "verification",
+        "expectedOutput",
+        "dependencies"
+      ]
+    }
+  }
+}

@@ -344,6 +344,11 @@ def test_documented_state_file_validator_form_executes(tmp_path: Path) -> None:
     packet = {
         "summary": "validator command fixture",
         "slug": "validator-command-fixture",
+        "planningContext": {
+            "planningSkills": ["planning-pipeline-architecture"],
+            "assumptions": [],
+            "sharedContracts": [],
+        },
         "tasks": [
             {
                 "taskId": "validator-command",
@@ -355,6 +360,7 @@ def test_documented_state_file_validator_form_executes(tmp_path: Path) -> None:
                     "validator command without mutating repository files. "
                 )
                 * 2,
+                "contracts": [],
                 "filesToRead": [],
                 "filesToWrite": [],
                 "skills": ["generic-analysis"],
@@ -363,35 +369,9 @@ def test_documented_state_file_validator_form_executes(tmp_path: Path) -> None:
                 ],
                 "verification": ["The documented validator command succeeds."],
                 "expectedOutput": "One validated task packet.",
-                "verificationCoverage": {
-                    "observable": ["The validator exits successfully."]
-                },
                 "dependencies": [],
-                "antiPatternSignals": ["none"],
-                "purposeOutputAlignment": {
-                    "status": "aligned",
-                    "evidence": "The validated packet is the requested result.",
-                },
             }
         ],
-        "boundaryReview": {
-            "requestResultInventory": {
-                "validated-packet": {
-                    "result": "One validated task packet.",
-                    "kind": "immediate",
-                    "disposition": "represented-by-task",
-                }
-            },
-            "taskReviews": {
-                "validator-command": {
-                    "immediateResult": "One validated task packet.",
-                    "predecessorOutputs": [],
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                }
-            },
-            "warningDispositions": {},
-        },
     }
     state_file = tmp_path / "tasks.json"
     state_file.write_text(json.dumps(packet), encoding="utf-8")
@@ -406,7 +386,7 @@ def test_documented_state_file_validator_form_executes(tmp_path: Path) -> None:
             "--state-file",
             str(state_file),
             "--schema",
-            str(ROOT / "skills/breakdown-tasks/schema/task-packet.schema.json"),
+            str(ROOT / "schemas/task-packet.schema.json"),
             "--auto-fix",
         ],
         cwd=ROOT,

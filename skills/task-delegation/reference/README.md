@@ -1,8 +1,7 @@
 # Task Delegation Reference
 
-- Read `~/.config/opencode/output-contract-template.md` as the sole worker-envelope
-  grammar. Fixtures illustrate outcomes but never override that contract.
-- Treat the [task-delegation skill contract](../SKILL.md) as authoritative for packet construction and worker-result handling.
+- Read `~/.config/opencode/schemas/worker-result.schema.json` as the sole worker-envelope schema (paired with the raw `## Deliverable` payload boundary). Fixtures illustrate outcomes and never override that schema.
+- Treat [task-delegation](../SKILL.md) as authoritative for packet construction and worker-result validation.
 - Use [complete-no-files.txt](./fixtures/complete-no-files.txt) for complete analysis-only result validation.
 - Use [complete-file-change.txt](./fixtures/complete-file-change.txt) for file reconciliation validation.
 - Use [partial.txt](./fixtures/partial.txt) for partial result validation.
