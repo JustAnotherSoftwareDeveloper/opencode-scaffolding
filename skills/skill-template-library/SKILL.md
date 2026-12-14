@@ -1,40 +1,46 @@
 ---
 name: skill-template-library
-description: "Use when referencing skill templates, schemas, or snippets for skill authoring."
+description: "Use when selecting canonical class templates, schema pointers, or script-invocation snippets while creating or reshaping an OpenCode skill."
 selection:
   role: reference
   tags:
     actions: [reference, scaffold, select]
     inputs: [skill requirements, source material]
-    outputs: [selection profile, skill scaffold]
-    topics: [skill authoring, templates, schemas, snippets]
+    outputs: [skill scaffold]
+    topics: [skill templates, script snippets]
     environments: [OpenCode]
-    constraints: [documentation-only, canonical examples]
-  use_when: [an author needs a class-aware skill profile or canonical template]
+    constraints: [documentation-only]
+  use_when: [an author needs a class-specific SKILL.md template or script snippet]
   not_for: [executing a skill workflow, maintaining an existing skill, assigning task skills]
   supports: [skill-factory]
 class: documentation
 ---
 
-# skill-template-library — Documentation Store
+# Skill Template Library
 
-This skill provides passive, shared skill-authoring references, including templates, schemas, and snippets. Loading it does not read any files automatically.
+Passive store of copy-ready class templates, schema pointers, and script snippets.
+Replace every `<<...>>` placeholder and remove template-only notes when instantiating.
+For frontmatter, tagging, style, and disclosure rules, load `skill-authoring-guide` and
+read `skill-authoring-guide -> reference/frontmatter-rules.md`.
 
-## Documentation Files
+## Class Templates
 
-Read only the files relevant to your task; each entry describes its purpose.
+- [Operation template](templates/operation.SKILL.template.md) — Bounded, self-validating
+  procedure (default active class).
+- [Delegated template](templates/delegated.SKILL.template.md) — Subtask receiver
+  invoked via an 8-section delegation packet.
+- [Inline template](templates/inline.SKILL.template.md) — Single-pass reasoning skill
+  for a primary agent.
+- [Planning template](templates/planning.SKILL.template.md) — Passive structural and
+  ownership context.
+- [Documentation template](templates/documentation.SKILL.template.md) — Passive shared
+  reference store.
+- [Common workflow template](templates/common-workflow.md) — Passive reference workflow
+  document.
 
-- `reference/selection-profile.md` — Field-by-field profile contract and class-role rules.
-- `templates/common-workflow.md` — Reference-only workflow documentation template.
-- `templates/delegated.SKILL.template.md` — Canonical delegated-class entry-point template.
-- `templates/documentation.SKILL.template.md` — Canonical documentation-class entry-point template.
-- `templates/inline.SKILL.template.md` — Canonical inline-class entry-point template.
-- `templates/operation.SKILL.template.md` — Canonical operation-class entry-point template.
-- `templates/planning.SKILL.template.md` — Canonical planning-class entry-point template.
-- `schemas/index.md` — Index of the shared metadata shape and class contracts.
-- `snippets/index.md` — Index of reusable profile and workflow snippets.
+## Schemas And Snippets
 
-## Docs
-
-See the [Documentation Files](#documentation-files) above for file descriptions.
-See `schemas/index.md` for schema patterns and `snippets/index.md` for code snippets.
+- [Schema Index](schemas/index.md) — Pointer to the canonical metadata JSON Schema and
+  required frontmatter shape.
+- [Snippets Index](snippets/index.md) — Reusable Python, Node/Bun, and Shell script
+  invocation snippets.

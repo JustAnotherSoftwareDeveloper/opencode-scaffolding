@@ -1,21 +1,30 @@
-# Selection Evaluation
+# Trigger And Effectiveness Evaluation
 
-Evaluate the complete profile, not isolated words. Use exact expected skill sets when
-the selection contract requires them.
+Evaluate both **selection accuracy** (does the right skill fire?) and **task
+effectiveness** (does the skill improve execution without bloating context or causing
+false blocks?).
 
-- Test an owned request and a faithful paraphrase. Expect the profile to be selected.
-- Change the distinguishing input or output to match a nearest neighbor. Expect the
-  neighbor, rather than the profile under test, to be selected.
-- Test a request that combines two genuinely required concerns. Select both owners
-  when both are needed.
-- Test owner, support, and reference requests separately. Do not make a reference
-  profile appear to own execution.
-- Test one case with a misleading file path and another with low-overlap wording.
-  Meaning, not the path or shared nouns, must determine selection.
-- Test an unrelated request and a request with no applicable skill. Do not force a
-  broad-tag match or fallback.
+## Selection Discrimination Tests
 
-When a case fails, edit the smallest tag, condition, or description that caused the
-confusion. Re-run neighboring cases after every edit. Validate support names only
-against the complete discovered inventory; class filtering must not hide a valid
-support target.
+Test the complete frontmatter profile against concrete prompts:
+
+- **Positive + paraphrase:** An owned request and a natural paraphrase select this skill.
+- **Neighbor boundary:** Swap the distinguishing input or output to match a nearest
+  neighbor; expect the neighbor, not this skill.
+- **Misleading path / low overlap:** Test a misleading file path and a low-overlap
+  paraphrase; intent must beat filename or shared nouns.
+- **Role boundary:** Verify a `planning` or `documentation` profile does not trigger as
+  an execution owner.
+- **Negative / no-skill:** Test an unrelated request; expect no forced match.
+
+When a test fails, adjust the smallest `description`, tag, `use_when`, or `not_for` line
+that caused confusion, then re-test neighboring cases.
+
+## Task-Level Effectiveness Check
+
+Before declaring a new or rewritten skill done, verify it against 1–2 realistic tasks:
+
+- Confirm the skill fixes an observed agent failure or enforces a real repo contract.
+- Confirm no instruction causes a `worker` to block unnecessarily (e.g., asking the user
+  on routine inputs or halting on a benign tool version difference).
+- Cut any section that was never needed during execution or repeats baseline knowledge.

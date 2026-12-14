@@ -1,45 +1,47 @@
 ---
 name: skill-authoring-guide
-description: "Use when authoring or reviewing a readable, discriminative skill selection profile."
+description: "Use when authoring, maintaining, or reviewing OpenCode skill metadata, instructions, progressive disclosure, cross-references, or migrations."
 selection:
   role: reference
   tags:
     topics:
       - skill selection profiles
       - skill authoring
+      - skill maintenance
     outputs:
       - valid skill metadata
+      - effective skill instructions
   use_when:
-    - creating or reviewing direct-selection metadata
+    - creating, updating, migrating, or reviewing an OpenCode skill workspace
   not_for:
-    - creating or updating skill implementation files
+    - executing a skill creation, update, or conformance review workflow directly
 class: documentation
 ---
 
 # Skill Authoring Guide
 
-Use this guide to create or review one valid, readable skill: its selection profile,
-authored body, and entry-point/reference structure. Factory and template maintenance are
-separate operations.
+Use this passive reference to write, maintain, or review one OpenCode skill: its
+selection profile, agent instructions, disclosure layout, cross-references, and
+validation gate.
 
 ## Reference Files
 
-- [Frontmatter rules](./reference/frontmatter-rules.md) — Required fields, roles,
-  groups, optionals, and bounds.
-- [Tagging guide](./reference/tagging-guide.md) — How to write grouped tags, aliases,
-  conditions, and supports.
-- [Trigger evaluation](./reference/trigger-evaluation.md) — How to test positive,
-  negative, and neighboring requests.
-- [Authoring style](./reference/authoring-style.md) — Semantic prose forms, headings,
-  examples, and discrimination rules for filled content.
-- [Skill cross-references](./reference/cross-references.md) — Explicit skill loading
-  and the canonical skill-to-document reference syntax.
-- [Progressive disclosure](./reference/progressive-disclosure.md) — When instructions
-  stay in `SKILL.md` or move to references, the reader and loader route, mandatory
-  common-path retention, one-hop discoverability, and the enforcement status,
-  severities, exclusions, and review-only dispositions of the conformance rules.
+- [Frontmatter Rules](./reference/frontmatter-rules.md) — Required fields, roles,
+  optional fields, and schema limits.
+- [Tagging Guide](./reference/tagging-guide.md) — Request-facing grouped tags,
+  `use_when`, `not_for`, `aliases`, and `supports`.
+- [Trigger Evaluation](./reference/trigger-evaluation.md) — Testing positive,
+  near-miss neighbor, and negative requests.
+- [Authoring Style](./reference/authoring-style.md) — Token-cost discipline, degrees of
+  freedom, worker compatibility, gotchas, positive framing, and `TABLE-001`.
+- [Skill Cross-References](./reference/cross-references.md) — Explicit skill loading
+  and canonical `skill -> path` reference syntax.
+- [Progressive Disclosure](./reference/progressive-disclosure.md) — Keeping `SKILL.md`
+  lean, when to split references, and the 9 rules enforced by `check-skill`.
+- [Maintenance And Migration](./reference/maintenance-and-migration.md) — Updating
+  existing skills, retiring legacy metadata, running `check-skill`, and common pitfalls.
 
-Read the relevant reference before editing. For a skill workspace change, run the
-canonical gate after editing: `make -C <effective-repo-root> check-skill
-SKILL=<skill-path> [REQUIRE=<a:b>]`. Retain the gate output separately from human
-review.
+Run the canonical gate after any edit to a skill workspace:
+`make -C <effective-repo-root> check-skill 'SKILL=skills/<name>'` (add
+`'REQUIRE=reference/a.md:reference/b.md'` when a run introduces required operative
+references).

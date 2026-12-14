@@ -14,7 +14,6 @@
     {"name": "skill-authoring-guide", "class": "documentation", "path": "skills/skill-authoring-guide/SKILL.md", "source": "project"},
     {"name": "skill-bash-conventions", "class": "documentation", "path": "skills/skill-bash-conventions/SKILL.md", "source": "project"},
     {"name": "skill-factory", "class": "operation", "path": "skills/skill-factory/SKILL.md", "source": "project"},
-    {"name": "skill-maintenance-reference", "class": "documentation", "path": "skills/skill-maintenance-reference/SKILL.md", "source": "project"},
     {"name": "skill-node-script-conventions", "class": "documentation", "path": "skills/skill-node-script-conventions/SKILL.md", "source": "project"},
     {"name": "skill-script-bash-test-writer", "class": "operation", "path": "skills/skill-script-bash-test-writer/SKILL.md", "source": "project"},
     {"name": "skill-script-bash-writer", "class": "operation", "path": "skills/skill-script-bash-writer/SKILL.md", "source": "project"},

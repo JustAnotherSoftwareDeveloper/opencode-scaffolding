@@ -10,31 +10,35 @@ selection:
     topics: [Markdown prose]
     constraints: [substantive prose authoring or revision]
   use_when:
-    - Substantive prose is authored or revised in Markdown-like content, including structured or specialized formats.
+    - Substantive prose is authored or revised in Markdown or Markdown-like content
   not_for:
-    - Code or non-prose work with no authored prose.
-    - Mechanical edits or deterministic rendering that does not author or revise prose.
+    - Code or non-prose work with no authored prose
+    - Mechanical edits or deterministic rendering that does not author or revise prose
   supports: [agent-factory, command-factory, generic-analysis, generic-research, proposal, skill-factory, skill-reviewer, plan-writer, breakdown-tasks, task-delegation, dispatch-decompose, generic-executor]
 class: documentation
 ---
 
 # Markdown Writing Guide
 
-Use this passive reference when a task asks you to author or substantively revise prose in Markdown or Markdown-like content. Select it because of the prose work, not a `.md` path, artifact type, or skill class.
+Use this passive reference when authoring or revising prose in Markdown. Select it for
+substantive writing work, not merely because a file ends in `.md`.
 
-The working method is to lead with the decision, make plain claims, state each obligation once, use structure only when it does real work, and finish with a revision pass. [Writing quality](reference/writing-quality.md) owns that method and its limits. [Writing methods by task](reference/writing-methods-by-task.md) shows the method on instructional and non-instructional forms.
+Core method: lead with the decision, make plain claims, state each obligation once,
+prefer positive directives, let structure serve the task, and run one tight revision pass.
 
 ## Documentation Files
 
-- [Writing quality](reference/writing-quality.md) — the canonical method for decision visibility, plain claims, single obligations, purposeful structure, and revision, plus reader fit, substance, evidence, specificity, concision, tone, and format fit.
-- [Writing methods by task](reference/writing-methods-by-task.md) — compact before-and-after cases for procedures, policies and READMEs, reports and proposals, reference and explanation, and supporting placement.
+- [Writing Quality](reference/writing-quality.md) — The core method: decision visibility,
+  plain claims, positive framing, single obligations, purposeful structure, concision,
+  and one-pass revision.
+- [Writing Methods By Task](reference/writing-methods-by-task.md) — Short before-and-after
+  examples for procedures, policies, reports, and reference docs.
 
-## Keep Local Contracts Authoritative
+## Local Contract Precedence
 
-The owning operation and artifact contract remain authoritative. Preserve required structure, fields, evidence rules, schemas, and meaning; apply this guidance only where compatible to prose actually being authored or substantively revised. Do not impose a general style on unchanged source text or let prose edits change task boundaries.
+The owning workflow or artifact schema always takes precedence. Keep required headings,
+fields, order, and evidence labels intact; apply this guide only to prose you are
+actually authoring or revising.
 
-This skill is passive: it owns no workflow or authority, does not load references automatically or transitively, and does not provide semantic automation. For cross-skill use, load the documentation skill explicitly before relying on it, then read `markdown-writing-guide -> reference/writing-quality.md`.
-
-## Docs
-
-See the [Documentation Files](#documentation-files) listing above for file descriptions.
+This skill is passive and non-transitive. For cross-skill use, load it explicitly and
+read `markdown-writing-guide -> reference/writing-quality.md`.
