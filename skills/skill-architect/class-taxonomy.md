@@ -30,7 +30,7 @@ a structured delegation packet and returns the canonical worker envelope.
 ## Inline
 
 Single-pass reasoning skill executed directly by a primary agent (e.g.,
-`generic-analysis`, `ask-question`, `display-tasks`, `task-delegation`).
+`ask-question`, `display-tasks`, `dispatch-decompose`, `task-delegation`).
 
 - **Side effects:** Optional direct tool calls; no multi-phase loop or sub-orchestration.
 - **Steps:** Numbered execution steps in `SKILL.md`.

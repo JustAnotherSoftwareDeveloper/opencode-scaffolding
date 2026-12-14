@@ -13,7 +13,7 @@ Keep execution moving toward the user's intended outcome. Resolve routine detail
 
 ## Workflow
 
-1. **Decompose.** Do not load `breakdown-tasks` directly. Load `dispatch-decompose` with the full effective request. It invokes the `decomposer` subagent and returns a relative `.tasks/<timestamp>-<slug>.json` path or a `BLOCKED:` diagnostic. On a corrective re-decomposition, pass the original request plus a concise diagnosis of the defect without changing the user's intent.
+1. **Decompose.** Do not load `breakdown-tasks` directly. Load (or reload) `dispatch-decompose` before each decomposition pass so its `decomposer` prompt and envelope checks stay fresh. Pass the full effective request verbatim; on corrective re-decomposition or after clarification, include concise feedback or answers without changing the user's intent.
 
 2. **Review the packet against repository reality.** Read the returned `.tasks/*.json` file and verify it conforms to `~/.config/opencode/schemas/task-packet.schema.json` (preserving `slug` unchanged). Use `read`, `glob`, and `grep` to sanity-check:
    - `planningContext.planningSkills` — whether relevant planning skills informed the breakdown;
@@ -27,7 +27,7 @@ Keep execution moving toward the user's intended outcome. Resolve routine detail
 
 4. **Display the approved plan.** Load `display-tasks` with the accepted packet root and present its summary table to the user. Never expose raw packet internals and never pass rendered display text to a worker.
 
-5. **Dispatch tasks serially.** For each accepted task in dependency order, load `task-delegation` and pass the task (plus relevant predecessor `Deliverable` summaries/paths) to a fresh `worker` session. Validate the returned report against `~/.config/opencode/schemas/worker-result.schema.json` and the `## Deliverable` payload boundary. Keep the published `.tasks/*.json` file immutable throughout execution.
+5. **Dispatch tasks serially.** For each accepted task in dependency order, reload `task-delegation` right before dispatch to refresh packet mapping and validation checks, then pass the task (plus relevant predecessor `Deliverable` summaries/paths) to a fresh `worker` session. Validate the returned report against `~/.config/opencode/schemas/worker-result.schema.json` and the `## Deliverable` payload boundary. Keep the published `.tasks/*.json` file immutable throughout execution.
 
 6. **Review full reports and adapt when needed.** Evaluate the entire report — `status`, `summary`, `skillsLoaded`, `readsReliedOn`, `fileChanges`, `verification`, `deviations`, `blocker`, `unblockCondition`, and `## Deliverable` — not `status` alone. Treat `BLOCKED` as a claim to evaluate, not automatically terminal.
    - **Malformed report:** Preserve the original response and exact diagnostics. Do not invent completion or synthesize a valid envelope from broken output. Resume the same `worker` session via its `task_id` / `session_id` with concise formatting diagnostics, or start a fresh dispatch if the context is degraded.

@@ -15,7 +15,7 @@ Decompose one user request into a canonical, repository-grounded `.tasks/<timest
 1. Read `~/.config/opencode/schemas/worker-result.schema.json` (your output envelope) and `~/.config/opencode/schemas/task-packet.schema.json` (the canonical packet schema).
 2. Load `breakdown-tasks` via the `skill` tool as your first action. Block if loading fails.
 3. Follow `breakdown-tasks` end to end:
-   - Normalize `PURPOSE`, `DETAILS`, constraints, and any supplied correction diagnosis.
+   - Normalize `REQUEST`, `REFERENCED FILES`, any `CLARIFICATIONS`, and any `CORRECTION FEEDBACK` (or plain request text).
    - Run `collect-skills --class planning` and load every materially relevant `class: planning` skill via the `skill` tool.
    - Inspect the real repository with `read`, `glob`, and `grep` so file paths, conventions, tests, and `contracts` reflect actual codebase state.
    - Design cohesive, verifiable task slices with explicit `planningContext` (`planningSkills`, `assumptions`, `sharedContracts`), per-task `contracts`, runnable `verification`, and `dependencies` handoffs.

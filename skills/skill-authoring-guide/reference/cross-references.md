@@ -10,7 +10,7 @@ Examples:
 
 - `skill-authoring-guide -> reference/frontmatter-rules.md`
 - `task-contract -> reference/atomicity-and-alignment.md#verification-alignment`
-- `customize-opencode -> #core-contract`
+- `markdown-writing-guide -> #documentation-files`
 
 ## Resolution
 

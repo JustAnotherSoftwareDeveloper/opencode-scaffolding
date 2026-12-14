@@ -8,47 +8,39 @@ selection:
     inputs: [canonical task JSON]
     outputs: [Markdown summary table]
     topics: [task summaries]
-  use_when: [canonical task packet JSON needs a safe user-facing summary]
-  not_for: [changing task JSON or executing tasks]
+  use_when: [an approved task packet needs a concise user-facing summary table]
+  not_for: [modifying task JSON or executing tasks]
 class: inline
 ---
 
 # Display Tasks
 
-Render a canonical task packet (`~/.config/opencode/schemas/task-packet.schema.json`) into a concise Markdown table showing only safe user-facing columns.
+Reloadable checklist for rendering an approved canonical task packet (`~/.config/opencode/schemas/task-packet.schema.json`) as a concise user-facing Markdown summary table.
 
-## Input
-
-Accept exactly one canonical task-packet JSON object containing `summary`, `slug`, `planningContext`, and a non-empty `tasks` array where each task has `taskId`, `purpose`, `context`, `contracts`, `filesToRead`, `filesToWrite`, `skills`, `executionInstructions`, `verification`, `expectedOutput`, and `dependencies`. Reject plaintext packets, bare arrays, single task objects, and non-canonical shapes.
-
-## Output
-
-A single Markdown table with no surrounding commentary:
+## Table Format
 
 ```markdown
-| Purpose | Starting files | Suggested outputs | Skills |
-| ------- | -------------- | ----------------- | ------ |
+| Task | Purpose | Depends on | Starting files | Suggested outputs | Skills |
+| ---- | ------- | ---------- | -------------- | ----------------- | ------ |
 ```
 
-One row per item in `tasks`.
+## Column Rules
 
-## Extraction Rules
+- **Task:** `tasks[*].taskId`.
+- **Purpose:** `tasks[*].purpose` (truncate cleanly around 80 characters if longer).
+- **Depends on:** comma-separated `tasks[*].dependencies[*].taskId`, or `none` when empty.
+- **Starting files:** compact comma-separated basenames from `tasks[*].filesToRead` (stripping a shared directory prefix), or `none` when empty.
+- **Suggested outputs:** compact comma-separated basenames from `tasks[*].filesToWrite` the same way, or `none` when empty.
+- **Skills:** comma-separated `tasks[*].skills`, or `none` when empty.
 
-- **Purpose** — Extract from `tasks[*].purpose`. Truncate to 80 characters if longer.
-- **Starting files** — Extract `tasks[*].filesToRead` as a compact comma-separated list of basenames (stripping a shared directory prefix). Render `none` when empty.
-- **Suggested outputs** — Extract `tasks[*].filesToWrite` the same way. Render `none` when empty.
-- **Skills** — Extract `tasks[*].skills` joined with `,`. Render `none` when empty.
+## Execution Steps
 
-## Execution Plan
-
-1. Parse input as JSON and verify it is a canonical packet root with a non-empty `tasks` array.
-2. If validation fails, return `BLOCKED: display-tasks requires canonical task-packet JSON output.`
-3. Extract columns per [Extraction Rules](#extraction-rules) for each task.
-4. Emit only the table per [Output](#output).
+1. Confirm you have the accepted canonical task-packet root (`summary`, `slug`, `planningContext`, non-empty `tasks`).
+2. Format one row per task using the column rules above.
+3. Present the Markdown table cleanly to the user (at most a brief one-line lead-in if helpful).
 
 ## Guardrails
 
-- Never render `DETAILS`, `CONTRACTS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`, or `EXPECTED OUTPUT` in the output.
-- Never add commentary, summaries, or explanations outside the table.
-- Do not modify or execute packet contents; the orchestrator owns workflow decisions.
-- Preserve the packet `slug` unchanged in memory without rendering it in the table.
+- Never expose `context`, `contracts`, `executionInstructions`, `verification`, `expectedOutput`, or raw packet JSON to the user.
+- Never pass the rendered summary table to a `worker` subagent.
+- Do not modify or execute packet contents here.
