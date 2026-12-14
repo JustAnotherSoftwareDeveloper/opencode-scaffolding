@@ -113,13 +113,9 @@ FACTORY_PROCEDURE = (
     REPO_ROOT / "skills/skill-factory/reference/workflow-create-update.md"
 )
 SKILL_MANAGER = REPO_ROOT / "agents/skill-manager.md"
-MAINTENANCE_UPDATE = (
+MAINTENANCE_GUIDE = (
     REPO_ROOT
-    / "skills/skill-maintenance-reference/reference/update-workflow.md"
-)
-MAINTENANCE_CHECKLIST = (
-    REPO_ROOT
-    / "skills/skill-maintenance-reference/reference/validation-checklist.md"
+    / "skills/skill-authoring-guide/reference/maintenance-and-migration.md"
 )
 
 PROBE_PROMPT = "Reply with exactly OK. Do not use any tools."
@@ -1023,25 +1019,20 @@ def test_static_skill_manager_caller_has_one_gate_and_no_double_run() -> None:
 
 def test_static_maintenance_guidance_rechecks_reference_only_changes() -> None:
     """Maintenance guidance requires one gate and a reference-only recheck."""
-    workflow = normalized(MAINTENANCE_UPDATE.read_text(encoding="utf-8"))
-    checklist = normalized(MAINTENANCE_CHECKLIST.read_text(encoding="utf-8"))
+    guide = normalized(MAINTENANCE_GUIDE.read_text(encoding="utf-8"))
 
-    assert (
-        "Run the completion gate in "
-        "[Validation checklist](validation-checklist.md) once, after the "
-        "last write." in workflow
-    )
+    assert "Run the completion gate once, after the last write." in guide
     assert (
         "For a reference-only change, recheck the owning `SKILL.md` and "
-        "every selected document, not only the edited reference." in workflow
+        "every selected document, not only the edited reference." in guide
     )
     assert (
         "A reference-only change rechecks the owning `SKILL.md` and every "
-        "selected document, not only the edited reference." in checklist
+        "selected document, not only the edited reference." in guide
     )
     assert (
         "A verified silent zero passes the automated stage. Human review "
-        "remains separate" in checklist
+        "remains separate" in guide
     )
 
 

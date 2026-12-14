@@ -21,10 +21,9 @@ more than one skill-management concern.
 Use these skills when materially relevant:
 
 - `skill-architect` - Plan skill classes, boundaries, and platform layout.
-- `skill-authoring-guide` - Apply authoring style, frontmatter, and progressive-disclosure rules.
+- `skill-authoring-guide` - Apply authoring style, frontmatter, progressive disclosure, and maintenance rules.
 - `skill-bash-conventions` - Apply shared Bash conventions.
 - `skill-factory` - Create or update OpenCode skill artifacts.
-- `skill-maintenance-reference` - Apply skill maintenance and validation procedures.
 - `skill-node-script-conventions` - Apply Node and TypeScript script conventions.
 - `skill-script-bash-test-writer` - Write Bats tests for Bash scripts.
 - `skill-script-bash-writer` - Write deterministic Bash scripts.

@@ -1,50 +1,46 @@
 ---
 name: skill-architect
-description: "Use as a passive planning reference for the approved skill-authoring architecture, six concern scope, class boundaries, layout, workflow semantics, dependencies, ownership, and acceptance evidence."
+description: "Use as a passive planning reference for OpenCode's five-class skill architecture, ownership boundaries, non-transitive loading, script selection, and platform layout."
 selection:
   role: reference
   tags:
     actions: [architect skill family]
     inputs: [skill architecture question]
     outputs: [passive architecture context]
-    topics: [skill ownership, class boundaries, platform layout]
+    topics: [skill ownership, class boundaries, platform layout, script selection]
     constraints: [five-class contract, passive reference]
-  use_when: [a request needs approved skill-authoring architecture or boundary context]
-  not_for: [authoring files, running workflows, or making migration changes]
+  use_when:
+    - a request needs skill-class architecture, ownership boundaries, or script-root layout context
+  not_for:
+    - authoring skill files, running workflows, or reviewing an existing skill
 class: planning
 ---
 
-# Skill Architect — Approved Passive Scope
+# Skill Architect
 
-This is a **passive planning index**, not an executable workflow or an approval authority.
-It publishes one coupled six-concern scope for the approved architecture. The concern
-documents describe context; they do not authorize execution, loading, changes, or
-completion.
+Passive planning reference for the five-class OpenCode skill architecture, ownership
+map, non-transitive context boundaries, and platform script-root layout.
 
-## Six Concern Documents
+## Family Ownership Map
 
-- [Taxonomy and ownership map](taxonomy-and-ownership-map.md) — five classes and one canonical owner per approved outcome.
-- [Class boundary and loading matrix](class-boundary-loading-matrix.md) — class contracts and asymmetric passive loading.
-- [Platform layout and discovery](platform-layout-and-discovery.md) — target locations, entry points, and discovery context.
-- [Workflow document semantics](workflow-document-semantics.md) — passive workflow shape and handoff boundary.
-- [Dependency direction and non-transitivity](dependency-direction-and-non-transitivity.md) — permitted context direction and authority limits.
-- [Migration and acceptance evidence](migration-and-acceptance-evidence.md) — implementation gates and evidence posture.
+- `skill-architect` (`planning`) — Five-class architecture, boundaries, and platform layout.
+- `skill-factory` (`operation`) — Create or update one skill workspace.
+- `skill-reviewer` (`operation`) — Read-only conformance and effectiveness review of one skill.
+- `skill-authoring-guide` (`documentation`) — Frontmatter, tags, style, progressive
+  disclosure, cross-references, and maintenance rules.
+- `skill-template-library` (`documentation`) — Class templates, schema index, and script
+  snippets.
+- Canonical metadata JSON Schema:
+  `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`.
 
-## Supporting References
+## Reference Files
 
-- [Class boundary rules](class-boundary-rules.md) — side-effect, delegation, and cross-skill boundary rules.
-- [Skill class taxonomy](class-taxonomy.md) — the five valid classes and their passive or executable contracts.
-- [Class decision flow](class-decision-flow.md) — descriptive criteria for distinguishing the five classes.
-- [Platform layout context](platform-layout-context.md) — historical layout and script-resolution context.
-- Selection profile schema — the canonical machine schema is the Python metadata
-  package resource `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`; this family no longer carries a local copy.
-
-## Shared Contract
-
-The six documents share the coupling rationale that taxonomy, ownership, class
-boundaries, layout, workflow meaning, dependency direction, and acceptance evidence
-must remain mutually consistent as one passive planning scope. None is a procedure,
-tool specification, write authority, delegation contract, implicit load chain, or
-completion authority. Passive-contract verification means that this index and every
-support document are descriptive reference content only; execution remains owned by
-an explicitly selected active skill.
+- [Class Taxonomy](class-taxonomy.md) — The five valid skill classes (`operation`,
+  `delegated`, `inline`, `planning`, `documentation`) and their contracts.
+- [Class Boundary Rules](class-boundary-rules.md) — Side effects, delegation,
+  non-transitive passive loading, cross-skill pointers, workflow handoffs, and script
+  delegation criteria.
+- [Class Decision Flow](class-decision-flow.md) — Choosing the right class and choosing
+  between Python, Node/Bun, and Bash scripts.
+- [Platform Layout And Discovery](platform-layout-and-discovery.md) — Skill directory
+  layout and Python, Node, and Shell script-root resolution order.

@@ -1,8 +1,7 @@
 # Selection Profile Fields
 
-Every `SKILL.md` starts with YAML frontmatter containing the required fields
-`name`, `description`, `selection`, and `class`. At the top level, include no other
-fields except supported optional fields.
+Every `SKILL.md` starts with YAML frontmatter containing four required top-level fields:
+`name`, `description`, `selection`, and `class`.
 
 ```yaml
 ---
@@ -28,36 +27,30 @@ class: operation
 
 ## Required Fields
 
-- `name` matches the directory, uses lowercase letters, numbers, and hyphens, and is
-  at most 128 characters (the schema limit).
-- `description` is one trimmed, single-line trigger statement of at most 1024 characters.
-- `selection.role` is `owner`, `support`, or `reference`.
-- `selection.tags` contains at least one non-empty group.
-- `class` is one of `operation`, `delegated`, `inline`, `planning`, or `documentation`.
+- `name`: lowercase letters, numbers, and single hyphens; matches the skill directory;
+  max 128 characters. Keep `name` stable after publication.
+- `description`: one trimmed, single-line trigger statement in third person (max 1024
+  characters) naming what the skill does and when to invoke it.
+- `selection.role`: `owner` (directly fulfills the request), `support` (contributes a
+  bounded capability to another skill), or `reference` (passive context; required for
+  `planning` and `documentation`).
+- `selection.tags`: at least one non-empty group from `actions`, `inputs`, `outputs`,
+  `topics`, `environments`, `constraints`.
+- `class`: one of `operation`, `delegated`, `inline`, `planning`, or `documentation`.
 
-## Name Lifecycle
+## Optional Fields And New-Workspace Policy
 
-Keep `name` stable after publication; this is a lifecycle convention, not a schema
-validation rule.
+Within `selection`, `aliases`, `use_when`, `not_for`, and `supports` are optional to the
+schema. For any **new** skill workspace, include `use_when` and `not_for` so selection
+boundaries are explicit against neighboring skills. Omit unused optional fields rather
+than writing empty arrays.
 
-## Roles
+- `aliases`: small set of alternate request phrases resolving to this canonical `name`.
+- `supports`: directional list of canonical skill names this skill assists (cannot name
+  itself; must exist in the active inventory).
+- Top-level optional fields: `version`, `license`, `compatibility`, `metadata`,
+  `permission` — include only when needed.
 
-- Use `owner` when the skill directly fulfills the request.
-- Use `support` when the skill contributes a bounded capability to another skill.
-- Use `reference` when the skill supplies guidance or context and does not own execution.
-
-Do not use relationships, cues, facets, routing fields, or `schema_version`. Those
-fields are obsolete and fail validation. Do not add empty groups or empty optional
-arrays.
-
-## Optional Fields
-
-Within `selection`, `aliases`, `use_when`, `not_for`, and `supports` are optional.
-`supports` contains canonical skill names, excludes the current skill, and must resolve
-during full inventory validation.
-
-At the top level, use `version`, `license`, `compatibility`, `metadata`, and
-`permission` only when the profile needs them. Preserve authored list order.
-
-Each string is trimmed and single-line. Arrays contain 1–32 unique items; ordinary
-text is at most 128 characters, descriptions 1024, and other optional text 256.
+Obsolete fields (`relationships`, `cues`, `facets`, `routing`, `schema_version`) fail
+validation. Keep every string trimmed and single-line (max 128 chars; descriptions 1024;
+other optional text 256) and each array 1–32 unique items in authored order.

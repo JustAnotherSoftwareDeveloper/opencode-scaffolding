@@ -13,15 +13,13 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 ## Documentation References
 
 - [`skill-authoring-guide`][authoring] —
-  authoring rules and selection-profile guidance.
+  authoring rules, selection profiles, progressive disclosure, and maintenance.
 - [`markdown-writing-guide`][markdown-writing] — guidance for authoring and
   revising Markdown prose.
 - [`skill-bash-conventions`][bash-conventions] — shared Bash conventions.
 - [`linux-cli-conventions`][linux-cli] — passive reference for shell, utility, and Linux OS semantics.
 - [`customize-opencode`][packet-engine] — reference for OpenCode worker-packet
   execution behavior, not configuration edits.
-- [`skill-maintenance-reference`][maintenance] — maintenance and migration
-  reference.
 - [`skill-node-script-conventions`][node-conventions] — shared Node and
   TypeScript conventions.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
@@ -86,7 +84,6 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [command-factory]: ./command-factory/SKILL.md
 [linux-cli]: ./linux-cli-conventions/SKILL.md
 [markdown-writing]: ./markdown-writing-guide/SKILL.md
-[maintenance]: ./skill-maintenance-reference/SKILL.md
 [node-conventions]: ./skill-node-script-conventions/SKILL.md
 [templates]: ./skill-template-library/SKILL.md
 [task-contract]: ./task-contract/SKILL.md

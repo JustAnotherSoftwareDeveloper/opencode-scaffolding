@@ -1,105 +1,37 @@
 # Class Decision Flow
 
-When the class is unclear, start with `operation`; choose another class only when its specific conditions clearly apply.
+Default to `operation` unless a more specific class contract clearly fits.
 
-## Default — Single Bounded, Independent, Self-Validating, No Sub-Delegation
+## Choose The Skill Class
 
-Choose `operation` when the skill:
+Answer three questions in order:
 
-- Performs one bounded procedure.
-- Is independent — no dependency on external orchestration.
-- Is self-validating — verifies its own output.
-- Does not sub-delegate to other skills or workers.
-- Example: a token-counter skill that reads a file, counts tokens, and returns the count.
+1. **Does it perform actions, edit files, or run tools?**
+   - **No:** Choose `planning` for domain structure, ownership maps, and lifecycle
+     context; choose `documentation` for reusable conventions, schemas, templates, and
+     reference stores consumed by other skills.
+   - **Yes:** Continue to step 2.
+2. **Is it invoked via a structured 8-section delegation packet inside a pipeline?**
+   - **Yes:** Choose `delegated`.
+   - **No:** Continue to step 3.
+3. **Is it an ephemeral single-pass reasoning step run directly by a primary agent?**
+   - **Yes:** Choose `inline`.
+   - **No:** Choose `operation` (bounded, self-validating procedure with no
+     sub-delegation).
 
-## Receives a Delegation Packet
+Multi-phase orchestration belongs to the delegator and bounded workers, not a hybrid
+skill class.
 
-Choose `delegated` when the skill:
+## Choose Script Delegation And Runtime
 
-- Receives a well-formed delegation packet from a delegator.
-- Performs a bounded subtask within a pipeline or orchestration.
-- Returns structured output to the delegator.
-- Example: a document-section worker that receives a packet of document metadata, processes one section, and returns the result.
+Before finalizing an active skill's steps, check whether any step is deterministic,
+repeatable, and has crisp I/O where a script saves tokens and eliminates LLM drift.
+Script delegation does not change the skill's class.
 
-## Single-Pass Reasoning-Heavy, Main Agent Executes Directly
-
-Choose `inline` when the skill:
-
-- Requires heavy reasoning in a single pass.
-- Is executed directly by the main agent, not via delegation.
-- May make optional direct tool calls.
-- Has no worker or sub-skill orchestration as its own workflow.
-- Example: a complex data-mapping skill that transforms one schema to another in one pass.
-
-## Passive Data Store for Shared Docs/Schemas/Templates
-
-Choose `documentation` when the skill:
-
-- Is a passive data store consumed by other skills.
-- Contains reference content (docs, schemas, templates) for domain-shared use.
-- Defines no execution steps and produces no side effects.
-- Example: an API-reference skill that documents endpoint schemas consumed by code-generation skills.
-
-## Planning Reference for Structural Knowledge
-
-Choose `planning` when the skill:
-
-- Documents structural knowledge about the codebase.
-- Is loaded during planning or architecting activities.
-- Must not produce side effects, modify files, invoke tools, or define execution steps.
-- Example: a service-architecture skill that documents module boundaries, data flow, and deployment topology.
-
-## Summary Decision List
-
-- Single bounded procedure, independent, self-validating → `operation`
-- Receives delegation packet, returns structured output → `delegated`
-- Single-pass reasoning-heavy, main agent executes → `inline`
-- Passive data store for shared reference content → `documentation`
-- Structural knowledge for planning activities → `planning`
-
-## Task Involves Deterministic, Repeatable, or Token-Heavy Processing
-
-For deterministic processing, use Python by default. If the core logic requires a Node-specific library (remark, mdast, babel, typescript) and no mature Python equivalent exists, route to a Node/Bun script.
-
-Before selecting a class, evaluate whether the task qualifies for script delegation.
-A task qualifies when ALL of these hold:
-
-- Deterministic output for identical input.
-- Well-defined I/O contract.
-- Token cost exceeds script execution cost.
-- Task appears in more than one skill or is used repeatedly.
-
-When the task qualifies, the skill class remains the same (operation, delegated, etc.)
-but must include a script invocation step in its Procedure or Execution Steps.
-The script handles the deterministic portion; the LLM handles orchestration, validation,
-and non-deterministic decisions around it.
-
-## Choose Bash Over Python Based on Workflow Type
-
-When a task qualifies for script delegation (criteria above), evaluate whether
-bash or Python is the better implementation language. Choose **bash** when the
-workflow matches one or more of these patterns:
-
-### CLI Tool Wrapping
-
-- The script's primary job is calling external CLI tools (shellcheck, shfmt, git, jq, curl, docker).
-- Bash is the natural shell for command invocation, exit-code checking, and stdout/stderr capture.
-- No non-trivial in-language data transformation is required.
-
-### Pipeline Orchestration
-
-- The script chains multiple commands where each step feeds into the next via pipes or temp files.
-- Requires managing temporary files (mktemp, cleanup traps).
-- Multi-step workflows where each step is itself a CLI command or script invocation.
-- Example: a linting pipeline that runs shellcheck, then shfmt, then aggregates results.
-
-### Environment Introspection
-
-- The script checks tool availability (which/command -v), tool versions, OS type, or PATH resolution.
-- Bash is the most direct way to query the execution environment.
-- Example: a pre-flight skill that verifies jq, git, and docker are installed before proceeding.
-
-Choose **Python** (or Node/Bun when a platform-specific library is required) for all other
-deterministic scripting needs — string parsing, JSON/YAML transformation, file manipulation,
-and any logic that benefits from structured error handling, type safety, or richer standard
-library support.
+- **Use Python (default):** Parsing/validation (YAML, JSON Schema), file transforms,
+  structured error handling, or typed reusable libraries.
+- **Use Node/Bun:** Core logic requires a Node ecosystem library (`remark`, `mdast`,
+  `typescript`) with no mature Python equivalent.
+- **Use Bash (via Make):** Primary work is wrapping external CLIs (`git`, `jq`,
+  `shellcheck`), piping commands with temp files/traps, or checking tool availability
+  and versions.
