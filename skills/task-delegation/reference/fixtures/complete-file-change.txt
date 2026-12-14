@@ -1,27 +1,31 @@
-## Worker Result
-
-- **Status:** COMPLETE
-- **What was done:** Updated and validated the target file.
-- **Accomplishments:** Applied the requested contract.
-- **Files modified:** skills/example/SKILL.md
-- **Skills loaded:** skill-factory, skill-authoring-guide
-- **Planning context loaded:** None
-- **Reads relied on:** skills/example/SKILL.md
-- **Deviations:** Additional relevant skill loaded for prose validation.
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** skills/example/SKILL.md
-  - **Action:** modified
-  - **Details:** Updated the output contract using the suggested target.
-
-## Verification
-
-- **Check:** Markdown lint
-  - **Result:** PASS
-  - **Details:** Lint completed successfully.
+```json
+{
+  "status": "COMPLETE",
+  "summary": "Updated and validated the target file.",
+  "skillsLoaded": {
+    "owner": "skill-factory",
+    "documentation": ["skill-authoring-guide"]
+  },
+  "readsReliedOn": ["skills/example/SKILL.md"],
+  "fileChanges": [
+    {
+      "path": "skills/example/SKILL.md",
+      "action": "modified",
+      "details": "Used suggested target to update the skill contract."
+    }
+  ],
+  "verification": [
+    {
+      "check": "make check-skill",
+      "result": "PASS",
+      "details": "Lint and metadata validation passed."
+    }
+  ],
+  "deviations": ["Loaded skill-authoring-guide as additional passive documentation."],
+  "blocker": null,
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

@@ -1,0 +1,188 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://opencode.ai/schemas/worker-result.schema.json",
+  "title": "WorkerResultEnvelope",
+  "description": "Canonical JSON metadata envelope for worker and decomposer subagent reports. Return a single fenced ```json block conforming to this schema, followed by a `## Deliverable` heading whose raw body is the exact opaque payload requested by EXPECTED OUTPUT (or `None` when status is BLOCKED).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "description": "COMPLETE: outcome achieved, non-empty deliverable, applicable checks pass. PARTIAL: non-empty deliverable with incomplete non-critical work recorded. BLOCKED: material blocker prevents completion; deliverable must be `None`.",
+      "type": "string",
+      "enum": ["COMPLETE", "PARTIAL", "BLOCKED"]
+    },
+    "summary": {
+      "description": "Concise factual summary of work performed and concrete outcomes.",
+      "type": "string",
+      "minLength": 1
+    },
+    "skillsLoaded": {
+      "description": "Skills actually loaded via the skill tool during this run.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "description": "The single assigned operation or delegated skill loaded, or null if required load failed.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "documentation": {
+          "description": "Loaded class: documentation skills (declared or materially added passive context). Empty array when none.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "planning": {
+          "description": "Optional: loaded class: planning skills (used only by decomposer / breakdown-tasks; omit or [] for ordinary worker tasks).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": ["owner", "documentation"]
+    },
+    "readsReliedOn": {
+      "description": "Listed and materially discovered files or sources relied on during execution. Empty array when none.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "fileChanges": {
+      "description": "Reconciliation record for every suggested filesToWrite target and every actual created, modified, or deleted path. Empty array when no targets were suggested or changed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "modified",
+              "deleted",
+              "unchanged",
+              "not completed"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Outcome, disposition of any suggested target (used, superseded, unnecessary, not completed), and reason for any minor deviation."
+          }
+        },
+        "required": ["path", "action", "details"]
+      }
+    },
+    "verification": {
+      "description": "Results of every declared verification check and any additional checks run.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "type": "string",
+            "enum": ["PASS", "FAIL", "NOT RUN"]
+          },
+          "details": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Concise command/output evidence or reason not run."
+          }
+        },
+        "required": ["check", "result", "details"]
+      }
+    },
+    "deviations": {
+      "description": "Added passive documentation skills, superseded write suggestions, or other material interpretations. Empty array when none.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "blocker": {
+      "description": "Concrete blocking reason or clarifying question for the orchestrator when BLOCKED (or non-critical gap when PARTIAL); null when COMPLETE.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "unblockCondition": {
+      "description": "Specific condition or decision required to unblock when BLOCKED; null when COMPLETE.",
+      "type": ["string", "null"],
+      "minLength": 1
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "skillsLoaded",
+    "readsReliedOn",
+    "fileChanges",
+    "verification",
+    "deviations",
+    "blocker",
+    "unblockCondition"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "BLOCKED"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "blocker": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unblockCondition": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "COMPLETE"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "blocker": {
+            "type": "null"
+          },
+          "unblockCondition": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

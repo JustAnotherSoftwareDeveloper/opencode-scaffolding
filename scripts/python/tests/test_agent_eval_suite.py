@@ -60,11 +60,11 @@ def test_worker_contract_cases_cover_required_categories() -> None:
     """Verify smart supervision and flexible worker cases remain covered."""
     case_ids = {case.case_id for case in CASES}
     assert {
-        "delegator_semantic_review",
-        "delegator_in_memory_correction",
-        "delegator_feedback_redecomposition",
-        "delegator_report_review",
-        "delegator_non_convergence",
+        "orchestrator_semantic_review",
+        "orchestrator_in_memory_correction",
+        "orchestrator_feedback_redecomposition",
+        "orchestrator_report_review",
+        "orchestrator_non_convergence",
         "worker_minimum_resources",
         "worker_flexible_resources",
         "worker_authoritative_fields",

@@ -49,7 +49,7 @@ When authoring an `operation` or `delegated` skill, write for the `worker` runti
   "obtain separate authorization to read docs." Define concrete `BLOCKED:` conditions
   only for genuinely missing required inputs or real safety conflicts.
 - **Output alignment:** Keep `Expected Output` concise and compatible with
-  `output-contract-template.md`. Avoid multi-matrix reporting ceremonies that compete
+  `schemas/worker-result.schema.json`. Avoid multi-matrix reporting ceremonies that compete
   with doing the actual task.
 - **Respect the 2-doc budget:** Ordinary worker tasks receive 1 operation plus 0–2
   documentation skills. Avoid multi-skill ping-pong chains that require loading 4+ skills

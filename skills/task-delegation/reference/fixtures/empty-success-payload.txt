@@ -1,27 +1,25 @@
-## Worker Result
-
-- **Status:** COMPLETE
-- **What was done:** Loaded the requested skill.
-- **Accomplishments:** None
-- **Files modified:** None
-- **Skills loaded:** generic-analysis
-- **Planning context loaded:** None
-- **Reads relied on:** None
-- **Deviations:** None
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** None
-  - **Action:** none
-  - **Details:** No files changed.
-
-## Verification
-
-- **Check:** Required check
-  - **Result:** PASS
-  - **Details:** Reported as complete.
+```json
+{
+  "status": "COMPLETE",
+  "summary": "Loaded the requested skill.",
+  "skillsLoaded": {
+    "owner": "generic-analysis",
+    "documentation": []
+  },
+  "readsReliedOn": [],
+  "fileChanges": [],
+  "verification": [
+    {
+      "check": "Required check",
+      "result": "PASS",
+      "details": "Reported as complete without executing payload."
+    }
+  ],
+  "deviations": [],
+  "blocker": null,
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

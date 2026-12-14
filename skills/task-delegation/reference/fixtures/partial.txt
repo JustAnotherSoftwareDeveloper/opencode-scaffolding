@@ -1,27 +1,31 @@
-## Worker Result
-
-- **Status:** PARTIAL
-- **What was done:** Produced a usable deliverable and ran available checks.
-- **Accomplishments:** Completed the requested edit.
-- **Files modified:** skills/example/SKILL.md
-- **Skills loaded:** skill-factory
-- **Planning context loaded:** None
-- **Reads relied on:** skills/example/SKILL.md
-- **Deviations:** One non-critical check was unavailable.
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** skills/example/SKILL.md
-  - **Action:** modified
-  - **Details:** Applied the requested edit using the suggested target.
-
-## Verification
-
-- **Check:** External service check
-  - **Result:** NOT RUN
-  - **Details:** The service was unavailable.
+```json
+{
+  "status": "PARTIAL",
+  "summary": "Completed the requested edit and ran available checks.",
+  "skillsLoaded": {
+    "owner": "skill-factory",
+    "documentation": []
+  },
+  "readsReliedOn": ["skills/example/SKILL.md"],
+  "fileChanges": [
+    {
+      "path": "skills/example/SKILL.md",
+      "action": "modified",
+      "details": "Applied the requested edit using the suggested target."
+    }
+  ],
+  "verification": [
+    {
+      "check": "External service check",
+      "result": "NOT RUN",
+      "details": "The external service was unavailable."
+    }
+  ],
+  "deviations": ["One non-critical check was unavailable."],
+  "blocker": "External service unavailable.",
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

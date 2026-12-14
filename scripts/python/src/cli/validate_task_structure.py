@@ -75,9 +75,9 @@ def main(
     Accept a file path, ``--stdin``, or ``--state-file`` as input.
 
     Every input mode validates the complete canonical task-packet root,
-    including required boundaryReview evidence, then its tasks. A successful
-    result is structural-interface evidence only; it does not approve semantic
-    atomicity.
+    including required planningContext and tasks. A successful result proves
+    structural-interface validity only; semantic review belongs to the
+    orchestrator.
     Outputs ``{"valid": true}`` or ``{"valid": false, "errors": [...]}``
     to stdout.
     """

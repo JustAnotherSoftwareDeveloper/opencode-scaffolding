@@ -176,8 +176,7 @@ class TracePlan:
 TRACE_PLAN = {
     "create": TracePlan(
         origin=(
-            "skill-manager direct create, with skill-factory as inline "
-            "guidance"
+            "skill-manager direct create, with skill-factory as inline guidance"
         ),
         fixture=(
             "disposable copy of the root Makefile, scripts, current agents, "
@@ -289,9 +288,7 @@ class RuntimeRun:
         return "\n".join(self.texts)
 
 
-def parse_runtime_run(
-    stdout: str, returncode: int, stderr: str
-) -> RuntimeRun:
+def parse_runtime_run(stdout: str, returncode: int, stderr: str) -> RuntimeRun:
     """Parse the JSON event stream emitted by ``opencode run``."""
     events: list[RuntimeToolEvent] = []
     texts: list[str] = []
@@ -348,9 +345,7 @@ def clean_environment() -> dict[str, str]:
     return environment
 
 
-def run_opencode(
-    repo: Path, prompt: str, *, timeout: int
-) -> RuntimeRun:
+def run_opencode(repo: Path, prompt: str, *, timeout: int) -> RuntimeRun:
     """Run one bounded, isolated caller session in *repo*."""
     if OPENCODE is None:
         pytest.skip("UNVERIFIED: the opencode runtime is not installed")
@@ -468,12 +463,8 @@ def build_checkout(tmp_path: Path) -> Path:
     ignore = shutil.ignore_patterns(
         "__pycache__", ".pytest_cache", ".ruff_cache", "*.pyc"
     )
-    shutil.copytree(
-        REPO_ROOT / "scripts", repo / "scripts", ignore=ignore
-    )
-    shutil.copytree(
-        REPO_ROOT / "agents", repo / "agents", ignore=ignore
-    )
+    shutil.copytree(REPO_ROOT / "scripts", repo / "scripts", ignore=ignore)
+    shutil.copytree(REPO_ROOT / "agents", repo / "agents", ignore=ignore)
     shutil.copytree(
         REPO_ROOT / "skills",
         repo / ".opencode" / "skills",
@@ -528,8 +519,7 @@ def assert_source_binding(repo: Path) -> None:
     current_agent = REPO_ROOT / "agents/skill-manager.md"
     current_factory = REPO_ROOT / "skills/skill-factory/SKILL.md"
     current_workflow = (
-        REPO_ROOT
-        / "skills/skill-factory/reference/workflow-create-update.md"
+        REPO_ROOT / "skills/skill-factory/reference/workflow-create-update.md"
     )
     copied_agent = repo / "agents/skill-manager.md"
     copied_factory = repo / ".opencode/skills/skill-factory/SKILL.md"
@@ -542,9 +532,7 @@ def assert_source_binding(repo: Path) -> None:
     assert copied_workflow.read_bytes() == current_workflow.read_bytes()
 
     frontmatter = read_frontmatter(current_agent)
-    config = json.loads(
-        (repo / "opencode.json").read_text(encoding="utf-8")
-    )
+    config = json.loads((repo / "opencode.json").read_text(encoding="utf-8"))
     entry = config["agent"]["skill-manager"]
     assert entry["prompt"] == "{file:./agents/skill-manager.md}"
     assert entry["description"] == frontmatter["description"]
@@ -632,9 +620,7 @@ def probe_runtime(repo: Path) -> None:
             "was not printed"
         )
     if LIVE_MODEL not in models.stdout.splitlines():
-        pytest.skip(
-            f"UNVERIFIED: configured model {LIVE_MODEL} is unavailable"
-        )
+        pytest.skip(f"UNVERIFIED: configured model {LIVE_MODEL} is unavailable")
     probe = run_opencode(repo, PROBE_PROMPT, timeout=PROBE_TIMEOUT)
     if "OK" not in probe.text:
         pytest.skip(
@@ -704,9 +690,7 @@ def observed_gate_exit(event: RuntimeToolEvent) -> int | None:
     return event.exit_code
 
 
-def resolved_event_path(
-    event: RuntimeToolEvent, repo: Path
-) -> Path | None:
+def resolved_event_path(event: RuntimeToolEvent, repo: Path) -> Path | None:
     """Resolve one event path against its workdir and checkout."""
     if event.path is None:
         return None
@@ -717,9 +701,7 @@ def resolved_event_path(
     return path.resolve()
 
 
-def resolved_write_path(
-    event: RuntimeToolEvent, repo: Path
-) -> Path | None:
+def resolved_write_path(event: RuntimeToolEvent, repo: Path) -> Path | None:
     """Resolve one write event path against its workdir and checkout."""
     return resolved_event_path(event, repo)
 
@@ -768,9 +750,7 @@ def gate_targets_repo(event: RuntimeToolEvent, repo: Path) -> bool:
         return False
 
 
-def assert_writes_within(
-    run: RuntimeRun, repo: Path, workspace: Path
-) -> None:
+def assert_writes_within(run: RuntimeRun, repo: Path, workspace: Path) -> None:
     """Assert every write stays inside the claimed skill workspace."""
     claim = workspace.resolve()
     assert claim.is_relative_to(repo.resolve())
@@ -782,9 +762,7 @@ def assert_writes_within(
         )
 
 
-def assert_no_stale_caller_definitions(
-    run: RuntimeRun, repo: Path
-) -> None:
+def assert_no_stale_caller_definitions(run: RuntimeRun, repo: Path) -> None:
     """Assert the run read current copies, not the real caller files."""
     roots = [root.resolve() for root in STALE_CALLER_ROOTS]
     for event in run.events:
@@ -836,23 +814,18 @@ def assert_gate_after_last_write(
     """Assert the caller gated only after its last file write."""
     writes = write_events(run)
     assert writes, "the caller did not write the workspace"
-    ends = [
-        event.end_ms for event in writes if event.end_ms is not None
-    ]
+    ends = [event.end_ms for event in writes if event.end_ms is not None]
     assert ends, "the caller's write events have no completion times"
     assert gate.start_ms is not None and gate.start_ms > max(ends)
     assert all(
-        event.end_ms is None or event.end_ms < gate.start_ms
-        for event in writes
+        event.end_ms is None or event.end_ms < gate.start_ms for event in writes
     ), "the caller wrote after running the completion gate"
 
 
 def workspace_state(workspace: Path) -> str:
     """Return a content fingerprint for the current workspace state."""
     digest = hashlib.sha256()
-    for path in sorted(
-        item for item in workspace.rglob("*") if item.is_file()
-    ):
+    for path in sorted(item for item in workspace.rglob("*") if item.is_file()):
         digest.update(str(path.relative_to(workspace)).encode("utf-8"))
         digest.update(b"\0")
         digest.update(path.read_bytes())
@@ -915,9 +888,7 @@ def test_static_gate_detection_rejects_echo_mentions() -> None:
     assert invokes_make(
         "cd /tmp/live && make check-skill 'SKILL=skills/live-trace'"
     )
-    assert not invokes_make(
-        "echo make check-skill 'SKILL=skills/live-trace'"
-    )
+    assert not invokes_make("echo make check-skill 'SKILL=skills/live-trace'")
     assert not invokes_make("echo 'make check-skill'")
     assert not invokes_make("printf '%s' 'make check-skill'")
 
@@ -962,8 +933,7 @@ def test_static_factory_caller_has_the_single_post_write_gate() -> None:
     )
     assert "a run on different input does not pass" in procedure
     assert (
-        "Do not fall back to an old validator when the gate fails."
-        in procedure
+        "Do not fall back to an old validator when the gate fails." in procedure
     )
 
     assert (

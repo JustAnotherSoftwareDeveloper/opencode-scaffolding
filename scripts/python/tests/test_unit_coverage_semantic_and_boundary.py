@@ -1,4 +1,4 @@
-"""Direct-call tests for semantic evaluation and review-acceptance contracts."""
+"""Direct-call tests for schema loaders and semantic selection evaluation."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from lib.boundary_review_acceptance.core import accept_boundary_review
 from lib.schema import core as schema_core
 from lib.semantic_selection_evaluation.core import (
     EvaluationError,
@@ -18,106 +17,6 @@ from lib.semantic_selection_evaluation.core import (
 
 pytestmark = pytest.mark.unit
 
-_ROOT_SCHEMA = {
-    "type": "object",
-    "required": ["slug", "tasks", "boundaryReview"],
-    "properties": {
-        "boundaryReview": {
-            "type": "object",
-            "required": ["taskReviews", "warningDispositions"],
-        }
-    },
-}
-
-
-def _packet() -> dict[str, object]:
-    return {
-        "slug": "reviewed-plan",
-        "tasks": [
-            {
-                "taskId": "one",
-                "verificationCoverage": {"observable": ["contract"]},
-                "dependencies": [],
-                "filesToWrite": [],
-            }
-        ],
-        "boundaryReview": {
-            "taskReviews": {
-                "one": {
-                    "preAssignmentDisposition": "single-result",
-                    "acceptanceDisposition": "accepted",
-                }
-            },
-            "warningDispositions": {},
-        },
-    }
-
-
-def _evidence(**updates: object) -> dict[str, object]:
-    values: dict[str, object] = {
-        "reviewedRequest": "Implement the reviewed plan.",
-        "packetSlug": "reviewed-plan",
-        "reviewedTaskIds": ["one"],
-        "disposition": "accepted",
-        "rationale": "The supplied boundaries were reviewed.",
-        "deficiencies": [],
-    }
-    values.update(updates)
-    return values
-
-
-def test_boundary_review_acceptance_binds_request_packet_and_task_ids() -> None:
-    """Accept only the structurally valid packet bound by explicit evidence."""
-    accepted, diagnostics = accept_boundary_review(
-        "Implement the reviewed plan.",
-        _packet(),
-        _evidence(),
-        _ROOT_SCHEMA,
-    )
-    assert accepted is True
-    assert diagnostics == []
-
-    rejected, reasons = accept_boundary_review(
-        " ",
-        _packet(),
-        _evidence(
-            reviewedRequest="different request",
-            packetSlug="different-slug",
-            reviewedTaskIds=["one", "one"],
-            disposition="rejected",
-            rationale=" ",
-            deficiencies=["missing result"],
-        ),
-        _ROOT_SCHEMA,
-    )
-    assert rejected is False
-    assert any("non-empty string" in reason for reason in reasons)
-    assert any("unchanged original request" in reason for reason in reasons)
-    assert any("canonical packet slug" in reason for reason in reasons)
-    assert any("exactly once" in reason for reason in reasons)
-    assert any("disposition" in reason for reason in reasons)
-    assert any("rationale" in reason for reason in reasons)
-    assert any("deficiencies" in reason for reason in reasons)
-
-
-@pytest.mark.parametrize("evidence", [None, {"deficiencies": "not-list"}])
-def test_boundary_review_rejects_invalid_evidence_and_structure(
-    evidence: object,
-) -> None:
-    """Fail closed for non-object attestations and invalid canonical roots."""
-    accepted, diagnostics = accept_boundary_review(
-        "Request", _packet(), evidence, _ROOT_SCHEMA
-    )
-    assert accepted is False
-    assert diagnostics
-
-    malformed = {"slug": "broken", "tasks": []}
-    accepted, diagnostics = accept_boundary_review(
-        "Request", malformed, _evidence(), _ROOT_SCHEMA
-    )
-    assert accepted is False
-    assert diagnostics[0] == "canonical packet failed structural validation"
-
 
 def test_schema_loaders_read_arbitrary_and_canonical_json(
     monkeypatch: pytest.MonkeyPatch,
@@ -127,12 +26,18 @@ def test_schema_loaders_read_arbitrary_and_canonical_json(
     schema_path = tmp_path / "schema.json"
     schema_path.write_text('{"type":"object"}', encoding="utf-8")
     assert schema_core.load_schema(schema_path) == {"type": "object"}
+
     monkeypatch.setattr(schema_core, "_SCHEMA_PATH", schema_path)
     assert schema_core.load_task_packet_schema() == {"type": "object"}
+
+    monkeypatch.setattr(schema_core, "_WORKER_RESULT_SCHEMA_PATH", schema_path)
+    assert schema_core.load_worker_result_schema() == {"type": "object"}
 
     schema_path.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="must contain a JSON object"):
         schema_core.load_task_packet_schema()
+    with pytest.raises(ValueError, match="must contain a JSON object"):
+        schema_core.load_worker_result_schema()
 
 
 def _selection_fixture(root: Path) -> dict[str, object]:

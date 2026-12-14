@@ -15,7 +15,7 @@ rm -f -- "$DRAFT_PATH" || status=2
 mv "$PUBLISHED_PATH" "$PLAN_DIR/tasks.json" || exit
 uv run --project ~/.config/opencode/scripts/python validate-task-structure \
   --state-file "$PLAN_DIR/tasks.json" \
-  --schema ~/.config/opencode/skills/breakdown-tasks/schema/task-packet.schema.json \
+  --schema ~/.config/opencode/schemas/task-packet.schema.json \
   --auto-fix
 uv run --project ~/.config/opencode/scripts/python render-task-markdown \
   --input "$PLAN_DIR/tasks.json" \
@@ -41,7 +41,7 @@ Validate the existing `tasks.json` in place without automatic edits:
 ```bash
 uv run --project ~/.config/opencode/scripts/python validate-task-structure \
   --state-file "$PLAN_DIR/tasks.json" \
-  --schema ~/.config/opencode/skills/breakdown-tasks/schema/task-packet.schema.json
+  --schema ~/.config/opencode/schemas/task-packet.schema.json
 ```
 
 Inspect any errors and diff, apply only the fixes the request or exact finding IDs

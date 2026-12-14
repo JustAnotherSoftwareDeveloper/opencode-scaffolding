@@ -142,8 +142,9 @@ def test_multiple_findings_report_each_line() -> None:
     ]
 
 
-def test_every_final_python_family_markdown_document_has_no_research_reference(
-) -> None:
+def test_every_final_python_family_markdown_document_has_no_research_reference() -> (
+    None
+):
     """Scan every entrypoint and progressive disclosure, including new files."""
     assert len(FAMILY) == 8
 

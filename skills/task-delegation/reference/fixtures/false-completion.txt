@@ -1,27 +1,25 @@
-## Worker Result
-
-- **Status:** COMPLETE
-- **What was done:** Loaded breakdown-tasks.
-- **Accomplishments:** None
-- **Files modified:** None
-- **Skills loaded:** breakdown-tasks
-- **Planning context loaded:** None
-- **Reads relied on:** None
-- **Deviations:** None
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** None
-  - **Action:** none
-  - **Details:** The suggested task-state output was not completed.
-
-## Verification
-
-- **Check:** Task path
-  - **Result:** NOT RUN
-  - **Details:** Execution stopped after skill loading.
+```json
+{
+  "status": "COMPLETE",
+  "summary": "Loaded breakdown-tasks.",
+  "skillsLoaded": {
+    "owner": "breakdown-tasks",
+    "documentation": []
+  },
+  "readsReliedOn": [],
+  "fileChanges": [],
+  "verification": [
+    {
+      "check": "Task path",
+      "result": "NOT RUN",
+      "details": "Execution stopped after skill loading."
+    }
+  ],
+  "deviations": [],
+  "blocker": null,
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

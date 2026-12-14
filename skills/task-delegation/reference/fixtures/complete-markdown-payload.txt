@@ -1,27 +1,25 @@
-## Worker Result
-
-- **Status:** COMPLETE
-- **What was done:** Produced a Markdown payload containing report-like headings.
-- **Accomplishments:** Verified the first Deliverable heading remains the payload boundary.
-- **Files modified:** None
-- **Skills loaded:** None
-- **Planning context loaded:** None
-- **Reads relied on:** None
-- **Deviations:** None
-- **Blocker:** None
-- **Unblock condition:** None
-
-## File Changes
-
-- **Path:** None
-  - **Action:** none
-  - **Details:** No files changed.
-
-## Verification
-
-- **Check:** Payload boundary
-  - **Result:** PASS
-  - **Details:** Report-like payload headings occur after the boundary.
+```json
+{
+  "status": "COMPLETE",
+  "summary": "Produced a Markdown payload containing report-like headings.",
+  "skillsLoaded": {
+    "owner": "generic-analysis",
+    "documentation": []
+  },
+  "readsReliedOn": [],
+  "fileChanges": [],
+  "verification": [
+    {
+      "check": "Payload boundary",
+      "result": "PASS",
+      "details": "Report-like headings appear strictly after the first Deliverable heading."
+    }
+  ],
+  "deviations": [],
+  "blocker": null,
+  "unblockCondition": null
+}
+```
 
 ## Deliverable
 

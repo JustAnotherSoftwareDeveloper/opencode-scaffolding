@@ -230,8 +230,9 @@ def test_correction_is_ordinary_in_place_without_audit_or_baseline() -> None:
     ) in collapsed
 
 
-def test_proposal_derived_workflows_keep_optional_audits_and_in_place_fixes(
-) -> None:
+def test_proposal_derived_workflows_keep_optional_audits_and_in_place_fixes() -> (
+    None
+):
     """Verify workflow summaries retain optional audits and in-place fixes."""
     references = (
         "skills/planning-pipeline-architecture/reference/proposal-to-plan.md",

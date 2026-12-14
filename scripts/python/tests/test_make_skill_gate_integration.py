@@ -105,9 +105,7 @@ def write_skill(
     files: dict[str, str] | None = None,
 ) -> Path:
     """Write one skill workspace under *repo* and return its root."""
-    return write_workspace(
-        repo / parent / name, name, body=body, files=files
-    )
+    return write_workspace(repo / parent / name, name, body=body, files=files)
 
 
 def require_tools(*names: str) -> None:
@@ -157,9 +155,7 @@ def run_gate(
         env=environment,
         timeout=TIMEOUT_SECONDS,
     )
-    return GateRun(
-        process.returncode, process.stdout, process.stderr, tempdir
-    )
+    return GateRun(process.returncode, process.stdout, process.stderr, tempdir)
 
 
 def assert_gate_temp_absent(tempdir: Path) -> None:
@@ -170,8 +166,8 @@ def assert_gate_temp_absent(tempdir: Path) -> None:
         if path.name.startswith(GATE_TEMP_PREFIX)
         or path.name.startswith(ATOMIC_TEMP_PREFIX)
     ]
-    assert leftover == [], (
-        "the gate left temporary files behind: " + ", ".join(leftover)
+    assert leftover == [], "the gate left temporary files behind: " + ", ".join(
+        leftover
     )
 
 
@@ -181,9 +177,7 @@ def checkout(tmp_path: Path) -> Path:
     repo = tmp_path / "repo root"
     scripts = repo / "scripts"
     scripts.mkdir(parents=True)
-    (repo / "Makefile").write_bytes(
-        (REPO_ROOT / "Makefile").read_bytes()
-    )
+    (repo / "Makefile").write_bytes((REPO_ROOT / "Makefile").read_bytes())
     (scripts / "python").symlink_to(
         REPO_ROOT / "scripts" / "python", target_is_directory=True
     )
@@ -270,9 +264,7 @@ def test_outside_root_skill_is_rejected(checkout: Path) -> None:
     require_tools("make", "uv")
     outside = checkout.parent / "outside" / "escape"
     write_workspace(outside, "escape")
-    result = run_gate(
-        checkout, "check-skill", f"SKILL={outside}"
-    )
+    result = run_gate(checkout, "check-skill", f"SKILL={outside}")
     assert result.returncode != 0, result.output
     assert "escapes the effective root" in result.output
     assert_gate_temp_absent(result.tempdir)
@@ -296,9 +288,7 @@ def test_spaces_in_root_and_skill_paths_are_preserved(
     require_tools("make", "uv", "bun")
     assert " " in str(checkout)
     write_skill(checkout, "demo", parent="skills with spaces")
-    result = run_gate(
-        checkout, "check-skill", "SKILL=skills with spaces/demo"
-    )
+    result = run_gate(checkout, "check-skill", "SKILL=skills with spaces/demo")
     assert result.returncode == 0, result.output
     assert_gate_temp_absent(result.tempdir)
 
@@ -364,17 +354,14 @@ def test_no_unrelated_or_generic_scan(checkout: Path) -> None:
             "## Duplicate Heading\n"
         ),
         files={
-            "reference/detail.md": (
-                "# Detail\n\n## Repeated\n\n## Repeated\n"
-            ),
+            "reference/detail.md": ("# Detail\n\n## Repeated\n\n## Repeated\n"),
             "templates/sample.md": (
                 "# Sample\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
             ),
         },
     )
     (checkout / "unrelated.md").write_text(
-        "# Unrelated\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n"
-        "<<placeholder>>\n",
+        "# Unrelated\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<<placeholder>>\n",
         encoding="utf-8",
     )
     result = run_gate(checkout, "check-skill", "SKILL=skills/noscan")
