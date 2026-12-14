@@ -24,24 +24,15 @@ required skill loads, or malformed task contracts.
 ## Input Contract
 
 Use the supplied canonical task packet as the only input grammar. Its outcome and
-assigned operation owner are binding. Treat `purpose`, `details`,
+assigned operation owner are binding. Treat `purpose`, `details`, `contracts`,
 `executionInstructions`, `verification`, and `expectedOutput` as authoritative after
-dispatch. Load `customize-opencode` as passive documentation for packet grammar.
-Consult its loaded sections through these cross-references:
+dispatch, and report outcomes using `~/.config/opencode/schemas/worker-result.schema.json`
+paired with the raw `## Deliverable` payload boundary.
 
-- `customize-opencode -> #core-contract` and `customize-opencode -> #packet-sections`
-  for packet scope and field meanings.
-- `customize-opencode -> #files-to-read`, `customize-opencode -> #files-to-write`,
-  and `customize-opencode -> #skills` for resource descriptions.
-- `customize-opencode -> #sentinel-values` for empty resource values.
-
-This documentation reference grants no execution authority.
-
-The worker contract governs resource flexibility when the reference sets stricter
-write or named-skill limits. Treat `filesToRead` as minimum starting context and
-`filesToWrite` as strong suggestions under that contract. Additional documentation
-context may be loaded only when materially relevant; it stays passive and cannot add
-another operation owner. These rules do not override explicit task prohibitions or
+Treat `filesToRead` as minimum starting context and `filesToWrite` as strong
+suggestions under the worker contract. Additional documentation context may be
+loaded only when materially relevant; it stays passive and cannot add another
+operation owner. These rules do not override explicit task prohibitions or
 authorize broader, destructive, unrelated, or outcome-changing writes.
 
 The task may involve source code, tests, scripts, configuration, documentation,

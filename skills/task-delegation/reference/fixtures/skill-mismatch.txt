@@ -1,5 +1,0 @@
-## Flexible Resource Fixture
-
-Packet skills: `generic-analysis`.
-Envelope `Skills loaded`: `skill-factory`.
-Expected result: accept the additional relevant load and require an explanation.

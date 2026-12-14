@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import re
 from pathlib import Path
 
 import pytest
@@ -13,26 +11,16 @@ pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_no_material_question_blocks_without_empty_tool_call() -> None:
-    """Verify no material question blocks without an empty tool call."""
+def test_ask_question_skips_when_unneeded_and_never_sends_empty_batch() -> None:
+    """Verify ask-question stays concise, skips unneeded calls, and batches."""
     content = (ROOT / "skills/ask-question/SKILL.md").read_text(
         encoding="utf-8"
     )
-    schemas = [
-        json.loads(block)
-        for block in re.findall(r"```json\n(.*?)\n```", content, re.DOTALL)
-    ]
-    assert schemas[0]["properties"]["questions"]["minItems"] == 1
-    assert schemas[1]["properties"]["answers"].get("minItems") is None
-    assert (
-        "BLOCKED: No unanswered question would materially change the next step."
-        in content
-    )
-    assert (
-        "Do not invoke the question tool or return an empty-answer completion."
-        in content
-    )
-    assert "Do not invent confirmation or preference questions" in content
+    assert "```json" not in content
+    assert "do not call the `question` tool" in content.lower()
+    assert "never submit an empty `questions` array" in content.lower()
+    assert "Never invent confirmation or preference questions" in content
+    assert 'manual "Other" option' in content
 
 
 def test_malformed_report_requires_supervisory_retry_not_fabrication() -> None:

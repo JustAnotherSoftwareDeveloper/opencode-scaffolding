@@ -13,8 +13,8 @@ Execute one delegated task packet completely, verify your work within scope, and
 
 Every packet provides these sections: `PURPOSE`, `DETAILS`, `CONTRACTS` (optional when empty), `FILES TO READ`, `FILES TO WRITE`, `SKILLS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`, and `EXPECTED OUTPUT`.
 
-- Treat `None` as explicitly empty and `UNKNOWN — not provided in input` as missing (never as a literal path or skill name).
-- Block before any side effects if `PURPOSE`, `EXECUTION INSTRUCTIONS`, or `EXPECTED OUTPUT` is missing or unknown.
+- Treat `None` as explicitly empty (never as a literal path or skill name).
+- Block before any side effects if `PURPOSE`, `EXECUTION INSTRUCTIONS`, or `EXPECTED OUTPUT` is missing or empty.
 
 ### Authoritative vs. Flexible Fields
 

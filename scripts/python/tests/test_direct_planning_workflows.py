@@ -86,13 +86,16 @@ def test_dispatch_and_display_align_with_decomposer_and_reformed_schema() -> (
     )
 
     assert "decomposer" in dispatch
+    assert "## REQUEST" in dispatch
     assert "init-task-packet" in dispatch
     assert "schemas/worker-result.schema.json" in dispatch
     assert "planningContext" in display
     assert "contracts" in display
     assert (
         "```markdown\n"
-        "| Purpose | Starting files | Suggested outputs | Skills |\n"
-        "| ------- | -------------- | ----------------- | ------ |\n"
+        "| Task | Purpose | Depends on | Starting files "
+        "| Suggested outputs | Skills |\n"
+        "| ---- | ------- | ---------- | -------------- "
+        "| ----------------- | ------ |\n"
         "```"
     ) in display

@@ -135,8 +135,8 @@ describe('lint-md CLI', () => {
     expect(source).toContain(
       [
         '```markdown',
-        '| Purpose | Starting files | Suggested outputs | Skills |',
-        '| ------- | -------------- | ----------------- | ------ |',
+        '| Task | Purpose | Depends on | Starting files | Suggested outputs | Skills |',
+        '| ---- | ------- | ---------- | -------------- | ----------------- | ------ |',
         '```',
       ].join('\n'),
     )

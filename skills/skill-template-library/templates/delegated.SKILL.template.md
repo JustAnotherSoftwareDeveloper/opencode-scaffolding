@@ -25,10 +25,10 @@ class: delegated
 
 ## Input Contract
 
-Read the eight-section delegation packet (`PURPOSE`, `DETAILS`, `FILES TO READ`,
-`FILES TO WRITE`, `SKILLS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`, `EXPECTED OUTPUT`).
-Treat `None` as empty and `UNKNOWN — not provided in input` as missing. Return `BLOCKED`
-if missing purpose, instructions, or expected output prevents useful work.
+Read the nine-section delegation packet (`PURPOSE`, `DETAILS`, `CONTRACTS`,
+`FILES TO READ`, `FILES TO WRITE`, `SKILLS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`,
+`EXPECTED OUTPUT`). Treat `None` as empty, and return `BLOCKED` if missing purpose,
+instructions, or expected output prevents useful work.
 
 ## Execution Steps
 

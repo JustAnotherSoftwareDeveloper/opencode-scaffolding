@@ -1,6 +1,0 @@
-## Unreconciled Suggestion Fixture
-
-Packet write target: `docs/required.md`.
-Envelope file row: `None | none | No files changed.`
-Expected rejection: every suggested output must be reconciled as used, superseded,
-unnecessary, or not completed; exact path equality is not the criterion.

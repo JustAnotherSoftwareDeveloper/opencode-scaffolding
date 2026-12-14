@@ -3,7 +3,6 @@
   "inventory": [
     {"name": "ask-question", "class": "inline", "path": "skills/ask-question/SKILL.md", "source": "project"},
     {"name": "breakdown-tasks", "class": "delegated", "path": "skills/breakdown-tasks/SKILL.md", "source": "project"},
-    {"name": "customize-opencode", "class": "documentation", "path": "skills/customize-opencode/SKILL.md", "source": "project"},
     {"name": "dispatch-decompose", "class": "inline", "path": "skills/dispatch-decompose/SKILL.md", "source": "project"},
     {"name": "display-tasks", "class": "inline", "path": "skills/display-tasks/SKILL.md", "source": "project"},
     {"name": "generic-analysis", "class": "operation", "path": "skills/generic-analysis/SKILL.md", "source": "project"},

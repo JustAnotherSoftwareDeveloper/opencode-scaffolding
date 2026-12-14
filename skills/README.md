@@ -18,8 +18,6 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   revising Markdown prose.
 - [`skill-bash-conventions`][bash-conventions] — shared Bash conventions.
 - [`linux-cli-conventions`][linux-cli] — passive reference for shell, utility, and Linux OS semantics.
-- [`customize-opencode`][packet-engine] — reference for OpenCode worker-packet
-  execution behavior, not configuration edits.
 - [`skill-node-script-conventions`][node-conventions] — shared Node and
   TypeScript conventions.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
@@ -33,9 +31,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 ## Operations
 
-- [`breakdown-tasks`][decomposition] — decompose requests into bounded task
-  packets.
-- [`display-tasks`][display] — render canonical task summaries.
+- [`breakdown-tasks`][decomposition] — decompose requests into cohesive,
+  verifiable task packets.
 - [`generic-executor`][generic-execution] — execute bounded work when no
   specialized operation owns it.
 - [`generic-research`][research] — answer bounded questions requiring
@@ -54,10 +51,16 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`node-quality-workflow`][node-quality] — standalone quality configuration and diagnostics.
 - [`node-package-distribution`][node-distribution] — package artifacts and consumer validation.
 
-## Analysis and Inline Work
+## Analysis and Inline Checklists
 
-- [`ask-question`][questions] — resolve material ambiguity with focused
-  questions.
+- [`ask-question`][questions] — resolve material ambiguity in one batched
+  question call.
+- [`dispatch-decompose`][dispatch] — dispatch decomposition to `decomposer` and
+  validate its `.tasks/` path.
+- [`display-tasks`][display] — render canonical task packets as a user-facing
+  summary table.
+- [`task-delegation`][delegation] — build one worker packet, dispatch `worker`,
+  and validate its report.
 - [`generic-analysis`][analysis] — produce evidence-calibrated analysis.
 
 ## Workspace and Script Workers
@@ -73,8 +76,6 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   [`skill-script-node-test-writer`][node-tests] — Node scripts and tests.
 - [`skill-script-python-writer`][python-writer] /
   [`skill-script-python-test-writer`][python-tests] — Python scripts and tests.
-- [`task-delegation`][delegation] — adapt loose work into a worker packet.
-- [`dispatch-decompose`][dispatch] — dispatch decomposition to a worker.
 
 [planning-architecture]: ./planning-pipeline-architecture/SKILL.md
 [architect]: ./skill-architect/SKILL.md
@@ -88,7 +89,6 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [templates]: ./skill-template-library/SKILL.md
 [task-contract]: ./task-contract/SKILL.md
 [decomposition]: ./breakdown-tasks/SKILL.md
-[packet-engine]: ./customize-opencode/SKILL.md
 [display]: ./display-tasks/SKILL.md
 [generic-execution]: ./generic-executor/SKILL.md
 [research]: ./generic-research/SKILL.md

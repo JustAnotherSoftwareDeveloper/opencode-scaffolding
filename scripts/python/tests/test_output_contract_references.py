@@ -23,9 +23,8 @@ CONSUMERS = (
     "skills/task-delegation/SKILL.md",
     "skills/dispatch-decompose/SKILL.md",
     "skills/breakdown-tasks/SKILL.md",
-    "skills/customize-opencode/SKILL.md",
+    "skills/generic-executor/SKILL.md",
     "skills/skill-template-library/templates/delegated.SKILL.template.md",
-    "skills/task-delegation/reference/README.md",
 )
 
 VALID_SCHEMA_FIXTURES = (
@@ -108,7 +107,7 @@ def test_structured_fixtures_conform_to_worker_result_schema(
 ) -> None:
     """Verify fixtures match the hybrid JSON + Deliverable schema."""
     schema = load_worker_result_schema()
-    content = read(f"skills/task-delegation/reference/fixtures/{name}")
+    content = read(f"scripts/python/tests/fixtures/worker_results/{name}")
     match = JSON_FENCE_RE.match(content)
     assert match is not None, (
         f"{name}: missing fenced JSON + ## Deliverable envelope"
@@ -122,7 +121,7 @@ def test_malformed_status_fixture_fails_schema_validation() -> None:
     """Verify malformed-status.txt is rejected by worker-result.schema.json."""
     schema = load_worker_result_schema()
     content = read(
-        "skills/task-delegation/reference/fixtures/malformed-status.txt"
+        "scripts/python/tests/fixtures/worker_results/malformed-status.txt"
     )
     match = JSON_FENCE_RE.match(content)
     assert match is not None
@@ -131,12 +130,12 @@ def test_malformed_status_fixture_fails_schema_validation() -> None:
     assert errors
 
 
-def test_legacy_table_is_only_an_invalid_fixture() -> None:
-    """Verify only the invalid fixture uses the legacy table envelope."""
-    fixture_root = ROOT / "skills/task-delegation/reference/fixtures"
-    table_fixtures = {
-        path.name
-        for path in fixture_root.glob("*.txt")
-        if "| Field | Value |" in path.read_text(encoding="utf-8")
-    }
-    assert table_fixtures == {"invalid-table-envelope.txt"}
+def test_obsolete_wrapper_and_fixture_directories_removed() -> None:
+    """Verify removed legacy skills and runtime fixture dirs stay gone."""
+    for relative in (
+        "skills/customize-opencode",
+        "skills/skill-orchestration-reference",
+        "skills/dispatch-decompose/reference",
+        "skills/task-delegation/reference",
+    ):
+        assert not (ROOT / relative).exists(), relative
