@@ -15,7 +15,6 @@ selection:
     - TypeScript source, declaration, or public API conventions need to be interpreted in project context
   not_for:
     - implementing production behavior, tests, dependency changes, quality configuration, or package artifacts
-    - deterministic utilities in this repository's scripts/node/ workspace
     - choosing a universal stack or treating examples as a compatibility guarantee
     - JavaScript-only source work, including JavaScript or mixed-language eligibility
     - JavaScript checking and diagnostics, such as allowJs and checkJs

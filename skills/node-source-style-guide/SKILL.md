@@ -15,7 +15,6 @@ selection:
     - TypeScript authoring choices need contextual examples without selecting a universal style standard
   not_for:
     - changing production source, tests, lint or formatter configuration, or package artifacts
-    - repository-specific deterministic utilities under scripts/node/
     - choosing a project-wide style policy or resolving a public API change without its contract
     - JavaScript-only source work, including JavaScript or mixed-language eligibility
     - JavaScript checking and diagnostics, such as allowJs and checkJs

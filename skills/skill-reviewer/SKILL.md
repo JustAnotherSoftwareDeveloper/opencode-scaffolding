@@ -39,6 +39,8 @@ only if declared and already loaded).
    - Frontmatter schema, neighbor trigger discrimination, and class step shape.
    - Progressive disclosure (`SKILL.md` scannability, one-hop reference labels, no
      duplicated 3+ sentence blocks).
+   - Centralized scripts only (no executable `.py`, `.ts`, `.js`, `.sh`, or `.bats` files
+     inside `skills/<name>/`; non-executable templates use `.tmpl`).
    - Semantic prose forms and `TABLE-001` (no live Markdown tables).
 4. Evaluate **instruction effectiveness** using this rubric:
    - **Token economy & bloat:** Flag boilerplate disclaimers (*"illustrative; not

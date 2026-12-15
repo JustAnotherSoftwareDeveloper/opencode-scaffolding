@@ -1,117 +1,139 @@
 ---
 name: skill-script-node-writer
-description: "Use when creating, editing, refactoring, or testing deterministic TypeScript/Bun helper scripts under scripts/node/ that require Node, npm, remark, or TypeScript ecosystem libraries."
+description: "Use when creating, editing, refactoring, or testing centralized Bun + TypeScript helper scripts under scripts/node/ that require npm, remark, or TypeScript libraries, with expansive src/lib/ packages, thin cleye CLIs, and 100% unit test coverage."
 selection:
   role: owner
   tags:
     actions: [create Node script, edit Node script, write Node script tests]
     inputs: [Node script requirements, existing scripts/node script]
-    outputs: [deterministic TypeScript script, Bun test suite, package.json registration]
+    outputs: [shared TypeScript library, thin cleye CLI, 100% unit Bun suite]
     topics: [OpenCode skill scripts, TypeScript Bun CLI automation]
     environments: [scripts/node, Bun, Biome]
-    constraints: [Node ecosystem required, OpenCode scripts workspace]
+    constraints: [Node ecosystem required, 100% unit coverage]
   use_when:
-    - "a deterministic helper script under scripts/node/ needing npm, remark, or TypeScript APIs must be created, edited, or tested"
+    - "a Bun + TypeScript helper script or library under scripts/node/ needing npm, remark, or TS APIs must be edited or tested"
   not_for:
     - "general-purpose helper scripts without Node ecosystem needs (use skill-script-python-writer)"
     - "general user TypeScript or Node.js projects outside scripts/node/"
 class: operation
 ---
 
-# Deterministic TypeScript Script Implementation And Testing
+# Deterministic Bun + TypeScript Script Implementation And Testing
 
-Create, edit, refactor, or expand Bun test coverage for deterministic TypeScript helper
-scripts under `scripts/node/`. Choose Node/Bun only when core logic needs an npm or JS
-ecosystem library (`remark`, `mdast`, TypeScript compiler API, JS/TS AST tooling) with
-no clean Python equivalent; default general scripting to `skill-script-python-writer`.
-One owner handles the CLI entry point, library modules, `package.json` registration, and
-`bun:test` verification end-to-end.
+Build, edit, refactor, or test deterministic Bun + TypeScript helper scripts and shared
+libraries under centralized `scripts/node/`. Choose Bun/TypeScript only when core logic
+needs an npm or JS ecosystem library (`remark`, `mdast`, TypeScript compiler API, JS/TS
+AST tooling) with no clean Python equivalent; default general scripting to
+`skill-script-python-writer`. One owner delivers the shared `src/lib/` capability
+modules, thin per-CLI adapter under `src/cli/`, `package.json` registration, and 100%
+unit `bun:test` coverage end-to-end.
+
+All executable Bun/TypeScript helper scripts live exclusively in centralized
+`scripts/node/` — never place `.ts` or `.js` scripts inside `skills/<name>/` or ad-hoc
+repo folders.
+
+For general TypeScript source conventions, load `node-source-style-guide`. For general
+Bun/Node runtime, module-resolution, or testing mechanics, load `node-project-reference`.
+This skill owns only `scripts/node/` architecture, shared-library boundaries, `cleye`
+CLI contracts, automation safety, and verification gates.
 
 ## Inputs And Blocked Conditions
 
 Infer create, edit, or test-only work from the request and repository state. Establish:
 
-- **Script identity:** Kebab-case entry-point name (e.g., `lint-md`) or existing path
-  under `scripts/node/src/cli/` or `scripts/node/src/lib/`.
+- **Target identity:** Kebab-case CLI name (e.g., `lint-md`) or existing capability
+  package/module under `scripts/node/src/lib/` or `src/cli/`.
 - **Ecosystem justification (for new scripts):** Confirm why Python cannot cleanly solve
-  the task (specific npm/remark/TS library required).
+  the task (specific npm/`remark`/TypeScript library required).
 - **Requested behavior and I/O contract:** Arguments, flags, stdin/file inputs, stdout
   format, stderr `Error:` behavior, exit codes, and required packages.
 
 Return `BLOCKED:` only for genuinely missing required inputs or conflicts:
 
-- `BLOCKED: Missing script identity — specify the target script under scripts/node/.`
+- `BLOCKED: Missing target identity — specify the CLI or library under scripts/node/.`
 - `BLOCKED: Missing requested behavior — specify the behavior or test change required.`
-- `BLOCKED: Target script <name> not found under scripts/node/ for edit or test work.`
+- `BLOCKED: Target <name> not found under scripts/node/ for edit or test work.`
 - `BLOCKED: New npm dependency <pkg> requires explicit authorization.`
 
 ## Procedure
 
-1. **Inspect the baseline and confirm runtime fit.** Read `scripts/node/package.json`,
-   `biome.json`, `tsconfig.json`, existing `src/cli/` and `src/lib/` modules, and paired
-   tests under `tests/`. For new scripts with no Node ecosystem requirement, stop and
-   route to `skill-script-python-writer`.
-2. **Design the deterministic contract and layout.** Define CLI arguments, flags, stdout
-   schema (JSON or explicit text), stderr `Error:` diagnostics, and exit codes. Place
-   pure core logic under `src/lib/<domain>/` (or a single file for small helpers) and
-   keep `src/cli/<kebab>.ts` as a thin `cleye` adapter. Consult
-   [Workspace And Tooling](reference/workspace-and-tooling.md) and
-   [CLI And TypeScript](reference/cli-and-typescript.md).
-3. **Implement core logic and `cleye` adapter.** Use `node:` built-in prefixes, `.ts`
-   extensions on relative imports, explicit return types on exported functions,
-   locale-independent sorting, and `unknown` narrowing in `catch`. Forward
-   `process.argv.slice(2)` into `cli(..., undefined, userArgv)` when handling `--` or
-   leading-dash filenames.
-4. **Update `package.json` cleanly.** Add or update only the script's CLI entry under
-   `"scripts"` (e.g., `"<name>": "bun src/cli/<name>.ts"`). Leave `"test": "bun test"`
-   unchanged — Bun auto-discovers `tests/**/*.test.ts`. Install approved dependencies
-   with `bun add --cwd scripts/node`.
-5. **Write or update unit and CLI tests.** Add direct unit tests in
-   `tests/<name>.test.ts` and `Bun.spawnSync` CLI integration tests in
-   `tests/<name>.cli.test.ts` using per-test `withTempDir` cleanup. Avoid `mock.module()`
-   (leaks globally across Bun test files); prefer dependency injection or `spyOn` with
-   `mock.restore()`. Consult
-   [Testing And Verification](reference/testing-and-verification.md).
-6. **Run full verification.** Execute from the repo root:
-   - `bun run --cwd scripts/node typecheck`
-   - `bun run --cwd scripts/node lint` (or `lint:fix` then re-check `lint`)
-   - `bun run --cwd scripts/node test`
-   - `bun run --cwd scripts/node test:coverage` — inspect uncovered lines in the table
-     directly because Bun exits `0` without a `bunfig.toml` threshold
+1. **Confirm ecosystem fit and audit existing `src/lib/` capabilities.** Read
+   `scripts/node/package.json`, `bunfig.toml`, `biome.json`, `tsconfig.json`, existing
+   capability packages under `src/lib/`, `src/lib/shared/`, `src/cli/`, and `tests/`. For
+   new scripts with no Node ecosystem requirement, stop and route to
+   `skill-script-python-writer`. Extend or compose existing `src/lib/` capabilities before
+   adding new packages.
+2. **Design the shared-by-default library surface and thin `cleye` contract.** Place
+   reusable domain logic in an expansive capability package (`src/lib/<capability>/index.ts`
+   with explicit named re-exports backed by small focused `.ts` submodules, target
+   ~50–250 lines per file, split around ~300 lines) and strictly domain-neutral
+   primitives in `src/lib/shared/`. Keep one thin `cleye` adapter file per CLI in
+   `src/cli/<kebab-name>.ts` (target ≤ 80–120 lines, zero business logic) exporting a
+   unit-testable `run*()` entry guarded by `if (import.meta.main)`. Consult
+   [Architecture And Libraries](reference/architecture-and-libraries.md) and
+   [CLI Contract](reference/cli-contract.md).
+3. **Implement small, pure, typed library modules and thin `cleye` adapter.** Use `node:`
+   built-in prefixes, `.ts` extensions on relative imports, explicit return types on
+   exported functions, locale-independent sorting, and typed domain errors in `src/lib/`
+   (zero `process.exit()` in libraries). Forward `process.argv.slice(2)` into
+   `cli(..., undefined, userArgv)` when handling `--` or leading-dash paths.
+4. **Update `package.json` cleanly.** Register every CLI under `"scripts"` (e.g.,
+   `"<name>": "bun src/cli/<name>.ts"`). Leave `"test": "bun test"` auto-discovery
+   unchanged — never chain `&& bun test ...`. Install approved dependencies with
+   `bun add --cwd scripts/node`.
+5. **Write unit (100% coverage) and CLI integration tests.** Split unit tests to mirror
+   capability submodules (`tests/<capability>/*.test.ts` or `tests/<capability>.test.ts`),
+   cover both `src/lib/` and exported `src/cli/` `run*()` functions at 100% line and
+   function coverage, and add `Bun.spawnSync` integration tests in
+   `tests/<cli>.cli.test.ts` using per-test `withTempDir`. Avoid `mock.module()` (leaks
+   globally across Bun test files); prefer DI or `spyOn` + `mock.restore()`. Consult
+   [Testing And Coverage](reference/testing-and-coverage.md).
+6. **Run the full verification ladder.** Execute from the repo root:
+   - `bun run --cwd scripts/node typecheck` (`tsc --noEmit` over both `src/` and `tests/`)
+   - `bun run --cwd scripts/node lint` (Biome over both `src/` and `tests/`; use
+     `lint:fix` then re-check `lint` if needed)
+   - `bun run --cwd scripts/node test:unit:coverage` (enforced **100% unit line and
+     function coverage**)
+   - `bun run --cwd scripts/node test` (full unit + CLI integration suite)
    - `bun run --cwd scripts/node <script-name> --help` (exits `0`)
-   Remediate failures within scope. Report `PARTIAL` only on external blockers or
-   pre-existing unrelated failures.
+   Fix failures within scope. Report `PARTIAL` only on external blockers or pre-existing
+   unrelated failures.
 
 ## Gotchas
 
-- **Named `cleye` import:** Always write `import { cli } from "cleye"` (not a default
-  import).
-- **Bun strips leading `--`:** `bun run script.ts -- -file.md` consumes the first `--`;
-  pass `process.argv.slice(2)` to `cli(..., undefined, userArgv)` when supporting
-  leading-dash paths or NUL path streams.
-- **`tsc` excludes `tests/`:** `scripts/node/tsconfig.json` includes `src/**/*.ts` and
-  excludes `tests/`; `typecheck` validates `src/` only, so keep test types clean too.
-- **`mock.module()` leaks globally:** In `bun:test`, `mock.module()` mutates the shared
-  module cache across all test files in the run — use DI or `spyOn` + `mock.restore()`.
-- **No `c8` coverage pragmas:** Bun uses JavaScriptCore native coverage (not `c8`), and
-  `bun test --coverage` exits `0` even with uncovered lines unless `bunfig.toml` sets a
-  threshold.
+- **Do not mirror CLIs 1:1 into `src/lib/` silos:** Check existing `src/lib/` capability
+  packages first and import from their `index.ts` named re-exports.
+- **No monolith files:** Split capability modules around ~300 lines into small
+  single-responsibility `.ts` files (`types.ts`, `parse.ts`, `rules.ts`, `format.ts`);
+  never ship 500–1,000+ line script files.
+- **Named `cleye` import and Bun `--` stripping:** Always write
+  `import { cli } from "cleye"`, and pass `process.argv.slice(2)` into
+  `cli(..., undefined, userArgv)` because `bun run script.ts -- -file.md` consumes the
+  first `--`.
+- **Keep `src/cli/` unit-testable with `if (import.meta.main)`:** Export a pure `run*()`
+  function taking `userArgv` and injectable I/O so unit tests reach 100% coverage without
+  subprocess overhead.
+- **`mock.module()` leaks globally in `bun:test`:** It mutates the shared module cache
+  across test files — use dependency injection or `spyOn` + `mock.restore()`.
+- **No `c8` pragmas:** Bun uses JavaScriptCore native coverage enforced by `bunfig.toml`
+  thresholds, not `c8`.
 
 ## Expected Output
 
 Return the canonical worker result envelope (`schemas/worker-result.schema.json`) with a
 concise `## Deliverable` listing files created or edited under `scripts/node/`, any
-`package.json` or CLI contract changes, and the exact verification commands and coverage
-observations.
+`package.json` or CLI contract changes, and the exact verification commands run with
+pass/fail results.
 
 ## References
 
-- [Workspace And Tooling](reference/workspace-and-tooling.md) — Real `scripts/node/`
-  layout, resolver order, ground-truth `biome.json`/`tsconfig.json`/`package.json`
-  settings, and actual `src/lib/shared/` inventory.
-- [CLI And TypeScript](reference/cli-and-typescript.md) — TypeScript/Bun idioms,
-  `cleye` + Bun `--` handling, exit-code selection, determinism, and a Biome/`tsc`-clean
-  example.
-- [Testing And Verification](reference/testing-and-verification.md) — `bun:test` unit
-  and `Bun.spawnSync` CLI patterns, temp-dir isolation, `mock.module()` avoidance,
-  `process.exit` spying, and JSC coverage verification.
+- [Architecture And Libraries](reference/architecture-and-libraries.md) — Centralized
+  `src/{lib,cli}` Bun + TypeScript layout, shared-by-default capability packages
+  (`index.ts` named re-exports), small-file hygiene, automation safety, and toolchain
+  contracts.
+- [CLI Contract](reference/cli-contract.md) — Thin `cleye` adapter rules, Bun `--`
+  handling, stdout purity, generic exit codes, `if (import.meta.main)` unit-testable
+  wiring, and a verified `remark` capability + CLI example.
+- [Testing And Coverage](reference/testing-and-coverage.md) — Enforced 100% Bun unit
+  coverage (`bunfig.toml`), `withTempDir` isolation, `mock.module()` avoidance,
+  `process.exit` spying, `Bun.spawnSync` CLI tests, and verified examples.
