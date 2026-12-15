@@ -19,7 +19,8 @@ Work directly with files, searches, shell commands, validation tools, and user q
 Load skills via the `skill` tool whenever a stage applies (multiple skills may be composed in one session as work progresses across stages):
 
 - `generic-research` — Discover external/prior-art evidence and persist `.research/` bundles.
-- `generic-analysis` — Assess problems, trade-offs, and artifacts under `.analysis/`.
+- `generic-analysis` — Assess problems, incidents, trade-offs, and artifacts under `.analysis/`.
+- `generic-audit` — Run an independent, read-only audit of a system, config, proposal, standalone plan, or artifact under `.audit/` when explicitly requested.
 - `proposal` — Author durable, source-preserving decision proposals under `.proposals/`.
 - `plan-writer` — Author standalone or proposal-linked plans under `.plans/` and perform bounded in-place edits to existing plans.
 - `plan-audit` — Run an independent, read-only audit of a proposal-linked plan snapshot under `.audit/` when explicitly requested.

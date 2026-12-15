@@ -21,7 +21,10 @@ CONSUMERS = (
     "skill-script-node-test-writer",
     "skill-factory",
     "skill-reviewer",
+    "generic-analysis",
+    "generic-audit",
     "generic-executor",
+    "generic-research",
     "breakdown-tasks",
     "proposal",
     "plan-writer",
@@ -152,27 +155,25 @@ def test_skill_review_reports_use_the_audit_directory() -> None:
     assert ".analysis/" not in report_route
 
 
-def test_generic_analysis_audit_and_analysis_routes() -> None:
-    """Verify only explicit generic audits use .audit, not ordinary analysis."""
-    text = (SKILLS / "generic-analysis/SKILL.md").read_text(encoding="utf-8")
-    output = text.split("## Output", 1)[1].split("## Analysis Types", 1)[0]
-    ordinary_route, audit_route = output.split("- **Audit/review report:**", 1)
-    audit_route = audit_route.split("\nDerive `<summary-slug>`", 1)[0]
+def test_generic_analysis_and_generic_audit_have_separate_routes() -> None:
+    """Verify generic-analysis uses .analysis/ and generic-audit uses .audit."""
+    analysis = (SKILLS / "generic-analysis/SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md" in analysis
+    )
+    assert "generic-audit" in analysis
+    assert ".audit/<" not in analysis
 
-    assert "Ordinary analysis (default)" in ordinary_route
+    audit = (SKILLS / "generic-audit/SKILL.md").read_text(encoding="utf-8")
     assert (
-        "$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md"
-        in ordinary_route
+        "repository-root `.audit/<unix-epoch-milliseconds>-<summary-slug>.md`"
+        in audit
     )
-    assert (
-        "only when the user explicitly requests a final audit or review report"
-        in audit_route
-    )
-    assert (
-        "directly under repository-root "
-        "`.audit/<unix-epoch-milliseconds>-<summary-slug>.md`"
-    ) in audit_route
-    assert ".analysis/" not in audit_route
+    assert "read-only" in audit.lower()
+    assert "plan-audit" in audit
+    assert "skill-reviewer" in audit
 
 
 def test_audit_directory_is_ignored() -> None:

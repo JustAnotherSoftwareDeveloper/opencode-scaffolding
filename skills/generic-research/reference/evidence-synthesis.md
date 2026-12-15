@@ -1,24 +1,31 @@
 # Evidence Synthesis
 
-## Build A Claim Record
+Synthesize inspected evidence into a clear, decision-useful descriptive answer without crossing into option selection, recommendations, or proposal authoring.
 
-Identify the material claims needed to answer the normalized question. Give each a stable claim ID and link it to source IDs and inspected passages or page locations. Record evidence against the claim it supports; do not cite a search excerpt as if the underlying page was inspected.
+## Organize Around The Question
 
-For each material claim, distinguish:
+Structure `answer.md` around the user's sub-questions and conceptual dimensions, never as a chronological diary of what you searched first.
 
-- what an inspected source explicitly reports;
-- what the researcher infers by comparing or interpreting sources;
-- evidence that qualifies or contradicts the claim; and
-- what remains unknown, unverified, or unsupported.
+- Lead with the direct answer to the normalized question.
+- Group supporting findings by sub-question or topic so a reader can verify each point quickly.
+- Put version, platform, and scope qualifications right next to the finding they bound—never hide critical caveats only in a closing footnote.
 
-Use [source quality](source-quality.md) to explain why each source and evidence type fits—or does not fit—the particular claim and intended use. Source quantity, prestige, recency, or primary-source status alone does not establish support.
+## Claim-To-Passage Traceability
 
-## Write The Answer
+Every material statement in `answer.md` must trace to an entry in `claims.md` (via stable claim IDs like `[C1]`, `[C2]`), and every source-backed claim in `claims.md` must point to one or more source IDs in `sources.md` (`S1`, `S2`) with the exact inspected section or passage location.
 
-Answer the question directly at the requested depth. Organize findings around the question rather than the order in which pages appeared. Preserve relevant disagreement, scope limits, and differences in method or population. Do not resolve conflicting sources by silently selecting the most confident wording or the largest source count.
+Separate four epistemically distinct categories explicitly:
 
-State an interpretation as an interpretation and make its supporting sources and reasoning traceable. Qualify conclusions to the evidence inspected. When evidence cannot answer a material part of the question, say what is missing and why; do not fill gaps with unsupported certainty.
+- **Source-reported fact:** Directly stated in an inspected passage (cite claim ID + source ID + location).
+- **Researcher synthesis / inference:** A connection, comparison, or implication drawn across multiple inspected sources. Label it explicitly as interpretation and cite the underlying claims/sources so a reader can check the reasoning.
+- **Disagreement / qualification:** Places where credible sources conflict or where behavior depends on version, OS, flags, or workload. Preserve the tension explicitly.
+- **Unknown / evidence gap:** Material parts of the question that could not be verified from accessible sources. State what was searched, why it remained unresolved (e.g., undocumented behavior, paywalled spec, conflicting accounts, no public benchmark), and what local check or experiment would settle it.
 
-## Keep The Ownership Boundary
+## Preserve The Descriptive Boundary
 
-Report descriptive findings and their evidentiary limits. Do not turn the synthesis into an evidence-calibrated assessment, recommendation, option decision, or durable proposal. If the user requests one of those terminal results, leave that work to its owning operation rather than broadening this operation.
+Research establishes **what is documented, observed, or disputed** in external evidence—not what the user should choose.
+
+- **In scope (descriptive):** "Library A supports streaming responses in v3.2+ (`[C1]`), requires Node 20+ (`[C2]`), and has an open issue for backpressure drops under high concurrency (`[C3]`). Library B buffers full responses in memory (`[C4]`)."
+- **Out of scope (evaluative/prescriptive):** "Therefore, adopt Library A and migrate away from Library B in Q2."
+
+If the caller asks for trade-off scoring, root-cause diagnosis, or a recommendation, stop at the descriptive evidence here and let `generic-analysis` or `proposal` consume this `.research/` bundle downstream.

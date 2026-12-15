@@ -7,6 +7,7 @@ Downstream artifacts inherit evidence from upstream artifacts by copying or citi
 - **`proposal` workspaces (`.proposals/<epoch-ms>-<slug>/`)** copy every supplied source unchanged into declared category subdirectories (`analysis/`, `research/`, `design/`, `requirements/`, `notes/`, `other/`) and reconcile them 1:1 between frontmatter `source-documents` and the `Sources` section.
 - **`plan-writer` workspaces (`.plans/<epoch-ms>-<slug>/`)** copy supplied source documents (including `PROPOSAL.md` when proposal-linked) unchanged into category subdirectories alongside `tasks.json` and generated `tasks.md`.
 - **Persisted `.research/` bundles** (`README.md`, `answer.md`, `sources.md`, `claims.md`) are predecessor artifacts copied into `research/` when consumed by a proposal or plan. External URLs inside `sources.md` remain bibliographic references, not copied source files.
+- **Persisted `.analysis/` and `.audit/` reports** are predecessor artifacts copied unchanged into `analysis/` (or `other/` for audit reports) when they inform a proposal decision or drive a standalone remediation plan.
 
 ## Evidence and Uncertainty Labels
 

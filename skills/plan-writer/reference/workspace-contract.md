@@ -11,7 +11,7 @@
 ```
 
 - `<epoch-ms>` is a 13-digit Unix epoch-millisecond prefix; `<slug>` is a lowercase kebab-case workspace slug (distinct from the packet's internal `slug` when helpful). Never overwrite an existing plan directory.
-- Allowed source categories: `analysis`, `research`, `requirements`, `design`, `notes`, and `other`. Create a category directory only when it contains copied files.
+- Allowed source categories: `analysis`, `research`, `requirements`, `design`, `notes`, and `other`. Create a category directory only when it contains copied files. Copy predecessor `.analysis/` reports into `analysis/`, `.research/` bundle files into `research/`, and `.audit/` reports driving remediation plans into `analysis/` or `other/`.
 - `tasks.json` is the authoritative, editable plan artifact conforming to `~/.config/opencode/schemas/task-packet.schema.json`.
 - `tasks.md` is a deterministic projection rendered from `tasks.json` via `render-task-markdown`. Never hand-edit `tasks.md`; edit `tasks.json`, validate it, and regenerate `tasks.md`.
 

@@ -33,10 +33,14 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 - [`breakdown-tasks`][decomposition] — decompose requests into cohesive,
   verifiable task packets.
-- [`generic-executor`][generic-execution] — execute bounded work when no
-  specialized operation owns it.
-- [`generic-research`][research] — answer bounded questions requiring
-  external evidence discovery.
+- [`generic-analysis`][analysis] — produce evidence-calibrated analysis under
+  `.analysis/`.
+- [`generic-audit`][generic-audit] — run independent read-only audits under
+  `.audit/` when no specialized auditor owns the scope.
+- [`generic-executor`][generic-execution] — execute bounded work across any
+  domain when no specialized operation owns it.
+- [`generic-research`][research] — discover external evidence and persist
+  `.research/` bundles.
 - [`plan-audit`][plan-audit] — independent read-only review when requested: a targeted review of a proposal-linked plan snapshot.
 - [`plan-writer`][plan-writing] — create source-preserving plan workspaces with authoritative tasks.json and generated tasks.md.
 - [`proposal`][proposals] — create evidence-based decision proposals.
@@ -51,7 +55,7 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`node-quality-workflow`][node-quality] — standalone quality configuration and diagnostics.
 - [`node-package-distribution`][node-distribution] — package artifacts and consumer validation.
 
-## Analysis and Inline Checklists
+## Inline Checklists
 
 - [`ask-question`][questions] — resolve material ambiguity in one batched
   question call.
@@ -61,7 +65,6 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   summary table.
 - [`task-delegation`][delegation] — build one worker packet, dispatch `worker`,
   and validate its report.
-- [`generic-analysis`][analysis] — produce evidence-calibrated analysis.
 
 ## Workspace and Script Workers
 
@@ -90,6 +93,7 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [task-contract]: ./task-contract/SKILL.md
 [decomposition]: ./breakdown-tasks/SKILL.md
 [display]: ./display-tasks/SKILL.md
+[generic-audit]: ./generic-audit/SKILL.md
 [generic-execution]: ./generic-executor/SKILL.md
 [research]: ./generic-research/SKILL.md
 [plan-audit]: ./plan-audit/SKILL.md

@@ -52,6 +52,7 @@ def test_planner_is_direct_multi_skill_agent() -> None:
     assert "multiple skills may be composed" in text
     assert "generic-research" in text
     assert "generic-analysis" in text
+    assert "generic-audit" in text
     assert "proposal" in text
     assert "plan-writer" in text
     assert "plan-audit" in text

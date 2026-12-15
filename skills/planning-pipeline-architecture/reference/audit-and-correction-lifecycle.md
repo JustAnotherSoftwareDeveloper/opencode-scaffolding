@@ -1,6 +1,6 @@
 # Audit and Correction Lifecycle
 
-Plan auditing is strictly optional and read-only. Plan creation and routine in-place edits never require an audit or re-audit.
+Plan auditing is strictly optional and read-only. Plan creation and routine in-place edits never require an audit or re-audit. Use `plan-audit` for proposal-linked plan snapshots; use `generic-audit` when an explicit read-only audit is requested for a standalone plan, proposal, system, configuration, or other non-specialized target.
 
 ## Normal Lifecycle States
 
