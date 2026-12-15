@@ -5,7 +5,6 @@ created: "0"
 created-at: "1970-01-01T00:00:00Z"
 status: draft
 readiness: review-ready
-decision-owner: "responsible engineer"
 source-documents:
   - "analysis/current-linter-boundary.md"
 ---

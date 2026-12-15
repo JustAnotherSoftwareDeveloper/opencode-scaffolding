@@ -5,7 +5,7 @@ selection:
   role: owner
   tags:
     actions: [decompose, plan breakdown]
-    inputs: [user request, correction diagnosis]
+    inputs: [user request, correction diagnosis, optional plan workspace]
     outputs: [canonical task packet JSON]
     topics: [task decomposition, slicing, skill assignment]
     constraints: [cohesive verifiable slices, planning-skill guided]
@@ -16,40 +16,42 @@ class: delegated
 
 # Decompose Requests Into Worker-Ready Task Packets
 
-Turn a user request (and any focused correction diagnosis) into a canonical, repository-grounded `.tasks/<timestamp>-<slug>.json` packet conforming to `~/.config/opencode/schemas/task-packet.schema.json`.
+Turn a user request (and any referenced files, clarifications, or correction feedback) into a canonical, repository-grounded `.tasks/<timestamp>-<slug>.json` packet conforming to `~/.config/opencode/schemas/task-packet.schema.json`.
 
 ## Input Contract
 
-Read and normalize `PURPOSE` and `DETAILS`, preserving the request's scope, constraints, source files, and expected outcome. Block before side effects if either `PURPOSE` or `DETAILS` is missing. When correction feedback is present, fix the diagnosed defect without altering the user's underlying intent.
+Read and normalize `REQUEST` (or `PURPOSE` and `DETAILS`), `REFERENCED FILES`, any `CLARIFICATIONS`, and any `CORRECTION FEEDBACK`, preserving scope, constraints, source files, and expected outcomes. Block before side effects if no actionable request is provided. When correction feedback is present, fix the diagnosed defect without altering the user's underlying intent.
 
 ## Execution
 
-1. **Collect and load relevant planning skills.** Run:
+1. **Collect and load shared task semantics and planning skills.** Run:
 
    ```bash
    uv run --project ~/.config/opencode/scripts/python collect-skills --class planning
-   ```
-
-   Capture stdout as a JSON array (`name`, `description`, `selection`, `class`, `path`, `source`). Block on non-zero exit. Select every materially relevant `class: planning` skill for the request and load each via the `skill` tool — reading `SKILL.md` does not substitute for loading it. Record all loaded names in `planningContext.planningSkills` (an empty array is valid only when no planning skill applies). Block on an absent winner, stale path, or load failure.
-
-2. **Inspect the repository before slicing.** Use `read`, `glob`, and `grep` to verify actual file paths, module boundaries, conventions, existing tests, and verification commands. Ground every file path, assumption, and contract in observed repository evidence rather than guesses.
-
-3. **Design cohesive, verifiable task slices.** Apply the loaded planning skills' domain boundaries and [Slicing and Granularity](reference/slicing-and-granularity.md) to draft the packet without `skills`:
-   - Choose an author-selected kebab-case `slug` and write a concise `summary`.
-   - Populate `planningContext`: `planningSkills`, explicit `assumptions` (defaults the orchestrator should review or clarify if risky), and `sharedContracts` (cross-task invariants, data shapes, flags, or conventions).
-   - Draft ordered `tasks[]`, each with a stable `taskId`, single `purpose`, grounded `context` (including explicit non-goals), concrete `contracts`, starting `filesToRead`, suggested `filesToWrite`, numbered `executionInstructions` (1–10 steps), runnable local `verification` checks, exact `expectedOutput`, and explicit `dependencies` (`{ taskId, handoff }`).
-   - Prefer cohesive vertical slices that own their local verification over micro-splitting every verb. Split on genuine architectural seams, discovery-before-implementation dependencies, distinct owning `operation` skills, cross-task integration verification, or context/blast-radius limits.
-
-4. **Collect operation and documentation skills and assign.** Run each collector once:
-
-   ```bash
-   uv run --project ~/.config/opencode/scripts/python collect-skills --class operation
    uv run --project ~/.config/opencode/scripts/python collect-skills --class documentation
    ```
 
-   Block on non-zero exit. Follow [Skill Assignment](reference/skill-assignment.md) to populate each task's flat `skills` array with exactly one `class: operation` owner (specialized match or collector-winning `generic-executor`) plus zero to two materially relevant `class: documentation` skills. Do not reshape accepted task slices just to fit a skill, and do not blindly load every assigned documentation skill during decomposition — inspect a candidate's `SKILL.md` only when its collector metadata is insufficient to confirm fit.
+   Capture stdout as JSON arrays. Block on non-zero exit.
+   - Load `task-contract` via the `skill` tool (reconciled against the `documentation` collector result) and consult `task-contract -> reference/slicing-and-granularity.md`, `task-contract -> reference/contracts-and-handoffs.md`, and `task-contract -> reference/skill-assignment.md` for all slicing, contract, and skill-assignment rules.
+   - Select every materially relevant `class: planning` skill from the `planning` collector result and load each via the `skill` tool — reading `SKILL.md` does not substitute for loading it. Record loaded planning skill names in `planningContext.planningSkills` (empty only when none applies). Block on an absent winner, stale path, or load failure.
 
-5. **Write draft and publish atomically.** Create a temporary file via `mktemp "${TMPDIR:-/tmp}/opencode-breakdown.XXXXXX.json"`, write the complete canonical root JSON there, and publish from the workspace root:
+2. **Inspect the repository and any referenced plans before slicing.** Use `read`, `glob`, and `grep` to verify actual file paths, module boundaries, conventions, existing tests, and runnable verification commands.
+   - If the request references an existing `.plans/<id>-<slug>/tasks.json` (or `PROPOSAL.md`), read it and treat it as a strong starting blueprint — re-verifying file paths, repository state, and current collector skills against reality rather than reinventing the breakdown from scratch or blindly copying stale paths.
+
+3. **Design cohesive, verifiable task slices.** Apply loaded `class: planning` domain boundaries and `task-contract` (`slicing-and-granularity.md`, `contracts-and-handoffs.md`, `traceability.md`) to draft the canonical packet without `skills`:
+   - Choose an author-selected lowercase kebab-case `slug` and write a concise `summary`.
+   - Populate `planningContext` (`planningSkills`, explicit `assumptions`, and `sharedContracts`).
+   - Draft ordered `tasks[]` with stable `taskId`, single concrete `purpose`, grounded `context` (with explicit non-goals), concrete `contracts`, starting `filesToRead`, suggested `filesToWrite`, numbered `executionInstructions` (1–10 steps), runnable local `verification`, exact `expectedOutput`, and explicit `dependencies` (`{ taskId, handoff }`).
+
+4. **Collect operation skills and assign `skills[]`.** Run:
+
+   ```bash
+   uv run --project ~/.config/opencode/scripts/python collect-skills --class operation
+   ```
+
+   Block on non-zero exit. Using the `operation` collector output and the `documentation` collector output from step 1, follow `task-contract -> reference/skill-assignment.md` to populate each task's flat `skills` array with exactly one `class: operation` owner plus zero to two materially relevant `class: documentation` skills.
+
+5. **Publish atomically.** Write the complete canonical root JSON to a temporary file via `mktemp "${TMPDIR:-/tmp}/opencode-breakdown.XXXXXX.json"` and publish from the workspace root:
 
    ```bash
    uv run --project ~/.config/opencode/scripts/python init-task-packet \
@@ -77,18 +79,12 @@ Read and normalize `PURPOSE` and `DETAILS`, preserving the request's scope, cons
 
 Return the hybrid report conforming to `~/.config/opencode/schemas/worker-result.schema.json`:
 
-- In the fenced `json` envelope: set `skillsLoaded.owner` to `"breakdown-tasks"`, list loaded planning skills in `skillsLoaded.planning`, list any loaded documentation skills in `skillsLoaded.documentation`, record the created `.tasks/*.json` file in `fileChanges`, and record `validate-task-structure` output in `verification`.
-- Under `## Deliverable`: output **only** the relative `.tasks/<timestamp>-<slug>.json` path (no backticks or commentary), or `None` when `status` is `"BLOCKED"`.
+- In the fenced `json` envelope: set `skillsLoaded.owner` to `"breakdown-tasks"`, list loaded planning skills in `skillsLoaded.planning`, list `"task-contract"` (and any other loaded documentation skills) in `skillsLoaded.documentation`, record the created `.tasks/*.json` file in `fileChanges`, and record `validate-task-structure` output in `verification`.
+- Under `## Deliverable`: output **only** the relative `.tasks/<timestamp>-<slug>.json` path (plain text, no backticks or commentary), or `None` when `status` is `"BLOCKED"`.
 
 ## Gotchas & Guardrails
 
 - **Run from the workspace root:** Always pass `--project ~/.config/opencode/scripts/python` so `.tasks/` resolves inside the target repository, not inside `~/.config/opencode`.
-- **Never fabricate timestamps:** `init-task-packet` generates the epoch-millisecond prefix automatically from your `slug`; do not hand-construct `.tasks/` filenames.
-- **No overlapping unserialized writes:** If two tasks write the same file, the later task must declare a `dependencies` entry on the earlier writer (and list that file in `filesToRead`).
-- **Keep planning skills passive:** Loaded planning skills guide decomposition and are reported in `planningContext.planningSkills` and `skillsLoaded.planning`; never put a `class: planning` skill inside any task's `skills` array.
+- **Never fabricate timestamps:** `init-task-packet` generates the epoch-millisecond prefix automatically from `slug`.
+- **Keep planning skills out of `skills[]`:** Loaded `class: planning` skills inform decomposition and appear in `planningContext.planningSkills` and `skillsLoaded.planning`, never in any task's `skills` array.
 - **Fail closed:** Never publish partial output, never hide collector/load failures behind `generic-executor`, and never invent repository paths without inspecting the repo.
-
-## References
-
-- [Slicing and Granularity](reference/slicing-and-granularity.md) — code-scaling slice boundaries, contracts, verification ownership, and worked examples.
-- [Skill Assignment](reference/skill-assignment.md) — collector-winning identity, operation ownership, and documentation fit criteria.

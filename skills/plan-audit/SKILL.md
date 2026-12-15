@@ -1,123 +1,69 @@
 ---
 name: plan-audit
-description: "Use when auditing one immutable proposal-derived plan snapshot without changing audited inputs."
+description: "Use when explicitly asked to perform a read-only audit of a proposal-linked plan snapshot against its proposal baseline and publish an external report under .audit/."
 selection:
   role: owner
   tags:
-    actions: [audit]
+    actions: [audit, review]
     inputs: [plan workspace, proposal baseline, task packet]
-    outputs: [UTF-8 Markdown audit report]
-    topics: [proposal traceability, task atomicity, exact skill assignment]
+    outputs: [Markdown audit report]
+    topics: [proposal traceability, task slicing, skill assignment]
     constraints: [read-only, immutable snapshot, external report only]
   use_when:
-    - a caller requests an independent audit of one plan and proposal input snapshot
+    - a caller explicitly requests an independent read-only audit of a proposal-linked plan
   not_for:
-    - creating or revising a plan
-    - repairing findings or assigning replacement skills
-    - approving a proposal or changing readiness
+    - creating or editing a plan (plan-writer owns that)
+    - routine plan publication or correction without an explicit audit request
+    - approving a proposal or executing a plan
 class: operation
 ---
 
-# Reviewing Proposal-Derived Plan Snapshots
+# Plan Audit
 
-Audit one immutable plan/proposal snapshot and publish one external report. The
-operation is evidence-only: it never edits an audited tree, repairs a finding,
-republishes a packet, changes readiness, approves work, or delegates.
+Perform an independent, read-only audit of one proposal-linked plan snapshot (`.plans/<epoch-ms>-<slug>/`) against its authoritative proposal baseline (`.proposals/<epoch-ms>-<slug>/`), combining deterministic verification (`scripts/plan_audit.py`) with engineering semantic review, and write one external report under `.audit/`.
+
+Never edit audited files, repair findings, modify proposal status/readiness, or delegate work.
 
 ## Normalize Input
 
-Require one object with `planWorkspace`, `proposalBaseline`, `assignmentInventory`,
-and `auditOutput`. `planWorkspace` resolves under the caller's workspace root;
-`auditOutput` resolves beneath the repository-root `.audit/` directory. The baseline
-is `authoritative` by default; `copied-snapshot` is
-accepted only when the caller supplies an explicit unavailable/unreadable reason,
-origin identity, capture time, PROPOSAL.md plus its declared copied sources, and
-per-file manifest. The operation populates `assignmentInventory` from its one fresh
-collector run; any caller-supplied inventory is historical comparison evidence only
-and never replaces that fresh result.
+Require `planDir` (the `.plans/<id>-<slug>/` directory) and `proposalDir` (the `.proposals/<id>-<slug>/` directory), plus an optional `auditOutput` path under repository-root `.audit/`.
 
-Keep the report external to all audited trees and beneath the repository-root
-`.audit/` directory. The caller must declare a new report path there and create its
-parent before invoking the audit. Do not create the parent, overwrite an existing
-report, or silently redirect a declared output path.
-
-An authoritative baseline must contain `PROPOSAL.md` with valid frontmatter
-(`title`, `slug`, `status`, `readiness`, `decision-owner`, `source-documents`),
-the required H2 sections (`Recommendation`, `Technical Rationale`, `Questions`,
-`Options Considered`, `Implementation Details`, `Verification Criteria`, `Sources`),
-and every frontmatter-declared copied source file.
-Record status and readiness as evidence facts without treating either as approval.
-
-Block before writing when a required path is absent, the report parent is absent,
-the report already exists, the report is inside an audited tree, or the baseline
-fallback is incomplete.
+Block before writing if `planDir` or `proposalDir` is missing/invalid, or if a declared `auditOutput` lies outside `.audit/`, lies inside an audited tree, or already exists. See [Input Contract](reference/input-contract.md).
 
 ## Procedure
 
-1. Resolve the input object and prove that the new report path is outside the plan,
-   proposal, copied-source, persisted-inventory, and selected-skill trees.
-2. Run the exact collector command once:
+1. **Run the deterministic verifier first.** From the repository root, run:
 
-   ```text
-   uv run --project ~/.config/opencode/scripts/python collect-skills \
-     --class operation --class documentation
+   ```bash
+   uv run --project ~/.config/opencode/scripts/python python \
+     ~/.config/opencode/skills/plan-audit/scripts/plan_audit.py \
+     --plan-dir "$PLAN_DIR" \
+     --proposal-dir "$PROPOSAL_DIR" \
+     --json
    ```
 
-   Retain its complete JSON array and provenance; a failed or invalid run
-   blocks skill assignment and does not permit a persisted inventory fallback.
-3. Reconcile and load the exact fresh `task-contract` documentation winner with the
-    skill tool before semantic checks. Load other selected documentation skills before
-    relying on their guidance; reading `SKILL.md` is not a substitute for a load.
-    Use `task-contract -> reference/atomicity-and-alignment.md`,
-    `task-contract -> reference/dependencies-and-coupling.md`, and
-    `task-contract -> reference/traceability-and-metadata.md` as passive semantic
-    context; they grant no authority, execution, or completion evidence.
-    Then read the proposal baseline (PROPOSAL.md plus declared copied
-   sources), plan packet,
-   rendered task document, and selected skill contracts. Create a sorted SHA-256
-   manifest containing every resolved input path, byte length, and digest before
-   evaluating checks.
-4. Evaluate proposal compliance, conceptual and structural task atomicity, and exact
-   skill assignment independently. Allow documentation entries as passive context
-   when the task also has a fitting operation owner. Use stable finding IDs derived
-   from check family, criterion, relative location, and expected/observed evidence.
-5. Recompute the manifest immediately before output.
-   Mark affected checks `BLOCKED` when drift is found, then render exactly one
-   composite Markdown report atomically at the caller's new path.
-6. Record bounded remediation handoff to `plan-writer` using finding IDs only;
-   do not apply, validate, or self-certify a correction.
+   Capture the structured JSON result (pre/post SHA-256 manifest, proposal baseline & source-drift checks, `tasks.json` schema validation, `tasks.md` parity, dependency DAG & predecessor-read checks, and fresh `collect-skills --class operation --class documentation` reconciliation). Never override a deterministic `FAIL` or `BLOCKED` finding.
+2. **Load shared task semantics.** Load `task-contract` via the `skill` tool (reconciled against the fresh collector output; in canonical worker execution, use it when already declared and loaded) and consult `task-contract -> reference/slicing-and-granularity.md`, `task-contract -> reference/contracts-and-handoffs.md`, `task-contract -> reference/skill-assignment.md`, and `task-contract -> reference/traceability.md`.
+3. **Perform semantic engineering review.** Read `PROPOSAL.md`, its copied sources, `$PLAN_DIR/tasks.json`, and `$PLAN_DIR/tasks.md`. Evaluate the semantic criteria in [Check Rules](reference/checks.md):
+   - **Proposal compliance:** Does the plan cover the proposal's `Recommendation`, constraints/invariants, `Implementation Details`, `Verification Criteria`, and preserved `Assumption:` / `Evidence Gap:` / `Open Question:` labels without silent scope creep?
+   - **Slice quality & handoffs:** Are tasks cohesive, locally verifiable slices per `task-contract` (neither verb-level micro-splits nor bloated monoliths), with concrete `contracts`, runnable `verification`, and usable `dependencies` handoffs?
+   - **Semantic skill fit:** Does each task's assigned `operation` owner genuinely own its outcome, and do any assigned `documentation` skills add distinct material value? Inspect a candidate `SKILL.md` whenever collector metadata is ambiguous.
+4. **Publish one external report under `.audit/`.** Combine the deterministic evidence (manifest, fresh collector provenance, deterministic findings) with your semantic findings using [Report Contract](reference/report-contract.md), computing overall status by precedence (`BLOCKED` > `FAIL` > `CONDITIONAL PASS` > `PASS`). Write atomically to a new file under repository-root `.audit/<epoch-ms>-<slug>.md` (creating `.audit/` if absent; never overwriting an existing report).
+5. **Emit bounded remediation handoff (when findings exist).** List exact finding IDs, affected `taskId`/field locations, and bounded targets for `plan-writer` — without applying edits or triggering a repair automatically.
 
-## Writing-Quality Reference
+## Gotchas
 
-This operation authors no report prose and does not load writing guidance; the report is deterministic evidence output.
-
-## Self-Validation
-
-- The report contains audit provenance, the complete manifest and collector array,
-  overall disposition, all three check sections, evidence gaps, and remediation.
-- Every check uses one of the four statuses `PASS`, `CONDITIONAL PASS`, `FAIL`, or
-  `BLOCKED`; `reference/report-contract.md` owns precedence.
-- `IMPLEMENTATION-TRACEABILITY` and `VERIFICATION-TRACEABILITY` are visible `HINT`
-  diagnostics excluded from disposition and rollup; lexical overlap is not execution
-  evidence, and the audit does not execute plans or prove execution.
-- A fresh collector failure, missing baseline evidence, invalid required input,
-  or input drift is never represented as a pass.
-- The report is new UTF-8 Markdown and no audited file changes byte-for-byte.
+- **Strictly read-only on inputs:** Never modify `planDir`, `proposalDir`, or copied sources. If input SHA-256 digests drift during inspection, report `BLOCKED`.
+- **Fresh collector only:** Never rely on a stale or cached skill inventory; skill checks require a fresh `collect-skills` run.
+- **No self-repair or approval claims:** A `PASS` report records audit evidence for that snapshot only — it does not approve a proposal or authorize execution.
 
 ## Expected Output
 
-Write only the caller-declared new Markdown report. The report is a deterministic
-composite audit record with a run timestamp for provenance, stable finding IDs,
-independently statused check families, and no approval or correction claim.
+Write one new UTF-8 Markdown report under `.audit/` containing audit provenance, SHA-256 manifest, overall disposition, all three check families (deterministic + semantic findings), evidence gaps, and bounded `plan-writer` finding handoffs. Return the workspace-relative report path.
 
-## Docs
+## References
 
-See `./reference/README.md` for the input, report, checks, and traceability contracts.
-
-See [input contract](reference/input-contract.md), [report contract](reference/report-contract.md),
-[check rules](reference/checks.md), and [requirements traceability](reference/requirements-traceability.md).
-The executable implementation is
-[`scripts/plan_audit.py`](scripts/plan_audit.py).
-Invoke it with the repository Python environment so the shared collector and validator
-are available: `uv run --project ~/.config/opencode/scripts/python python
-skills/plan-audit/scripts/plan_audit.py --help`.
+- [Input Contract](reference/input-contract.md) — Input paths, `.audit/` output boundary, and SHA-256 snapshot/drift rules.
+- [Check Rules](reference/checks.md) — Deterministic script checks vs. LLM semantic review rubric and common defect classes.
+- [Report Contract](reference/report-contract.md) — Required report sections, stable finding IDs, status precedence, and remediation handoff format.
+- Executable verifier: [`scripts/plan_audit.py`](scripts/plan_audit.py).

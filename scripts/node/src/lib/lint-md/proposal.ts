@@ -41,7 +41,6 @@ const REQUIRED_FRONTMATTER_FIELDS = [
   "created-at",
   "status",
   "readiness",
-  "decision-owner",
   "source-documents",
 ] as const;
 

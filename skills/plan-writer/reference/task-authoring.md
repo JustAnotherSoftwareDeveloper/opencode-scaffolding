@@ -1,91 +1,35 @@
-# Task Authoring
+# Plan Task Authoring
 
-This file defines the plan workflow's source-to-task authoring procedure.
-The loaded `task-contract` documentation skill owns task identity, atomicity,
-one-result and verification alignment, dependency and coupling meaning, source and
-proposal traceability, and authoring metadata. Do not restate those invariants here.
+Use `task-contract` (`slicing-and-granularity.md`, `contracts-and-handoffs.md`, `skill-assignment.md`, `traceability.md`) for shared slicing, contract, skill-assignment, and labeling rules. This reference covers how `plan-writer` translates upstream source documents and proposals into concrete, worker-ready plan fields.
 
-## Canonical Packet And Authority
+## Translating Proposals and Sources Into Tasks
 
-- Require the author to choose a packet slug and produce the canonical packet root with
-  `summary`, `slug`, `tasks`, and `boundaryReview`. Preserve the selected slug unchanged.
-  The canonical task-packet schema used by the validation workflow is authoritative for
-  field types, requiredness, patterns, and allowed properties; do not validate them
-  locally.
-- Each `tasks` entry is a `TaskPacket`; the fields used by validation are `taskId`,
-  `purpose`, `context`, `filesToRead`, `filesToWrite`, `skills`,
-  `executionInstructions`, `expectedOutput`, `verificationCoverage`, `dependencies`,
-  `antiPatternSignals`, and `purposeOutputAlignment`, plus the optional `verification`
-  and `couplingRationale`. Author the draft without `skills`; the later assignment step
-  populates it before publication.
-- Treat `tasks.json` as the authoritative, editable plan artifact. `tasks.md` is
-  generated from `tasks.json` and is never an independently authored source; a draft or
-  planning file is authoring history, not an alternate source.
-- Do not add, remove, rename, or relax packet or `TaskPacket` fields, and do not change
-  the default schema to carry plan-only data. The depth guidance below fills existing
-  fields; it neither adds a field nor mandates a section.
+When a linked `PROPOSAL.md` is present, walk through it systematically so nothing silently drops between design and plan:
 
-## Actionable Depth
+1. **`Recommendation` & `Technical Rationale` → `summary`, `planningContext.sharedContracts`, and task `context`:** Carry forward the selected architecture, key invariants, compatibility constraints, and explicit non-goals.
+2. **`Implementation Details` → cohesive slices (`tasks[]`), `contracts`, and `filesToWrite`:** Group tightly coupled changes from one component into cohesive vertical slices (with local verification) rather than creating one task per bullet or one giant monolith. Copy concrete signatures, CLI flags, schema keys, and error behaviors directly into `contracts` so workers do not re-derive them.
+3. **`Verification Criteria` → per-task `verification` + optional integration task:** Map component-level checks to the task that implements that component; add a final integration verification task only when multiple slices must be verified together (e.g., full test suite or cross-module smoke test).
+4. **`Questions` → `planningContext.assumptions` and task `context`:** Carry forward every relevant `Assumption:`, `Evidence Gap:`, and `Open Question:` verbatim with its label. Never silently resolve an open decision or promote an assumption into a fact.
 
-Author each task with the worker-useful depth the source actually supports: fixed decisions,
-concrete interfaces, sequencing, predecessor outputs and read paths,
-runnable commands or equivalent checks, observable expected results, and thresholds where
-judgment is involved.
+For standalone plans (no `PROPOSAL.md`), perform the same extraction from the copied source documents and cite them as `Source-derived: <copied-path> (<section>)`.
 
-- **Fixed decisions.** State decisions already fixed by the request, proposal, or source
-  as decisions of record, and do not reopen or silently replace them. A worker should
-  not have to infer a settled choice.
-- **Concrete interfaces.** Name the exact paths, symbols, field names, enum values,
-  signatures, formats, or produced and consumed records the task must use. Do not defer
-  a named interface to worker invention.
-- **Sequencing.** Give ordered, numbered steps that place the task relative to its
-  predecessors and state what must already be true before each step.
-- **Predecessor outputs and read paths.** For every dependency, put the consumed
-  predecessor output path in `filesToRead`, say which part of it the task uses, and state
-  the readiness condition. A dependency identifier or a gesture toward "prior work" is
-  not a usable handoff.
-- **Runnable commands or equivalent checks.** When the source or workspace supports it,
-  include the exact command and its working directory. When no command is knowable, give
-  a concrete equivalent check, such as an exact path inspection, equality comparison, or
-  grep result, rather than "run applicable validators".
-- **Observable expected results.** Make `expectedOutput` name the artifact, path, format,
-  decision, or state a worker can observe, so completion is not a reinterpretation of the
-  purpose.
-- **Thresholds.** When acceptance depends on judgment, fix the threshold: an exact count,
-  exit code, zero-diagnostic result, byte-for-byte equality, coverage percentage, or an
-  explicit no-match condition.
+## Actionable Depth Checklist
 
-Apply a category only when this task's material supports it. Do not invent commands,
-paths, counts, interfaces, line numbers, or thresholds to fill a category, add filler
-text, or force one section per category into every task. Omit an unsupported category
-rather than manufacturing context, and record the uncertainty with the labels below.
+Populate each task with the concrete detail that sources and repository inspection actually support — omit unsupported categories rather than inventing filler:
 
-## Source And Proposal Traceability
+- **Fixed decisions:** State settled upstream choices explicitly in `context` (`Proposal-derived:` / `Source-derived:`) so workers do not reopen them.
+- **Concrete interfaces:** Put exact paths, symbols, schema fields, CLI flags, and exit codes in `contracts`.
+- **Predecessor handoffs:** Every `dependencies` item names `{ taskId, handoff }`, and every consumed predecessor file path appears in the consumer's `filesToRead`.
+- **Copied source reads:** List the workspace-relative copied source paths (`analysis/...`, `design/...`, `other/PROPOSAL.md`) in `filesToRead` for tasks that rely on them, without dumping unrelated background files into every task.
+- **Runnable verification with thresholds:** Prefer exact commands with working directories and explicit pass conditions (e.g., *"exit 0 with 0 violations"*, *"pytest passes with 0 failures"*) over generic reminders.
 
-- When the request links one `PROPOSAL.md`, extract proposal-derived scope, decisions,
-  implementation details, verification criteria, and questions from it and its copied
-  sources. Do not require a separate implementation document; implementation detail
-  lives inside `PROPOSAL.md` as `Implementation Details`.
-- Use `Proposal-derived:` only when a linked `PROPOSAL.md` supplies the material. A
-  standalone plan has no proposal-derived content; trace its material to the copied
-  source path and section instead.
-- Preserve source-derived requirements, recommendation constraints, compatibility,
-  exclusions, and verification criteria in each task's `context`.
-- When a worker must inspect a source document, include its copied relative path in
-  `filesToRead`. Include the proposal, predecessor artifacts, or supplied evidence when
-  they provide material input to the task; do not list unrelated background.
+## Worked Translation Example
 
-## Authoring Labels And Uncertainties
+Suppose `PROPOSAL.md` specifies under `Implementation Details`:
+> `scripts/python/src/cli/init_task_packet.py` — Add `--output-file PATH` (mutually exclusive with `--output-dir`, exit 2 on conflict, atomic no-overwrite write).
 
-- Label unresolved material in task `context` as `Open Question:`.
-- Label unverified material in task `context` as `Assumption:`.
-- Label missing material evidence in task `context` as `Evidence Gap:`.
-- Keep research questions labeled as researchable uncertainty. Do not convert a research
-  question into an owner decision without evidence work.
-
-## Skill Assignment
-
-- Do not select skills by score, rank, path, threshold, or fallback. After task boundaries
-  are accepted, assign skills inline from the distinct operation and documentation
-  results. The passive `task-contract` record provides context only; it is never an
-  executable task assignment.
+Translate into concrete packet fields:
+- **`purpose`:** *"Add atomic `--output-file` flag to `init-task-packet` with mutual-exclusion validation and unit tests."*
+- **`context`:** *"Proposal-derived: `PROPOSAL.md` §Implementation Details requires direct atomic output to `tasks.json` without a temp rename. Non-goal: do not alter default `.tasks/<epoch-ms>-<slug>.json` behavior when `--output-dir` is used."*
+- **`contracts`:** `["init-task-packet --output-file PATH writes atomically without overwriting existing files", "Combining --output-dir and --output-file exits 2 with a clear stderr message"]`
+- **`verification`:** `["uv run --directory scripts/python pytest tests/test_init_task_packet.py -q passes", "uv run --directory scripts/python ruff check src/cli/init_task_packet.py src/lib/task_packet/initialization.py exits 0"]`

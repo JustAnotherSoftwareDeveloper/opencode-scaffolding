@@ -1,114 +1,55 @@
-# Proposal workspace contract
+# Proposal Workspace Contract
 
-This forward-only contract governs new or deliberately revised proposal workspaces.
-Treat historical `.proposals/` workspaces as immutable evidence, not as valid output
-shapes for new work.
-
-## Workspace Shape
+## Directory Layout
 
 ```text
-.proposals/<epoch-ms>-<summary-slug>/
+.proposals/<epoch-ms>-<slug>/
   PROPOSAL.md
-  <declared-source-category>/
+  <category>/
     <copied-source-file>
 ```
 
-`PROPOSAL.md` is the only authored root document. Create a source-category directory
-only when it contains supplied files. New workspaces must not contain numbered decision
-files, separate implementation or source indexes, unindexed companion documents, or
-active legacy aliases.
+- `<epoch-ms>` is a 13-digit Unix epoch-millisecond timestamp; `<slug>` is lowercase ASCII kebab-case. Never overwrite an existing proposal directory.
+- `PROPOSAL.md` is the sole authored document in the workspace root. Do not create legacy numbered files (`01-*.md`, `10-implementation.md`, `11-supporting-sources.md`, `implementation.md`, `INDEX.md`, `metadata.md`) or separate companion summaries.
+- Allowed source categories: `analysis`, `research`, `requirements`, `design`, `notes`, and `other`. Create a category directory only when it contains copied files.
 
-The workspace name starts with a 13-digit epoch-millisecond prefix, followed by a
-hyphen and a lowercase kebab-case slug. Creation must not replace an existing
-workspace.
+## Safe Source Copying
 
-## Source Path and File Safety
-
-Each supplied source path must resolve from `$CWD` to a regular file inside `$CWD`.
-Reject directories, devices, sockets, missing paths, absolute manifest paths, path
-traversal, duplicate identities, and symlinks whose resolved target leaves `$CWD` or
-the allowed source boundary. A safe symlink may be read only when its resolved target
-is a regular file inside the allowed boundary; the copied result is a regular file.
-
-Copy each source without modifying bytes. Preserve its filename unless a deterministic
-collision suffix is required; block when distinct identity cannot be preserved. Allow
-only the caller-declared top-level source categories and create no empty categories.
+- Resolve every supplied source path from `$CWD` and confirm it is a regular file inside `$CWD` before creating the workspace.
+- Reject missing paths, directories, devices/sockets, `..` traversal, duplicate source identities, and symlinks whose resolved target escapes `$CWD`. If a safe symlink resolves to a regular file inside `$CWD`, copy its contents as a regular file.
+- Copy source files byte-for-byte without modifying them or the originals. Preserve filenames unless a deterministic collision suffix (e.g., `-2`) is needed.
 
 ## Frontmatter
 
-`PROPOSAL.md` contains valid YAML frontmatter with exactly the supported proposal
-metadata needed by the operation:
+Every `PROPOSAL.md` begins with valid YAML frontmatter containing these seven required fields:
 
-- `title`, `slug`, `created`, and `created-at` identify the artifact;
-- `status` records lifecycle state;
-- `readiness` records evidence and decision closure;
-- `decision-owner` identifies the responsible authority; and
-- `source-documents` lists every copied source by safe workspace-relative path.
+- `title` — Human-readable proposal title.
+- `slug` — Lowercase kebab-case slug matching the workspace directory.
+- `created` — Epoch-millisecond timestamp string.
+- `created-at` — UTC ISO-8601 timestamp (e.g., `2026-12-14T18:00:00Z`).
+- `status` — Lifecycle state: `draft` (default for new proposals), `accepted`, `rejected`, or `superseded`.
+- `readiness` — Evidence and decision closure:
+  - `not-ready` — Recommendation, evidence, or implementation boundary is still incomplete or blocked by unresolved questions/gaps.
+  - `review-ready` — Coherent and reviewable; residual `Open Question:` items are resolved, though non-blocking or tracked evidence gaps may still need review.
+  - `decision-ready` — No unresolved blocking `Evidence Gap:` or blocking `Open Question:` remains; ready to accept or plan from.
+- `source-documents` — Non-empty YAML list of safe workspace-relative paths for every copied source file.
 
-New workspaces start with `status: draft`. Readiness is one of `not-ready`,
-`review-ready`, or `decision-ready`. Validate status and readiness independently.
-Readiness is not approval or acceptance, and this contract does not infer or mutate an
-authorized lifecycle transition.
+Keep `status` and `readiness` independent: reaching `decision-ready` records evidence closure, not automatic acceptance or execution.
 
-## Source Manifest and Sources Identity
+## Source Manifest Reconciliation
 
-Frontmatter `source-documents` is the canonical copied-source manifest. Every entry:
+Frontmatter `source-documents`, the copied regular files on disk, and internal relative links under `## Sources` must match 1:1:
 
-1. is a normalized safe relative path;
-2. resolves to one copied regular file inside the workspace;
-3. appears exactly once as an internal link under `Sources`; and
-4. has no second alias or duplicate identity.
+- Every `source-documents` entry must be a safe relative path resolving to a copied regular file inside the workspace, and appear **exactly once** as an internal Markdown link under `## Sources`.
+- Every internal link under `## Sources` must appear in `source-documents` with no duplicates.
+- External URLs (bibliographic references, upstream docs) may appear under `## Sources` without being listed in `source-documents`.
 
-Every copied source must have one manifest entry and one matching internal `Sources`
-entry. Internal source sets therefore reconcile exactly in both directions. External
-bibliography entries may appear under `Sources` but are not manifest entries. Missing,
-extra, duplicate, unsafe, or mismatched entries are workspace violations.
+## Validation Command (`lint-md`)
 
-Caller-supplied persisted research packet files are predecessor source artifacts, not
-proposal-authored documents. Copy each supplied packet file unchanged under its
-caller-declared, allowed top-level source category (normally `research/`) and reconcile
-it like any other copied source: one safe `source-documents` entry and one matching
-internal `Sources` link. External URLs and bibliographic records in the packet's
-`sources.md` are references, not copied files or manifest entries.
+Run the workspace validator after writing or revising `PROPOSAL.md`:
 
-## Document Structure
+```bash
+bun ~/.config/opencode/scripts/node/src/cli/lint-md.ts "$PROPOSAL_DIR"
+```
 
-Require unique H2 headings in this order: `Table of Contents`, `Recommendation`,
-`Technical Rationale`, `Questions`, optional domain-specific H2 sections,
-`Options Considered`, `Implementation Details`, `Verification Criteria`, and `Sources`.
-Optional H2 sections may appear only in the indicated position and only when they add
-decision-relevant technical detail.
-
-The table of contents must:
-
-- contain every H2 exactly once and in document order;
-- omit its own heading and avoid self-reference;
-- use internal anchors that resolve to unique headings;
-- contain no stale or broken entries; and
-- include H3 entries only for major technical workstreams, in their document order.
-
-Relative Markdown links must resolve inside the workspace or to explicit external URLs.
-
-## Evidence and Questions
-
-Use `Assumption:` for an unverified decision dependency, `Evidence Gap:` for unavailable
-material research evidence, and `Open Question:` only for a residual engineering
-decision after research. An open question identifies the decision-maker, choices, and
-deferral consequence. Do not add proposal-only aliases for these machine-stable labels.
-
-Unresolved owner decisions prevent `review-ready`. Blocking evidence gaps prevent
-`decision-ready`. Deterministic validation may detect labels and declared state but
-cannot decide whether prose is technically correct or a question is genuinely
-researchable; human review owns those judgments.
-
-## Publication Integrity
-
-Published output contains no unresolved placeholder, authoring comment, template
-instruction, duplicate heading, stale link, undeclared copied source, legacy authored
-artifact, unsupported section alias, command sequence, assignment, estimate, or generic
-runbook/lifecycle content. `Implementation Details` may name concrete commands or paths
-as affected interfaces but must not become an execution procedure.
-
-Validation must report deterministic violations with stable identities and locations
-when available. Human review separately evaluates recommendation quality, technical
-completeness, prose, researchability, and reader comprehension.
+`lint-md` checks frontmatter validity and required fields, exact H2 order and uniqueness, TOC completeness/order/anchors (no self-link), 1:1 `source-documents` ↔ `Sources` reconciliation, broken or escaping relative links, leftover `{{...}}` placeholders or HTML comments, legacy root artifacts, and `no-tables`. Passing `lint-md` confirms structural conformance only; review technical accuracy, completeness, and trade-offs separately.

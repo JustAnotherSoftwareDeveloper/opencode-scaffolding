@@ -22,6 +22,8 @@ CONSUMERS = (
     "skill-factory",
     "skill-reviewer",
     "generic-executor",
+    "breakdown-tasks",
+    "proposal",
     "plan-writer",
     "plan-audit",
 )
@@ -78,119 +80,27 @@ def test_cross_references_resolve_within_the_named_passive_skill(
             )
 
 
-@pytest.mark.parametrize("workflow", ("plan-writer",))
-def test_planning_and_documentation_require_actual_skill_tool_loads(
-    workflow: str,
-) -> None:
-    """Verify planning workflows load selected skills through the skill tool."""
-    text = (SKILLS / workflow / "SKILL.md").read_text(encoding="utf-8")
-    _assert_planning_load_obligations(text)
+def test_plan_writer_loads_shared_semantics_and_planning_skills() -> None:
+    """Verify plan-writer collects and loads task-contract and planning."""
+    text = (SKILLS / "plan-writer" / "SKILL.md").read_text(encoding="utf-8")
+    lowered = " ".join(text.split()).lower()
+    assert "collect-skills --class planning" in lowered
+    assert "collect-skills --class documentation" in lowered
+    assert "load `task-contract` via the `skill` tool" in lowered
+    assert "load each via the `skill` tool" in lowered
+    assert "markdown-writing-guide -> reference/writing-quality.md" in lowered
+    assert "block on non-zero exit" in lowered
 
 
 def test_breakdown_tasks_loads_planning_skills_via_skill_tool() -> None:
-    """Verify breakdown-tasks collects and loads planning skills."""
+    """Verify breakdown-tasks collects and loads planning and task-contract."""
     text = (SKILLS / "breakdown-tasks" / "SKILL.md").read_text(encoding="utf-8")
     lowered = " ".join(text.split()).lower()
     assert "collect-skills --class planning" in lowered
+    assert "load `task-contract` via the `skill` tool" in lowered
     assert "load each via the `skill` tool" in lowered
     assert "reading `skill.md` does not substitute for loading it" in lowered
     assert "block on an absent winner, stale path, or load failure" in lowered
-
-
-@pytest.mark.parametrize("workflow", ("plan-writer",))
-@pytest.mark.parametrize("obligation", ("load", "failure"))
-def test_planning_load_policy_rejects_missing_load_or_failure_block(
-    workflow: str, obligation: str
-) -> None:
-    """Guard the policy assertions against losing either key obligation."""
-    text = (SKILLS / workflow / "SKILL.md").read_text(encoding="utf-8")
-    if obligation == "load":
-        text = re.sub(
-            r"(?i)load each selection\s+with the skill tool", "", text
-        )
-        text = re.sub(r"(?i)load each with the skill tool", "", text)
-    else:
-        text = re.sub(
-            r"(?i)block on an absent name, stale path, or load failure",
-            "",
-            text,
-        )
-        text = re.sub(
-            r"(?i)block on an absent name, stale path, class mismatch, "
-            r"or load failure",
-            "",
-            text,
-        )
-
-    with pytest.raises(AssertionError):
-        _assert_planning_load_obligations(text)
-
-
-def _assert_planning_load_obligations(text: str) -> None:
-    """Check current workflow semantics without pinning incidental wording."""
-    headings = re.findall(r"(?m)^\s*\d+\. \*\*([^*]+)\*\*", text)
-    assert any(
-        "Select and load planning skills" in heading for heading in headings
-    )
-    planning_match = re.search(
-        r"(?ms)^\s*\d+\. \*\*Select and load planning skills\.?\*\*\.?(.*?)"
-        r"(?=^\s*\d+\. \*\*Collect operation skills)",
-        text,
-    )
-    assert planning_match, (
-        "planning selection must precede operation collection"
-    )
-    planning = " ".join(planning_match.group(1).split()).lower()
-    assert "skill tool" in planning and re.search(r"\bload\b", planning)
-    assert re.search(r"\bblock\b", planning)
-    assert "load failure" in planning or (
-        "failed required skill load" in planning
-    )
-    assert re.search(
-        r"reading .*skILL\.md.*(not|does not).*load", planning, re.I
-    )
-
-    docs_collection = re.search(
-        r"(?mi)^\s*\d+\. \*\*Collect documentation skills[^\n]*", text
-    )
-    shared_load = re.search(
-        r"(?mi)^\s*\d+\. \*\*Load shared (?:documentation|task and writing)"
-        r"[^\n]*",
-        text,
-    )
-    assert docs_collection and shared_load
-    assert docs_collection.start() < shared_load.start()
-    shared_section = text[shared_load.start() :]
-    shared_section = (
-        shared_section.split("\n\n", 1)[0]
-        + " "
-        + " ".join(shared_section.split()[0:120])
-    )
-    assert "task-contract" in shared_section
-    assert "skill tool" in shared_section
-    assert re.search(r"\bload\b", shared_section, re.I)
-    assert re.search(r"(?i)block on .*load failure", shared_section)
-    assert re.search(r"(?i)non-transitive", shared_section)
-    assert "markdown-writing-guide" in shared_section
-    assert "skill tool" in shared_section
-    assert "reference/writing-quality.md" in shared_section
-
-    verification_match = re.search(
-        r"(?ims)\bverify selected contracts\b(.*?)(?=^\s*\d+\. |\Z)",
-        text,
-    )
-    assert verification_match
-    assert text.lower().count("verify selected contracts") == 1
-    verification = " ".join(
-        ("verify selected contracts" + verification_match.group(1)).split()
-    ).lower()
-    assert "documentation skill" in verification
-    assert "skill tool" in verification
-    assert "reading" in verification and "skill.md" in verification
-    assert "not a load" in verification or (
-        "does not substitute for loading" in verification
-    )
-    assert "non-transitive" in text.lower()
 
 
 def test_cross_reference_policy_is_indexed_and_loads_before_resolution() -> (
@@ -218,21 +128,13 @@ def test_cross_reference_policy_is_indexed_and_loads_before_resolution() -> (
 
 def test_plan_audit_routes_to_audit_directory() -> None:
     """Verify audits load task-contract guidance and use the audit directory."""
-    text = (SKILLS / "plan-audit/SKILL.md").read_text(encoding="utf-8")
-    text = " ".join(text.split())
-    assert "load the exact fresh `task-contract` documentation winner" in text
-    assert "skill tool before semantic checks" in text
-    assert "reading `SKILL.md` is not a substitute for a load" in text
-    assert (
-        "`auditOutput` resolves beneath the repository-root `.audit/` directory"
-        in text
+    text = " ".join(
+        (SKILLS / "plan-audit/SKILL.md").read_text(encoding="utf-8").split()
     )
-    assert (
-        "Keep the report external to all audited trees and beneath the "
-        "repository-root "
-        "`.audit/` directory"
-    ) in text
-    assert "Do not create the parent, overwrite an existing report" in text
+    assert "Load `task-contract` via the `skill` tool" in text
+    assert "task-contract -> reference/slicing-and-granularity.md" in text
+    assert "repository-root `.audit/`" in text
+    assert "never overwriting an existing report" in text
     assert ".analysis/" not in text
 
 

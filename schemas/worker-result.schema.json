@@ -36,7 +36,7 @@
           "uniqueItems": true
         },
         "planning": {
-          "description": "Optional: loaded class: planning skills (used only by decomposer / breakdown-tasks; omit or [] for ordinary worker tasks).",
+          "description": "Optional: loaded passive class: planning skills (e.g., during decomposer / breakdown-tasks or worker tasks whose workflow needs planning context).",
           "type": "array",
           "items": {
             "type": "string",

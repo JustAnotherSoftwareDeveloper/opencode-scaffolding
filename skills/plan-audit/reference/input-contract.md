@@ -1,45 +1,20 @@
-# Input Contract
+# Plan Audit Input Contract
 
-## Normalized Object
+## Required and Optional Inputs
 
-The operation accepts one object with these fields:
+- **`planDir` (required):** Path to an existing `.plans/<epoch-ms>-<slug>/` workspace inside the repository root containing `tasks.json`, optional `tasks.md`, and copied sources.
+- **`proposalDir` (required):** Path to the authoritative `.proposals/<epoch-ms>-<slug>/` baseline containing a regular `PROPOSAL.md` file (valid YAML frontmatter, canonical 8 H2 sections, and every file listed in `source-documents`).
+- **`auditOutput` (optional):** Destination Markdown file path under repository-root `.audit/`. When omitted, default to `.audit/<epoch-ms>-<plan-slug>.md`.
 
-- `planWorkspace` — resolved directory containing the plan brief or summary,
-  `tasks.json`, `tasks.md` when present, copied sources, and declared metadata.
-- `proposalBaseline` — an object with `mode` and `root`. `mode` is
-  `authoritative` or `copied-snapshot`.
-- `assignmentInventory` — an optional path or object containing a persisted skill
-  inventory. It is historical comparison evidence only.
-- `auditOutput` — a new caller-declared Markdown path that resolves beneath the
-  repository-root `.audit/` directory.
+## Output and Read-Only Boundaries
 
-Declare the report beneath the repository-root `.audit/` directory. Do not place it
-in `.evidence/`, the plan workspace, or another directory. Prepare the parent before
-invocation; the audit does not create it or silently choose another destination.
+- `auditOutput` must resolve strictly beneath `<repo-root>/.audit/`, outside `planDir`, `proposalDir`, and any skill directory.
+- Auto-create `<repo-root>/.audit/` when absent.
+- Never overwrite an existing report file; block if `auditOutput` already exists.
+- The audit report is the **only** file written. Never create, edit, or delete files inside `planDir`, `proposalDir`, or copied source directories.
 
-An authoritative baseline must contain `PROPOSAL.md` with valid YAML frontmatter
-(`title`, `slug`, `status`, `readiness`, `decision-owner`, `source-documents`),
-the required H2 sections (`Recommendation`, `Technical Rationale`, `Questions`,
-`Options Considered`, `Implementation Details`, `Verification Criteria`,
-`Sources`), and every frontmatter-declared copied source file. The audit records
-status, readiness, and declared sources as evidence facts; none is treated as
-approval.
+## Snapshot Integrity and Drift Detection
 
-The copied-snapshot exception additionally requires an explicit unavailable or
-unreadable reason, `originIdentity`, `captureTime`, and a manifest covering every
-snapshot file. The copied snapshot must pass the same PROPOSAL.md section,
-frontmatter, and source-documents index checks. When both baselines are supplied,
-the authoritative tree remains the comparison baseline; any difference between the
-authoritative tree and copied snapshot is a proposal-compliance source-drift finding.
-
-## Boundary
-
-The report parent must already exist and the target must not exist. The resolved
-report must be beneath the repository-root `.audit/` directory and outside every plan,
-proposal, copied snapshot, persisted inventory, and selected skill tree. Block if the
-caller-declared path does not satisfy these constraints; do not choose an alternate
-destination.
-
-The operation snapshots all readable regular files before checks and verifies their
-SHA-256 digest and byte length again before writing. A changed file blocks the check
-that depends on it. The report is the only write.
+1. Before running checks, `scripts/plan_audit.py` computes a sorted SHA-256 manifest (`label`, relative `path`, `bytes`, `sha256`) covering every regular file in `planDir` and `proposalDir`.
+2. Immediately before emitting results, the verifier recomputes the manifest and compares both snapshots byte-for-byte.
+3. Any added, removed, or modified file during the audit emits a `BLOCKED` integrity finding (`INT-INPUT-DRIFT`) and marks affected checks `BLOCKED`.

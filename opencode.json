@@ -165,6 +165,17 @@
         "question": "deny"
       }
     },
+    "planner": {
+      "description": "Direct primary agent for research, analysis, decision proposals, source-preserving task plans, and optional read-only plan audits.",
+      "mode": "primary",
+      "model": "openai/gpt-6.2-sol",
+      "variant": "high",
+      "prompt": "{file:./agents/planner.md}",
+      "permission": {
+        "*": "allow",
+        "task": "deny"
+      }
+    },
     "worker": {
       "description": "Execution-first subagent for one delegated task packet.",
       "mode": "subagent",
