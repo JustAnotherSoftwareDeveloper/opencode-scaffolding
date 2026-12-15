@@ -9,7 +9,8 @@ import pytest
 from click.testing import CliRunner
 
 from cli.init_task_packet import main
-from lib.task_packet import initialization as task_packet_initialization
+from lib.shared import files as shared_files
+from lib.task_packets import initialize as task_packet_initialization
 
 pytestmark = pytest.mark.integration
 
@@ -250,7 +251,7 @@ def test_environment_failures_return_code_three_without_publication(
             )
         elif failure == "write":
             monkeypatch.setattr(
-                task_packet_initialization.os,
+                shared_files.os,
                 "fsync",
                 lambda *_: (_ for _ in ()).throw(OSError("disk full")),
             )

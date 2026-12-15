@@ -1,68 +1,55 @@
-# Scripts Workspace
+# Centralized Scripts Workspaces (`scripts/`)
 
-This directory contains repeatable helper scripts for OpenCode skills and orchestration workflows. Keep helpers small, deterministic, and safe to call from automation.
+All deterministic helper scripts for OpenCode skills and orchestration workflows live exclusively under `scripts/` — never inside `skills/<name>/` or ad-hoc folders (enforced automatically by `check-skill` rule `SCRIPT-001`; non-executable starter templates use `.tmpl`).
 
-## Layout
+## Runtime Workspaces & Escalation Ladder
 
-```text
-scripts/
-  shell/   # Bash/shell helpers, invoked through Make
-  python/  # Python helpers, invoked through uv
-  node/    # TypeScript helpers, invoked through Bun
-```
+1. **`scripts/python/` (Default — `uv` + Hatchling + Click):**
+   - Grouped `src/{lib,cli}` layout: expansive, shared-by-default capability packages (`src/lib/<capability>/__init__.py` with `__all__` + `src/lib/shared/`) and thin registered Click adapters (`src/cli/<snake_name>.py`).
+   - Registered CLIs: `check-skill`, `collect-skills`, `init-task-packet`, `plan-audit`, `render-task-markdown`, `validate-skill-meta`, `validate-task-structure`.
+2. **`scripts/node/` (Ecosystem-only — Bun + TypeScript + `cleye`):**
+   - Used only when core logic requires npm/JS ecosystem APIs (`remark`, `mdast`, TypeScript/AST tooling).
+   - Grouped `src/{lib,cli}` layout (`src/lib/<capability>/index.ts` explicit named re-exports + strictly domain-neutral `src/lib/shared/`) and unit-testable `src/cli/` adapters (`lint-md.ts`).
+3. **`scripts/shell/` (Last resort — thin `Makefile`-driven macOS Bash 3.2):**
+   - Thin executable wrappers in `src/` (≤ 150 lines) backed by minimal `lib/shared/common.sh` (`EXIT_*`, `die`/`err`/`info`, `require`, `register_cleanup`) and unified Bats tests in `tests/`.
 
-Each runtime workspace uses the same convention:
+## Script-Root Override Precedence
 
-- `src/`: executable entry points called by Make, uv, npm, or Bun.
-- `lib/`: reusable modules/libraries imported or sourced by entry points.
+All three runtimes follow the same three-tier override order:
+
+1. Non-empty `OPENCODE_SCRIPTS_PYTHON`, `OPENCODE_SCRIPTS_NODE`, or `OPENCODE_SCRIPTS_SHELL` environment variable (`env-var`).
+2. Project-local `<project-root>/.opencode/scripts/<runtime>` when that directory exists (`project-local`).
+3. Global fallback `~/.config/opencode/scripts/<runtime>` (`global`).
 
 ## Invocation Patterns
 
-Shell (bash):
+- **Python CLI against caller's workspace CWD** (preserves `.tasks/`, `.plans/`, `.audit/` paths):
+  ```sh
+  uv run --project ~/.config/opencode/scripts/python <entry-point> [args]
+  ```
+- **Python workspace checks / tests** (changes CWD to `scripts/python/`):
+  ```sh
+  uv run --directory ~/.config/opencode/scripts/python pytest -q
+  ```
+- **Bun + TypeScript:**
+  ```sh
+  bun run --cwd ~/.config/opencode/scripts/node lint:md -- <target>
+  bun ~/.config/opencode/scripts/node/src/cli/lint-md.ts <target>
+  ```
+- **Shell via Make:**
+  ```sh
+  make -C ~/.config/opencode/scripts/shell run-<name>
+  ```
 
-```bash
-make -C scripts/shell help
-make -C scripts/shell run
+## Verification Gates (100% Unit Coverage Across All Runtimes)
+
+Run from the repository root:
+
+```sh
+make check-scripts       # Runs check-python, check-node, and check-shell
+make check-python        # ruff format/check, pyright, 100% unit pytest coverage, full pytest
+make check-node          # tsc --noEmit, biome check src/ tests/, 100% unit Bun coverage, full test
+make check-shell         # shellcheck, shfmt -d, bats, 100% bashcov line coverage
+make validate-skill-meta # Sweep SKILL.md frontmatter across all skills
+make check-skill SKILL=skills/<name>
 ```
-
-All bash helpers are invoked through the `scripts/shell/Makefile` using the `make -C scripts/shell <target>` pattern. This keeps invocation consistent regardless of the working directory.
-
-**Resolution order** — when resolving a bash helper, the following three-tier order is used:
-
-1. `OPENCODE_SCRIPTS_SHELL` environment variable (explicit override, highest priority).
-2. Project-local: `scripts/shell/` within the current project.
-3. Global: `~/.config/opencode/scripts/shell/` fallback.
-
-TypeScript/Node with Bun:
-
-```bash
-bun run --cwd scripts/node help
-```
-
-Python with uv:
-
-```bash
-uv run --directory scripts/python python --version
-uv sync --project scripts/python
-uv run --project scripts/python example
-```
-
-
-Run `uv sync --project scripts/python` after dependency or script-target changes. The Python workspace now has deliberate validation dependencies, so `scripts/python/uv.lock` should be kept with the workspace for reproducible validator execution.
-
-## Script Contract
-
-Scripts intended for skills should:
-
-- Be non-interactive.
-- Exit non-zero on failure.
-- Write errors to stderr.
-- Avoid reading or writing outside paths explicitly passed by the caller.
-- Avoid hardcoded secrets or environment-specific paths.
-- Prefer stable machine-readable output when a skill will parse results.
-
-## Dependency Policy
-
-Only add dependencies when a helper needs them and the dependency choice has been reviewed. The Python validators use `PyYAML` and `jsonschema`, with `pyright` as a dev dependency; keep `scripts/python/uv.lock` updated when these dependencies change.
-
-**Bash/shell dependencies** must be system packages installed via the platform package manager (`apt` on Debian/Ubuntu, `brew` on macOS). Do not commit project-local vendored binaries. The `scripts/shell/Makefile` should expose a `deps-check` target that verifies required system packages are present and reports missing ones with install instructions.

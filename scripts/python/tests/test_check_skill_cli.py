@@ -235,7 +235,7 @@ def test_cli_reports_a_producer_error(
     destination = tmp_path / "missing" / "selected.bin"
     result = invoke(runner, repo, "skills/demo", destination)
     assert result.exit_code == 1
-    assert "cannot create the selected-path stream" in result.output
+    assert "cannot write the selected-path stream" in result.output
 
 
 def test_cli_reports_an_unexpected_adapter_failure(
@@ -286,9 +286,8 @@ def test_module_invocation_needs_no_registered_entrypoint(
     assert str((skill / "SKILL.md").resolve()).encode() in payload
 
 
-def test_pyproject_does_not_register_a_check_skill_entrypoint() -> None:
-    """The module invocation contract leaves ``[project.scripts]`` unchanged."""
+def test_pyproject_registers_check_skill_entrypoint() -> None:
+    """Verify ``check-skill`` is registered under ``[project.scripts]``."""
     text = (PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     scripts = text.split("[project.scripts]", 1)[1].split("\n[", 1)[0]
-    assert "check-skill" not in scripts
-    assert "check_skill" not in scripts
+    assert 'check-skill = "cli.check_skill:main"' in scripts

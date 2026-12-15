@@ -1,24 +1,11 @@
-r"""Emit the canonical selected-skill path stream for the Bun skill profile.
-
-Invoke from the project context with:
-
-  uv run --project scripts/python python -m cli.check_skill \\
-      --root <effective-repo-root> --skill <workspace-or-file> \\
-      [--require-list reference/a.md:reference/b.md] \\
-      --selected-paths <stream-file>
-
-Exit codes:
-  0 -- Clean or advisory canonical result; the selected-path stream was written.
-  1 -- Canonical rule error, no selected paths, or a producer failure.
-  2 -- Invalid root, skill, require-list, or option input (Click also uses 2).
-"""
+"""CLI entry point for check-skill."""
 
 from __future__ import annotations
 
 import click
 
-from lib.skill_validator.canonical.diagnostics import Diagnostic
-from lib.skill_validator.canonical.transport import (
+from lib.skill_validator import (
+    Diagnostic,
     InvalidInputError,
     ProducerError,
     SelectionError,
@@ -87,5 +74,5 @@ def main(
         click.echo(format_diagnostic(diagnostic), err=True)
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     main()

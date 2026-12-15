@@ -170,7 +170,7 @@ describe("heading-outline CLI", () => {
 
 Bun measures coverage using **JavaScriptCore's native coverage engine**, not `c8` (so
 `/* c8 ignore */` pragmas are ignored). `scripts/node/bunfig.toml` enforces **100% line
-and function coverage** (`coverageThreshold = { line = 1.0, function = 1.0 }`) on unit
+and function coverage** (`coverageThreshold = { lines = 1.0, functions = 1.0 }`) on unit
 tests so uncovered lines fail the gate non-zero.
 
 - **Anti-gaming discipline:** Assert observable return values, thrown errors, JSON

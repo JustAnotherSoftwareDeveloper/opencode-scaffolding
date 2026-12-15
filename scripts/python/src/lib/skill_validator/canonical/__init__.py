@@ -12,6 +12,8 @@ Rule ownership in this package:
   :mod:`links`
 - ``REF-001`` canonical cross-skill reference grammar: :mod:`references`
 - ``ROUTE-001`` disclosure route witnesses: :mod:`routes`
+- ``SCRIPT-001`` centralized-only script placement (zero executable scripts
+  under ``skills/<name>/``): :mod:`scripts`
 
 ``PLACE-001`` and ``TABLE-001`` are intentionally absent; the Bun skill
 profile owns them. Voice, description-prefix, and examples-heading checks are
@@ -47,6 +49,7 @@ from .routes import (
     check_disclosure_routes,
 )
 from .scope import SkillWorkspace, discover_workspace
+from .scripts import FORBIDDEN_SCRIPT_SUFFIXES, check_no_stray_scripts
 
 IMPLEMENTED_RULES = frozenset(
     {
@@ -57,6 +60,7 @@ IMPLEMENTED_RULES = frozenset(
         "LINK-001",
         "REF-001",
         "ROUTE-001",
+        "SCRIPT-001",
     }
 )
 EXTERNAL_RULES = frozenset({"PLACE-001", "TABLE-001"})
@@ -71,6 +75,7 @@ REVIEW_ONLY_RULES = frozenset(
 
 __all__ = [
     "EXTERNAL_RULES",
+    "FORBIDDEN_SCRIPT_SUFFIXES",
     "IMPLEMENTED_RULES",
     "REVIEW_ONLY_RULES",
     "Diagnostic",
@@ -83,6 +88,7 @@ __all__ = [
     "check_disclosure_routes",
     "check_frontmatter",
     "check_link_closure",
+    "check_no_stray_scripts",
     "check_passive_role",
     "check_step_shape",
     "discover_workspace",
@@ -129,6 +135,7 @@ def validate_workspace(
             workspace, required_details=tuple(required_details)
         )
     )
+    diagnostics.extend(check_no_stray_scripts(workspace))
     return sort_diagnostics(diagnostics)
 
 

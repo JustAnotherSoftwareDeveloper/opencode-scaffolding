@@ -10,15 +10,17 @@ import pytest
 from click.testing import CliRunner
 
 from cli.validate_task_structure import main
-from lib.schema import load_schema
-from lib.validate_task_structure import (
-    _validate_execution_steps,
-    _validate_file_array,
+from lib.shared import load_schema
+from lib.task_packets import (
     auto_fix,
     auto_fix_task_structure,
     validate,
+    validate_root,
 )
-from lib.validate_task_structure.core import validate_root
+from lib.task_packets.validate import (
+    _validate_execution_steps,
+    _validate_file_array,
+)
 
 SCHEMA_PATH = (
     Path(__file__).resolve().parents[3] / "schemas" / "task-packet.schema.json"

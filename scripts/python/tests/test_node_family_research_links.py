@@ -73,9 +73,7 @@ def test_final_skill_internal_and_external_links_are_allowed() -> None:
     assert _research_references([("sample.md", text)]) == []
 
 
-def test_every_final_node_family_markdown_document_has_no_research_reference() -> (
-    None
-):
+def test_every_node_family_markdown_has_no_research_reference() -> None:
     """Scan every entrypoint and progressive disclosure, including new files."""
     assert len(FAMILY) == 8
 

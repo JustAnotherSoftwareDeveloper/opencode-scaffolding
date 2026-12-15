@@ -1,4 +1,4 @@
-"""Focused contract tests for the collect-skills publication boundary."""
+"""CLI integration tests for collect-skills."""
 
 from __future__ import annotations
 
@@ -9,12 +9,13 @@ import pytest
 from click.testing import CliRunner
 
 from cli.collect_skills import main
-from lib.collect_skills.discovery import discover_skills_from_root
-from lib.collect_skills.models import Skill, SkillIndex
+from lib.skill_catalog import CatalogDiscoveryError, Skill, SkillIndex
+from lib.skill_catalog import discovery as catalog_discovery
+
+pytestmark = pytest.mark.integration
 
 
-def _populate(index: object, **_: object) -> None:
-    assert isinstance(index, SkillIndex)
+def _populate(index: SkillIndex, **_: object) -> None:
     index.add(
         Skill(
             name="alpha",
@@ -35,111 +36,81 @@ def _populate(index: object, **_: object) -> None:
     )
 
 
-class TestCollectSkillsCli:
-    """Test CLI output, filtering, and failure behavior."""
+def test_stdout_is_json_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep verbose CLI stdout strictly valid JSON."""
+    monkeypatch.setattr(catalog_discovery, "discover_all_skills", _populate)
+    result = CliRunner().invoke(main, ["--verbose"])
+    assert result.exit_code == 0
+    assert result.stderr == ""
+    assert [item["name"] for item in json.loads(result.stdout)] == [
+        "alpha",
+        "beta",
+    ]
 
-    @pytest.mark.integration
-    def test_stdout_is_json_only(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Verify verbose CLI output stays JSON-only on stdout."""
-        monkeypatch.setattr("cli.collect_skills.discover_all_skills", _populate)
-        result = CliRunner().invoke(main, ["--verbose"])
-        assert result.exit_code == 0
-        assert result.stderr == ""
-        assert [item["name"] for item in json.loads(result.output)] == [
-            "alpha",
-            "beta",
-        ]
 
-    @pytest.mark.integration
-    def test_filter_runs_after_discovery_finalization(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Verify class filtering follows discovery finalization."""
-        calls: list[str] = []
+def test_class_filter_returns_matching_skills(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Filter collected skills by --class after finalization."""
+    monkeypatch.setattr(catalog_discovery, "discover_all_skills", _populate)
+    result = CliRunner().invoke(main, ["--class", "operation"])
+    assert result.exit_code == 0
+    assert [item["name"] for item in json.loads(result.stdout)] == ["alpha"]
 
-        def discover(index: object, **kwargs: object) -> None:
-            calls.append("finalize")
-            _populate(index, **kwargs)
 
-        monkeypatch.setattr("cli.collect_skills.discover_all_skills", discover)
-        result = CliRunner().invoke(main, ["--class", "operation"])
-        assert result.exit_code == 0
-        assert calls == ["finalize"]
-        assert [item["name"] for item in json.loads(result.output)] == ["alpha"]
+def test_failure_leaves_no_partial_destination(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Emit Error on stderr and leave no partial file on discovery error."""
+    destination = tmp_path / "inventory.json"
 
-    @pytest.mark.integration
-    def test_failure_has_no_partial_destination(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        """Verify failed discovery leaves no partial output file."""
-        destination = tmp_path / "inventory.json"
+    def fail(*_: object, **__: object) -> None:
+        raise CatalogDiscoveryError("bad metadata")
 
-        def fail(*_: object, **__: object) -> None:
-            raise ValueError("bad metadata")
+    monkeypatch.setattr(catalog_discovery, "discover_all_skills", fail)
+    result = CliRunner().invoke(main, ["--output", str(destination)])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "Error: bad metadata" in result.stderr
+    assert not destination.exists()
 
-        monkeypatch.setattr("cli.collect_skills.discover_all_skills", fail)
-        result = CliRunner().invoke(main, ["--output", str(destination)])
-        assert result.exit_code == 1
-        assert result.stdout == ""
-        assert "Error:" in result.stderr
-        assert not destination.exists()
 
-    @pytest.mark.integration
-    def test_output_replaces_atomically(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        """Verify output publication atomically replaces its destination."""
-        monkeypatch.setattr("cli.collect_skills.discover_all_skills", _populate)
-        destination = tmp_path / "inventory.json"
-        destination.write_text("old", encoding="utf-8")
+def test_output_replaces_atomically(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Atomically replace an existing --output destination."""
+    monkeypatch.setattr(catalog_discovery, "discover_all_skills", _populate)
+    destination = tmp_path / "inventory.json"
+    destination.write_text("old", encoding="utf-8")
 
-        result = CliRunner().invoke(main, ["--output", str(destination)])
-        assert result.exit_code == 0
-        assert result.stdout == ""
-        assert [
-            item["name"] for item in json.loads(destination.read_text())
-        ] == [
-            "alpha",
-            "beta",
-        ]
-        assert list(tmp_path.glob(".*.tmp")) == []
+    result = CliRunner().invoke(main, ["--output", str(destination)])
+    assert result.exit_code == 0
+    assert result.stdout == ""
+    assert [item["name"] for item in json.loads(destination.read_text())] == [
+        "alpha",
+        "beta",
+    ]
+    assert list(tmp_path.glob(".*.tmp")) == []
 
-    @pytest.mark.integration
-    def test_builtin_manifest_option_is_removed(self) -> None:
-        """Verify the removed builtins-manifest option is rejected."""
-        result = CliRunner().invoke(
-            main, ["--builtins-manifest", "manifest.json"]
-        )
-        assert result.exit_code != 0
-        assert "no such option" in result.output.lower()
 
-    @pytest.mark.integration
-    def test_malformed_yaml_is_aggregated_without_stdout(
-        self, tmp_path: Path
-    ) -> None:
-        """Verify malformed YAML errors are aggregated without stdout."""
-        skills = tmp_path / "skills"
-        skills.mkdir()
-        (skills / "broken").mkdir()
-        (skills / "broken" / "SKILL.md").write_text(
-            "---\nname: [unterminated\n---\n", encoding="utf-8"
-        )
-        result = CliRunner().invoke(main, ["--extra-paths", str(skills)])
-        assert result.exit_code == 1
-        assert result.stdout == ""
-        assert "discovery" in result.stderr.lower()
-
-    @pytest.mark.unit
-    def test_frontmatter_must_start_at_file_beginning(
-        self, tmp_path: Path
-    ) -> None:
-        """Verify skill frontmatter must start at the beginning of its file."""
-        root = tmp_path / "skills"
-        root.mkdir()
-        (root / "broken").mkdir()
-        (root / "broken" / "SKILL.md").write_text(
-            "comment\n---\nname: broken\n---\n", encoding="utf-8"
-        )
-        index = SkillIndex()
-        discover_skills_from_root(root, "extra", index)
-        assert not index.resolve()
+def test_malformed_yaml_fails_closed_without_stdout(tmp_path: Path) -> None:
+    """Reject malformed YAML without emitting anything on stdout."""
+    skills = tmp_path / "skills"
+    (skills / "broken").mkdir(parents=True)
+    (skills / "broken" / "SKILL.md").write_text(
+        "---\nname: [unterminated\n---\n", encoding="utf-8"
+    )
+    result = CliRunner().invoke(
+        main,
+        [
+            "--project-root",
+            str(tmp_path),
+            "--config-dir",
+            str(tmp_path / "empty-config"),
+            "--extra-paths",
+            str(skills),
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "Error:" in result.stderr

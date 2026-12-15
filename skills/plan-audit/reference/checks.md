@@ -1,10 +1,10 @@
 # Plan Audit Check Rules
 
-A plan audit separates **deterministic verification** (proven mechanically by `scripts/plan_audit.py`) from **semantic engineering review** (evaluated by the auditing agent using `task-contract`). Both contribute structured findings to the three check families below.
+A plan audit separates **deterministic verification** (proven mechanically by `plan-audit` under `scripts/python/`) from **semantic engineering review** (evaluated by the auditing agent using `task-contract`). Both contribute structured findings to the three check families below.
 
 ## 1. Proposal Compliance
 
-### Deterministic (`scripts/plan_audit.py`)
+### Deterministic (`plan-audit`)
 - `PROPOSAL.md` has valid YAML frontmatter with required fields (`title`, `slug`, `created`, `created-at`, `status`, `readiness`, `source-documents`), valid `readiness` (`not-ready`, `review-ready`, `decision-ready`), and non-empty `status`.
 - Canonical eight H2 sections exist once in order, and any optional H2 appears only between `Questions` and `Options Considered`.
 - `source-documents` reconciles 1:1 with internal links under `## Sources`, and every declared source file exists as a regular file inside `proposalDir`.
@@ -20,7 +20,7 @@ Hunt for concrete planning failures that regexes miss:
 
 ## 2. Task Structure, Slicing, and Dependencies
 
-### Deterministic (`scripts/plan_audit.py`)
+### Deterministic (`plan-audit`)
 - `tasks.json` passes `~/.config/opencode/schemas/task-packet.schema.json` validation cleanly.
 - Every `taskId` is unique.
 - `dependencies` forms a valid acyclic DAG: every referenced `taskId` exists in the packet, with no self-dependencies or cycles.
@@ -34,7 +34,7 @@ Hunt for concrete planning failures that regexes miss:
 
 ## 3. Skill Assignment
 
-### Deterministic (`scripts/plan_audit.py`)
+### Deterministic (`plan-audit`)
 - Fresh `collect-skills --class operation --class documentation` runs cleanly (fail-closed `BLOCKED` on failure or malformed output).
 - Every task lists 1–3 unique skill names, all exact winners in the fresh collector array whose `SKILL.md` files exist and match `name` and `class`.
 - Exact class composition: **exactly one** `class: operation` owner plus **zero to two** `class: documentation` skills. Zero owners, multiple owners, or any `planning` / `inline` / `delegated` skill fails.

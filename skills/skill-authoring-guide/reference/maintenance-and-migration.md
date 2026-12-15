@@ -45,20 +45,25 @@ make -C <effective-repo-root> check-skill 'SKILL=skills/<name>' 'REQUIRE=referen
 - `check-skill` already runs Bun's Markdown skill profile; do not add a separate per-file
   lint step.
 
-## Full-Inventory And Legacy Compatibility Checks
+## Full-Inventory Validation
 
-After migrating multiple skills, run the repository-wide metadata sweep:
+After migrating multiple skills, run the repository-wide metadata sweep from the
+repository root:
 
 ```sh
-make -C scripts/shell validate-skill-meta
+make validate-skill-meta
 ```
 
-Retained compatibility commands (not substitutes for `check-skill`):
+To check a subset of `SKILL.md` files directly without running the full `check-skill`
+gate:
 
 ```sh
 uv run --project scripts/python validate-skill-meta <paths>
-uv run --project scripts/python python -m cli.validate_skill_md skills/<name>/SKILL.md
 ```
+
+`check-skill` enforces `FM-001`, `BODY-001`, `STEP-001`, `ROLE-001`, `LINK-001`,
+`REF-001`, `ROUTE-001`, `SCRIPT-001` (zero executable scripts under `skills/`),
+`PLACE-001`, and `TABLE-001`.
 
 Historical reports and archives under `.analysis/`, `.proposals/`, `.plans/`, and
 `archive/` are preserved as history, not active skill guidance.

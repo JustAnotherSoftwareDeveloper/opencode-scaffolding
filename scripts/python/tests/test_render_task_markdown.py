@@ -8,12 +8,11 @@ from unittest.mock import patch
 
 import pytest
 
-from lib.render_task_markdown import core
-from lib.render_task_markdown.core import (
+from lib.task_packets import (
     RenderValidationError,
     render_task_markdown,
 )
-from lib.shared import schema as shared_schema
+from lib.task_packets import render as core
 
 pytestmark = pytest.mark.unit
 
@@ -53,7 +52,6 @@ def test_render_task_markdown_renders_valid_full_schema_packet(
     tmp_path: Path,
 ) -> None:
     """Verify a valid packet passes full validation and renders."""
-    assert shared_schema._HAS_JSONSCHEMA
     packet = _packet()
     output = render_task_markdown(packet, tmp_path / "tasks.md")
     content = output.read_text()
@@ -198,27 +196,10 @@ def test_render_task_markdown_rejects_invalid_packet(tmp_path: Path) -> None:
     assert not (tmp_path / "tasks.md").exists()
 
 
-def test_render_task_markdown_fails_closed_without_jsonschema(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Reject a packet before writing when full validation is unavailable."""
-    monkeypatch.setattr("lib.shared.schema._HAS_JSONSCHEMA", False)
-    packet = _packet()
-    output = tmp_path / "tasks.md"
-
-    with pytest.raises(
-        RenderValidationError, match="jsonschema is unavailable"
-    ):
-        render_task_markdown(packet, output)
-
-    assert not output.exists()
-
-
-def test_render_task_markdown_rejects_malformed_nested_packet_with_jsonschema(
+def test_render_task_markdown_rejects_malformed_nested_packet(
     tmp_path: Path,
 ) -> None:
-    """Reject invalid nested schema data when full validation is available."""
-    assert shared_schema._HAS_JSONSCHEMA
+    """Reject invalid nested schema data before writing output."""
     packet = _packet()
     packet["planningContext"]["planningSkills"] = "not-a-list"
     output = tmp_path / "tasks.md"
@@ -260,14 +241,12 @@ def test_render_task_markdown_replaces_existing_output_only_when_requested(
     assert output.read_text().startswith("# Task Plan\n")
 
 
-def test_write_text_new_cleans_up_after_link_failure(tmp_path: Path) -> None:
+def test_create_exclusive_cleans_up_after_link_failure(tmp_path: Path) -> None:
     """Verify failed atomic publication removes its temporary file."""
     output = tmp_path / "tasks.md"
     with (
-        patch(
-            "lib.render_task_markdown.core.os.link", side_effect=OSError("boom")
-        ),
+        patch("lib.shared.files.os.link", side_effect=OSError("boom")),
         pytest.raises(OSError, match="boom"),
     ):
-        core._write_text_new(output, "content\n")
-    assert list(tmp_path.glob(".tasks.md.tmp_*")) == []
+        core.render_task_markdown(_packet(), output)
+    assert list(tmp_path.glob(".tasks.md.*.tmp")) == []

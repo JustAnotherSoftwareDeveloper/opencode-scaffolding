@@ -7,7 +7,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from lib.schema import load_schema
+from lib.shared import load_schema
 
 pytestmark = pytest.mark.unit
 

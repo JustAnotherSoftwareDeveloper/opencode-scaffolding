@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.schema import load_task_packet_schema, load_worker_result_schema
-from lib.validate_task_structure.core import validate
+from lib.shared import load_task_packet_schema, load_worker_result_schema
+from lib.task_packets import validate
 
 pytestmark = pytest.mark.integration
 

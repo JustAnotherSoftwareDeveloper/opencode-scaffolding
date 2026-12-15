@@ -13,12 +13,12 @@ emitted stream, and it does not persist an authored manifest.
 
 from __future__ import annotations
 
-import contextlib
 import os
-import tempfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from lib.shared.files import atomic_write_bytes
 
 from . import validate_workspace
 from .diagnostics import Diagnostic
@@ -246,31 +246,12 @@ def encode_selected_paths(paths: Iterable[Path]) -> bytes:
 def write_selected_paths(
     paths: Sequence[Path], destination: str | Path
 ) -> Path:
-    """Write *paths* to *destination* atomically and return the target.
-
-    A temporary file in the destination directory is replaced into place, so
-    a successful write leaves only the requested output. Any temporary file
-    is removed when the write fails. No manifest or other authored file is
-    created.
-    """
+    """Write *paths* to *destination* atomically and return the target."""
     payload = encode_selected_paths(paths)
     target = Path(destination)
     try:
-        descriptor, temporary = tempfile.mkstemp(
-            prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
-        )
+        atomic_write_bytes(target, payload, create_parents=False)
     except OSError as exc:
-        raise ProducerError(
-            f"cannot create the selected-path stream: {destination}"
-        ) from exc
-    temporary_path = Path(temporary)
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(payload)
-        os.replace(temporary_path, target)
-    except OSError as exc:
-        with contextlib.suppress(OSError):
-            temporary_path.unlink(missing_ok=True)
         raise ProducerError(
             f"cannot write the selected-path stream: {destination}"
         ) from exc

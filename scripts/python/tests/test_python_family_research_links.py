@@ -1,4 +1,4 @@
-"""Reject local research provenance in the final Python-family skill documents."""
+"""Reject local research provenance in final Python-family skill documents."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def test_research_paths_and_provenance_are_rejected(text: str) -> None:
 
 
 def test_final_skill_internal_and_external_links_are_allowed() -> None:
-    """Do not flag skill-relative links, publisher URLs, or ordinary headings."""
+    """Allow skill-relative links, publisher URLs, and ordinary headings."""
     text = (
         "# Runtime And Importability\n"
         "## Limits And Evidence\n"
@@ -118,9 +118,11 @@ def test_final_skill_internal_and_external_links_are_allowed() -> None:
         "[Focused guide](reference/guide.md)\n"
         "[Sibling route](../../python-source-style-guide/reference/README.md)\n"
         "[Publisher docs](https://docs.python.org/3/library/importlib.html)\n"
-        "`python-source-style-guide -> reference/python-source-style-guide.md`\n"
+        "`python-source-style-guide -> "
+        "reference/python-source-style-guide.md`\n"
         "The publisher documents HTTP 404 responses.\n"
-        "[Status reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)\n"
+        "[Status reference]"
+        "(https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)\n"
     )
     assert _provenance_references([("sample.md", text)]) == []
 
@@ -142,9 +144,7 @@ def test_multiple_findings_report_each_line() -> None:
     ]
 
 
-def test_every_final_python_family_markdown_document_has_no_research_reference() -> (
-    None
-):
+def test_every_python_family_markdown_has_no_research_reference() -> None:
     """Scan every entrypoint and progressive disclosure, including new files."""
     assert len(FAMILY) == 8
 

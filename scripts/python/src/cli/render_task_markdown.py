@@ -8,53 +8,7 @@ from typing import Any
 
 import click
 
-from lib.render_task_markdown.core import (
-    RenderValidationError,
-    render_task_markdown,
-)
-
-
-@click.command(name="render-task-markdown")
-@click.option(
-    "--input",
-    "input_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    required=True,
-)
-@click.option(
-    "--output",
-    "output_file",
-    type=click.Path(dir_okay=False, path_type=Path, resolve_path=True),
-    required=True,
-)
-@click.option(
-    "--overwrite",
-    is_flag=True,
-    help=(
-        "Atomically replace an existing output after a bounded plan correction."
-    ),
-)
-def main(
-    input_file: Path,
-    output_file: Path,
-    overwrite: bool,
-) -> None:
-    """Render validated INPUT task JSON as OUTPUT Markdown."""
-    try:
-        _require_local_output(output_file)
-        data = _read_json(input_file)
-        result = render_task_markdown(
-            data,
-            output_file,
-            overwrite=overwrite,
-        )
-    except OSError as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(3) from exc
-    except (ValueError, json.JSONDecodeError, RenderValidationError) as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(2) from exc
-    click.echo(str(result.relative_to(Path.cwd())))
+from lib.task_packets import RenderValidationError, render_task_markdown
 
 
 def _require_local_output(path: Path) -> None:
@@ -73,5 +27,40 @@ def _read_json(input_file: Path) -> dict[str, Any]:
     return data
 
 
-if __name__ == "__main__":  # pragma: no cover
+@click.command(name="render-task-markdown")
+@click.option(
+    "--input",
+    "input_file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="Validated canonical task-packet JSON input file.",
+)
+@click.option(
+    "--output",
+    "output_file",
+    type=click.Path(dir_okay=False, path_type=Path, resolve_path=True),
+    required=True,
+    help="Destination Markdown file inside the current working directory.",
+)
+@click.option(
+    "--overwrite",
+    is_flag=True,
+    help="Atomically replace an existing output after a bounded plan edit.",
+)
+def main(input_file: Path, output_file: Path, overwrite: bool) -> None:
+    """Render validated INPUT task JSON as OUTPUT Markdown."""
+    try:
+        _require_local_output(output_file)
+        data = _read_json(input_file)
+        result = render_task_markdown(data, output_file, overwrite=overwrite)
+    except OSError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        raise SystemExit(3) from exc
+    except (ValueError, json.JSONDecodeError, RenderValidationError) as exc:
+        click.echo(f"Error: {exc}", err=True)
+        raise SystemExit(2) from exc
+    click.echo(str(result.relative_to(Path.cwd())))
+
+
+if __name__ == "__main__":
     main()

@@ -1,8 +1,8 @@
-enum ExitCode {
-  CLEAN = 0,
-  VIOLATIONS = 1,
-  CONFIG_ERROR = 2,
-  INVALID_INPUT = 3,
-}
+export const ExitCode = {
+  OK: 0,
+  RUNTIME_ERROR: 1,
+  USAGE_ERROR: 2,
+  ENVIRONMENT_ERROR: 3,
+} as const;
 
-export { ExitCode };
+export type ExitCodeValue = (typeof ExitCode)[keyof typeof ExitCode];
