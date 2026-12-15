@@ -1,72 +1,35 @@
-# Implementation Details format
+# Implementation Details Format
 
-Use this reference inside the proposal's `Implementation Details` section. The section
-defines the implementation boundary for planning; it is not a companion file or runbook.
+`## Implementation Details` gives `plan-writer` and `decomposer` a concrete engineering boundary — exact targets, interface agreements, invariants, compatibility/migration behavior, and failure handling — without turning the proposal into a command-by-command execution runbook.
 
 ## Structure
 
-- Use one H3 for each affected area: component, interface, schema, file family,
-  workflow, or tightly coupled artifact set.
-- Use H4 headings when several independently reviewable concrete changes belong to one
-  affected area.
-- Name the target and modification in each heading.
-- State the behavior change first, then preserved invariants, dependencies,
-  compatibility or migration effects, failure behavior, and verification dependency
-  when applicable.
-- Separate affected areas when their interface, review concern, or verification differs.
-- Do not group work by generic phases such as prepare, implement, integrate, or deploy.
+- Group by **affected area** using H3 headings (component, interface, schema, CLI, workflow, or tightly coupled module set). Use H4 when one area has several independently reviewable changes.
+- Name the concrete target and behavior change right in the heading (e.g., ``### `scripts/node/src/lib/lint-md/proposal.ts` — Drop `decision-owner` Requirement``).
+- Never group by generic lifecycle phases (`Phase 1: Prepare`, `Phase 2: Implement`, `Phase 3: Deploy`).
+- For each target, state only the concerns that actually apply:
+  - **Change:** Exact behavior, signature, schema field, CLI option, or state transition added/modified/removed.
+  - **Invariant:** Behavior, backward compatibility, or safety boundary that must remain true.
+  - **Compatibility and migration:** Impact on existing files, callers, configs, or stored data (omit when unaffected).
+  - **Failure behavior:** Exact error mode, exit code, fail-closed rule, or rollback behavior (omit when trivial).
+  - **Verification dependency:** Specific test module, fixture, linter, or observable check that proves this change works.
 
-## Concrete Examples
+## Optional Operational Depth
 
-### Operation Contract
+Include security/trust boundaries, performance budgets, observability, rollout, or rollback details **inside the affected component subsection** whenever the change touches production behavior, auth/permissions, persistence, or migrations. Omit empty headings when those concerns do not apply.
 
-#### `skills/proposal/SKILL.md` — Create One Authored Proposal Document
+## Good vs. Weak Examples
 
-- Replace numbered-file generation with one metadata-bearing `PROPOSAL.md` and copied
-  source directories.
-- Preserve source bytes, readiness semantics, stable evidence labels, and historical
-  workspace immutability.
-- Verify the operation with profile, Markdown, workspace, and source-manifest checks.
+### Weak (too vague for planning)
+> Update `lint-md` and `plan-writer` to handle the new proposal format cleanly and update tests accordingly.
 
-### Validator Interface
+### Weak (runbook instead of boundary)
+> 1. Run `cd scripts/node && bun test`.
+> 2. Open `proposal.ts` line 37, delete line 44, save file, then run `git diff`.
 
-#### `lint-md` — Dispatch Proposal Directories to Workspace Validation
-
-- Preserve existing generic file behavior and exit codes.
-- Parse proposal frontmatter with a maintained YAML parser; report parse errors as
-  stable violations rather than uncaught exceptions.
-- Reject Markdown tables in proposal content and verify directory behavior with focused
-  library and CLI tests.
-
-### Schema Migration
-
-#### `source-documents` — Reconcile Copied Sources with In-Document `Sources`
-
-- Require each safe relative manifest path to resolve to one copied regular file and
-  one matching internal source entry.
-- Reject traversal, absolute paths, unsafe symlinks, missing files, and duplicate or
-  mismatched identities.
-
-### Downstream Consumer
-
-#### `plan-audit` — Read Implementation and Verification Traceability from `PROPOSAL.md`
-
-- Replace fixed numbered-file reads with heading and frontmatter parsing.
-- Preserve immutable snapshots, finding identity, status precedence, and report-only
-  behavior.
-- Migrate the existing regression module rather than introducing a second fixture owner.
-
-## Optional Detail
-
-Add security, performance, reliability, or stakeholder detail only when evidence shows
-that it affects the decision. Include rollout, rollback, monitoring/observability,
-troubleshooting, and operational-readiness detail only when the proposal materially
-affects deployment or ongoing operations; identify the relevant risk and verification
-dependency. Keep applicable operational details within the affected area rather than
-adding a generic operational section. State failure modes and compatibility
-consequences where material. Omit empty headings.
-
-Exclude assignments, estimates, generic lifecycle phases, unsupported dependencies,
-and command-by-command execution instructions. A proposal may identify a CLI as an
-affected interface and specify its required behavior without prescribing an operator
-runbook.
+### Strong (concrete planning boundary)
+> #### `scripts/node/src/lib/lint-md/proposal.ts` — Remove `decision-owner` Frontmatter Requirement
+> - **Change:** Remove `"decision-owner"` from `REQUIRED_FRONTMATTER_FIELDS`, keeping `title`, `slug`, `created`, `created-at`, `status`, `readiness`, and `source-documents` required.
+> - **Invariant:** Existing proposals that still carry a `decision-owner` field remain valid (extra frontmatter keys are ignored, not rejected).
+> - **Failure behavior:** Missing any of the seven remaining required fields still emits `proposal/missing-frontmatter-field` with exit code `1`.
+> - **Verification dependency:** Update `valid-short` and `valid-complex` fixtures under `scripts/node/tests/fixtures/proposal-workspaces/` and confirm `bun run --cwd scripts/node test` passes.

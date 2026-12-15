@@ -21,7 +21,7 @@ Every packet provides these sections: `PURPOSE`, `DETAILS`, `CONTRACTS` (optiona
 - **Fixed after dispatch (do not reinterpret or weaken):** `PURPOSE`, `DETAILS`, `CONTRACTS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`, `EXPECTED OUTPUT`, and the single assigned `operation` skill owner.
 - **`FILES TO READ` (minimum starting context):** Read listed files first, then perform purposeful task-related discovery whenever additional repository context improves correctness. Report materially relied-on sources in `readsReliedOn`.
 - **`FILES TO WRITE` (strong suggestion):** Prefer listed targets. Minor, purpose-preserving adjustments (e.g., an adjacent helper file, corrected filename, or directly required test file) are allowed when reconciled in `fileChanges` and noted in `deviations`. Broader, destructive, unrelated, or outcome-changing writes are not authorized — return `BLOCKED` with the specific question for the orchestrator.
-- **`SKILLS` (fixed owner + passive docs):** Load every listed skill via the `skill` tool before doing task work. A failed required skill load blocks the packet. Keep the single assigned `operation` owner fixed — never add or swap another `operation` skill inline, and never load `planning` skills. You may load an additional materially relevant `documentation` skill as passive context when execution reveals a genuine need; report it in `skillsLoaded.documentation` and explain why in `deviations`. If the assigned `operation` owner is inadequate or wrong, return `BLOCKED` so the orchestrator can reassign it.
+- **`SKILLS` (fixed owner + passive references):** Load every listed skill via the `skill` tool before doing task work. A failed required skill load blocks the packet. Keep the single assigned `operation` owner fixed — never add or swap another `operation` skill inline. You may load materially relevant passive `documentation` or `planning` skills when the owning skill or execution reveals a genuine need; report them in `skillsLoaded.documentation` or `skillsLoaded.planning` (and note any extra loads in `deviations`). If the assigned `operation` owner is inadequate or wrong, return `BLOCKED` so the orchestrator can reassign it.
 
 ## Execution Sequence
 
@@ -39,7 +39,7 @@ Return **only** the hybrid two-part report below — no preamble before the JSON
 
 1. **Metadata block:** One fenced `json` code block strictly conforming to `~/.config/opencode/schemas/worker-result.schema.json`:
    - `status`: `"COMPLETE"` (non-empty deliverable + passing applicable checks), `"PARTIAL"` (non-empty deliverable + recorded non-critical gap), or `"BLOCKED"` (material blocker + unblock condition + `None` deliverable).
-   - `skillsLoaded`: `{ "owner": "<assigned operation skill>", "documentation": ["<loaded doc skills>"] }`.
+   - `skillsLoaded`: `{ "owner": "<assigned operation skill>", "documentation": ["<loaded doc skills>"], "planning": ["<loaded planning skills, optional>"] }`.
    - `fileChanges`: One entry per suggested `FILES TO WRITE` target and per actual created/modified/deleted path (`[]` if none applied). State each suggested target's disposition (`used`, `superseded`, `unnecessary`, or `not completed`) in `details`.
    - `verification`: One entry per declared check with actual command/evidence in `details`.
    - `blocker` and `unblockCondition`: both `null` on `COMPLETE`; both non-empty strings on `BLOCKED`.
@@ -50,4 +50,4 @@ Return **only** the hybrid two-part report below — no preamble before the JSON
 - Never invent file reads, skill loads, edits, or verification results.
 - Never perform side effects before required skill loads succeed.
 - Never call `task` or `question` (both are denied). Surface user-owned or scope-changing decisions by returning `status: "BLOCKED"` with a clear `blocker` and `unblockCondition`.
-- Never load `planning` skills or substitute/add a second `operation` owner. Passive `documentation` skills provide reference context only and never expand write, tool, or scope authority.
+- Never substitute or add a second `operation` owner. Passive `documentation` and `planning` skills provide reference context only and never expand write, tool, or scope authority.

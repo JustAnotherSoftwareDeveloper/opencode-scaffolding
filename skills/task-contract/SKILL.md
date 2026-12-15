@@ -1,57 +1,30 @@
 ---
 name: task-contract
-description: "Use when referencing shared semantics for authoring one atomic task and its traceable result."
+description: "Use as the shared semantic contract for slicing requests into cohesive, verifiable task packets, authoring cross-task contracts and handoffs, assigning skills, and preserving source traceability."
 selection:
   role: reference
   tags:
-    actions: [reference, explain]
-    inputs: [task request, task metadata]
-    outputs: [shared task-contract context]
-    topics: [task identity, atomicity, verification alignment, dependencies, coupling, traceability]
-    constraints: [passive, documentation-only, non-transitive]
+    actions: [reference, guide]
+    inputs: [task packet, user request, source documents]
+    outputs: [shared task-packet semantics]
+    topics: [task slicing, granularity, contracts, dependencies, skill assignment, traceability]
+    constraints: [passive reference, schema-aligned]
   use_when:
-    - the request needs shared semantics for a task boundary, result, verification, dependency, coupling, or traceability
+    - decomposing a request into .tasks/ packets or authoring/auditing a .plans/ task packet
   not_for:
-    - decomposing a request into tasks
-    - creating a plan workspace
-    - executing a task packet
-    - validating task JSON structure
-  supports: [breakdown-tasks, plan-writer]
+    - executing a task packet directly
+    - validating JSON schema structure mechanically
+  supports: [breakdown-tasks, plan-writer, plan-audit]
 class: documentation
 ---
 
-# Shared Task Semantics
+# Task Contract
 
-Use this skill as a passive reference for shared semantics about task identity,
-atomicity, alignment, dependencies, coupling, traceability, and authoring metadata.
+Shared semantic companion to `~/.config/opencode/schemas/task-packet.schema.json`. Both live decomposition (`breakdown-tasks`), durable planning (`plan-writer`), and plan review (`plan-audit`) follow these rules so `.tasks/*.json` and `.plans/*/tasks.json` use the exact same slicing, contract, skill-assignment, and traceability model.
 
-Loading the skill does not automatically read any files.
+## Reference Files
 
-It does not own decomposition, plan creation, packet execution, structural schema
-validation, skill selection, assignment, delegation, writes, or completion evidence.
-
-## Documentation Files
-
-- [Ownership ledger](reference/ownership-ledger.md)
-  — separates shared semantics from workflow procedures and structural interfaces.
-- [Task identity](reference/task-identity.md)
-  — defines identity and task-field boundaries.
-- [Atomicity and alignment](reference/atomicity-and-alignment.md)
-  — defines the split test and the one-purpose, one-result boundary.
-- [Dependencies and coupling](reference/dependencies-and-coupling.md) — defines
-  dependency meaning and coupling evidence.
-- [Traceability and metadata](reference/traceability-and-metadata.md)
-  — defines source, proposal, and authoring metadata traceability.
-- [Class boundary](reference/class-boundary.md)
-  — preserves the documentation class and non-transitive loading boundary.
-
-The references are separate disclosures of one shared contract.
-
-## Contents
-
-- `reference/` — passive task-contract rules, ownership boundaries, and traceability
-  guidance.
-
-## Docs
-
-See the [reference index](reference/README.md) for the documentation map.
+- [Slicing and Granularity](reference/slicing-and-granularity.md) — Cohesive vertical slices, local verification ownership, concrete split triggers, and worked code and non-code examples.
+- [Contracts and Handoffs](reference/contracts-and-handoffs.md) — Authoring `planningContext`, per-task `contracts`, explicit non-goals, `dependencies` handoffs, and write-target discipline.
+- [Skill Assignment](reference/skill-assignment.md) — Assigning one `class: operation` owner plus zero to two `class: documentation` skills from exact collector winners.
+- [Traceability](reference/traceability.md) — Preserving `Source-derived:`, `Proposal-derived:`, `Assumption:`, `Evidence Gap:`, and `Open Question:` context across stages.

@@ -1,4 +1,4 @@
-"""Release gates for the passive proposal-derived audit lifecycle reference."""
+"""Contract checks for the planning-pipeline-architecture planning skill."""
 
 from __future__ import annotations
 
@@ -33,10 +33,6 @@ def _fixture() -> dict[str, Any]:
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
-def _normalized(value: str) -> str:
-    return re.sub(r"[^a-z0-9 ]", "", " ".join(value.lower().split()))
-
-
 def test_selection_fixture_uses_exact_current_owners_and_paths() -> None:
     """Verify the selection fixture names current owners and skill paths."""
     data = _fixture()
@@ -68,251 +64,88 @@ def test_selection_fixture_uses_exact_current_owners_and_paths() -> None:
             assert inventory[name]["path"] == path, case["id"]
 
 
-def test_proposal_derived_lifecycle_keeps_audit_optional() -> None:
-    """Verify the lifecycle keeps audit optional and explicit only."""
+def test_pipeline_reference_layout_and_stage_coverage() -> None:
+    """Verify the pipeline reference uses focused, high-signal files."""
+    expected = {
+        "stage-boundaries.md",
+        "evidence-and-traceability.md",
+        "audit-and-correction-lifecycle.md",
+    }
+    actual = {p.name for p in REFERENCE_ROOT.glob("*.md")}
+    assert actual == expected
+
+    skill_text = SKILL.read_text(encoding="utf-8")
+    for stage in (
+        "generic-research",
+        "generic-analysis",
+        "proposal",
+        "plan-writer",
+        "plan-audit",
+        "orchestrator",
+    ):
+        assert stage in skill_text
+    for directory in (
+        ".research/",
+        ".analysis/",
+        ".proposals/",
+        ".plans/",
+        ".audit/",
+        ".tasks/",
+    ):
+        assert directory in skill_text
+
+
+def test_audit_and_correction_lifecycle_keeps_audit_optional() -> None:
+    """Verify audit stays optional, read-only, and external under .audit/."""
+    lifecycle = _text(
+        "skills/planning-pipeline-architecture/reference/"
+        "audit-and-correction-lifecycle.md"
+    )
+    lowered = lifecycle.lower()
+
+    assert "strictly optional and read-only" in lowered
+    assert "never require an audit" in lowered
+    assert ".audit/" in lifecycle
+    assert "plan-writer" in lifecycle
+    assert "plan-audit" in lifecycle
+    assert "tasks.json" in lifecycle
+    assert "tasks.md" in lifecycle
+    assert "decision-owner" not in lowered
+
+
+def test_evidence_and_traceability_covers_all_labels_and_readiness() -> None:
+    """Verify traceability rules preserve labels without decision-owner."""
     text = _text(
         "skills/planning-pipeline-architecture/reference/"
-        "proposal-derived-audit-lifecycle.md"
+        "evidence-and-traceability.md"
     )
-    states = [
-        "**Proposal recorded** —",
-        "**Proposal authorization confirmed** —",
-        "**Plan authored** —",
-        "**Audit requested** —",
-        "**Audit passed** —",
-        "**Audit findings** —",
-        "**Bounded plan-owned correction** —",
-        "**Revised plan** —",
-        "**Optional follow-up review** —",
-    ]
-    positions = [text.index(state) for state in states]
-    assert positions == sorted(positions)
-    collapsed = " ".join(text.split())
-    lowered = collapsed.lower()
-
-    assert "proposal" in text
-    assert "plan-writer" in text
-    assert "plan-audit" in text
-    assert "review-ready" in text
+    for label in (
+        "Source-derived:",
+        "Proposal-derived:",
+        "Assumption:",
+        "Evidence Gap:",
+        "Open Question:",
+    ):
+        assert label in text
     assert "decision-ready" in text
-    assert "recorded accepted lifecycle state" in collapsed
-    assert (
-        "`decision-ready` plus explicit planning authorization"
-        " from the recorded `decision-owner`."
-    ) in collapsed
-    assert (
-        "Publication, validation, `review-ready`, baseline stability, recency,"
-        " and invocation do not cause this transition."
-    ) in collapsed
-    assert "A stable baseline does not authorize planning." in collapsed
-    assert "An explicit audit request is the only audit trigger." in collapsed
-    assert (
-        "Publication does not, on its own, enter an audit state or create an"
-        " audit obligation; the published plan may remain the terminal"
-        " artifact of this path."
-    ) in collapsed
-    assert (
-        "The state has two permitted report outcomes: **Audit passed** or"
-        " **Audit findings**."
-    ) in collapsed
-    assert (
-        "A pass creates no correction, approval, or follow-up obligation;"
-        " any later review requires a new explicit request."
-    ) in collapsed
-    assert "mandatory" not in lowered
-    assert "audit pending" not in lowered
-    assert "no automatic audit obligation" in lowered
+    assert "decision-owner" not in text
 
 
-def test_authorization_gate_remains_in_owners_and_reference_points_to_them() -> (
-    None
-):
-    """Verify the gate survives in planner/plan-writer and the reference points there."""
-    planner = " ".join(_text("agents/planner.md").split())
-    plan_writer = " ".join(_text("skills/plan-writer/SKILL.md").split())
-    reference = " ".join(
-        _text(
-            "skills/planning-pipeline-architecture/reference/proposal-to-plan.md"
-        ).split()
-    )
-
-    for owner in (planner, plan_writer):
-        assert "accepted lifecycle state" in owner
-        assert "`decision-ready`" in owner
-        assert "recorded decision authority" in owner
-    assert "Initial Creation Input Contract" in reference
-    assert "plan-writer" in reference
-    assert "recorded accepted lifecycle state" not in reference
-    assert "`decision-ready`" not in reference
-    assert "recorded decision authority" not in reference
-
-
-def test_audit_reports_are_external_read_only_and_root_routed() -> None:
-    """Verify reports stay outside audited plans and under .audit/."""
-    text = _text(
-        "skills/planning-pipeline-architecture/reference/"
-        "proposal-derived-audit-lifecycle.md"
-    )
-    collapsed = " ".join(text.split())
-
-    assert (
-        "`plan-audit` remains an independent, read-only report owner."
-        in collapsed
-    )
-    assert (
-        "Every audit report is external to the audited inputs and located under"
-        " the repository-root `.audit/`."
-    ) in collapsed
-    assert "external UTF-8 Markdown audit report" in collapsed
-    assert "external report under repository-root `.audit/`" in collapsed
-    assert (
-        "new external report against the revised immutable snapshot,"
-        " stored under repository-root `.audit/`."
-    ) in collapsed
-    assert "the report does not change the audited plan." in collapsed
-    assert (
-        "`plan-audit` remains read-only and does not apply or self-certify the"
-        " correction."
-    ) in collapsed
-    assert "A finding does not authorize a repair" in collapsed
-    assert (
-        "An audit report is bound to the immutable snapshot and its manifest;"
-        " manifest agreement establishes integrity, not correctness, approval,"
-        " or execution authority."
-    ) in collapsed
-
-
-def test_correction_is_ordinary_in_place_without_audit_or_baseline() -> None:
-    """Verify correction is ordinary and does not require audit or baseline."""
-    text = _text(
-        "skills/planning-pipeline-architecture/reference/"
-        "proposal-derived-audit-lifecycle.md"
-    )
-    collapsed = " ".join(text.split())
-
-    assert (
-        "`plan-writer` owns correction of the existing plan workspace's"
-        " `tasks.json` and `tasks.md`"
-    ) in collapsed
-    assert (
-        "A finding-driven correction is bounded by the exact finding IDs,"
-        " proposal decision, source evidence, and stated impact."
-    ) in collapsed
-    assert (
-        "Correction does not require an audit report, a proposal baseline,"
-        " or a re-audit."
-    ) in collapsed
-    assert (
-        "The same path covers ordinary in-place correction when no audit"
-        " exists: it remains limited to the plan-owned files and preserved"
-        " source context."
-    ) in collapsed
-    assert "The audit report remains immutable." in collapsed
-    assert (
-        "does not expand the proposal scope or replace its decision."
-        in collapsed
-    )
-    assert (
-        "`plan-writer` owns the revised snapshot in that same existing"
-        " plan workspace"
-    ) in collapsed
-    assert (
-        "Publication of the revised snapshot does not enter an audit state"
-        " and does not create a re-audit obligation."
-    ) in collapsed
-    assert (
-        "an optional independent follow-up review occurs only on a new"
-        " explicit request naming the revised immutable snapshot."
-    ) in collapsed
-    assert (
-        "without a new request, the revised plan remains unchanged and no"
-        " report is created."
-    ) in collapsed
-
-
-def test_proposal_derived_workflows_keep_optional_audits_and_in_place_fixes() -> (
-    None
-):
-    """Verify workflow summaries retain optional audits and in-place fixes."""
-    references = (
-        "skills/planning-pipeline-architecture/reference/proposal-to-plan.md",
-        "skills/planning-pipeline-architecture/reference/"
-        "analysis-to-proposal-to-plan.md",
-    )
-    for relative in references:
-        collapsed = " ".join(_text(relative).split())
-        lowered = collapsed.lower()
-        assert ".audit/" in collapsed
-        assert "same existing plan workspace" in collapsed
-        assert "explicit audit request" in collapsed
-        assert "no audit report is created" in collapsed
-        assert (
-            "does not require an audit report or a proposal baseline"
-            in collapsed
-        )
-        assert "creates no re-audit obligation" in collapsed
-        assert "follow-up review is optional" in collapsed
-        assert "read-only" in lowered
-        assert "mandatory" not in lowered
-
-
-def test_blocked_handoffs_preserve_exact_needed_input_and_impact() -> None:
-    """Verify blocked handoffs specify exact inputs and resulting impacts."""
-    data = _fixture()
-    text = _text(
-        "skills/planning-pipeline-architecture/reference/"
-        "proposal-derived-audit-lifecycle.md"
-    )
-    lowered = _normalized(text)
-    assert "exact needed input" in lowered
-    assert "impact" in lowered
-    for handoff in data["blocked_handoffs"]:
-        assert handoff["owner"] in text
-        assert _normalized(handoff["needed_input"]) in lowered
-        assert _normalized(handoff["impact"]) in lowered
-
-
-def test_direct_plan_only_keeps_publication_without_an_automatic_audit() -> (
-    None
-):
-    """Verify plan-only publication does not trigger an automatic audit."""
-    text = _text("skills/planning-pipeline-architecture/reference/plan-only.md")
-    lowered = " ".join(text.lower().split())
-    assert "plan-writer" in text
-    assert "publishing a direct plan-only artifact" in lowered
-    assert "does not, on its own, enter the `audit pending` state" in lowered
-    assert "explicit audit request" in lowered
-    assert "mandatory" not in lowered
-
-
-def test_planning_reference_is_passive_and_non_transitive() -> None:
-    """Verify planning references stay passive and non-transitive."""
+def test_planning_reference_stays_passive_and_links_resolve() -> None:
+    """Verify no operational CLI commands appear and all local links exist."""
     files = [SKILL, *sorted(REFERENCE_ROOT.glob("*.md"))]
     combined = "\n".join(path.read_text(encoding="utf-8") for path in files)
-    forbidden_operational_markers = (
+    lowered = combined.lower()
+    for forbidden in (
         "collect-skills",
         "init-task-packet",
         "validate-task-structure",
         "render-task-markdown",
         "uv run",
         "```",
-    )
-    lowered = combined.lower()
-    assert all(
-        marker not in lowered for marker in forbidden_operational_markers
-    )
-    assert not re.search(
-        r"(?im)^\s*(load|run|write|create|delegate)\s+the\s", combined
-    )
-    assert "passive" in lowered
-    assert "non-transitive" in lowered
-    assert "no execution" in lowered
-    assert "no fallback assignment" in lowered
+    ):
+        assert forbidden not in lowered
 
-
-def test_planning_reference_links_resolve() -> None:
-    """Verify all local links in planning lifecycle references resolve."""
-    files = [SKILL, *sorted(REFERENCE_ROOT.glob("*.md"))]
     for path in files:
         text = path.read_text(encoding="utf-8")
         for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", text):

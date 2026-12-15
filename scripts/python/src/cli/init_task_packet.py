@@ -28,19 +28,31 @@ from lib.task_packet import (
 @click.option(
     "--output-dir",
     type=click.Path(file_okay=False, path_type=Path),
-    default=Path(".tasks"),
-    show_default=True,
-    help="Directory to write the packet",
+    default=None,
+    help="Directory to write <epoch-ms>-<slug>.json (default: .tasks).",
 )
-def main(output_dir: Path) -> None:
+@click.option(
+    "--output-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Exact destination JSON path (mutually exclusive with --output-dir).",
+)
+def main(output_dir: Path | None, output_file: Path | None) -> None:
     """Atomically publish a task packet read from stdin.
 
     Read a complete canonical task-packet JSON object from stdin. Preserve its
-    supplied ``slug`` unchanged, prepend an epoch-millisecond timestamp,
-    and write the object to ``<output-dir>/<timestamp>-<slug>.json``.
+    supplied ``slug`` unchanged, and publish atomically either to
+    ``<output-dir>/<timestamp>-<slug>.json`` or to ``--output-file``.
 
     Existing destination files are never replaced.
     """
+    if output_dir is not None and output_file is not None:
+        click.echo(
+            "Error: --output-dir and --output-file are mutually exclusive",
+            err=True,
+        )
+        raise SystemExit(2)
+
     try:
         raw = click.get_text_stream("stdin").read()
     except OSError as exc:
@@ -58,7 +70,12 @@ def main(output_dir: Path) -> None:
         raise SystemExit(2)
 
     try:
-        destination = initialize_task_packet(data, output_dir)
+        if output_file is not None:
+            destination = initialize_task_packet(data, output_file=output_file)
+        else:
+            destination = initialize_task_packet(
+                data, output_dir or Path(".tasks")
+            )
     except InvalidTaskPacketError as exc:
         click.echo(f"Error: {exc}", err=True)
         raise SystemExit(2) from exc

@@ -119,6 +119,28 @@ def test_initialize_task_packet_cleans_temporary_file_after_write_failure(
     assert list(output_dir.iterdir()) == []
 
 
+def test_initialize_task_packet_publishes_to_exact_output_file(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Publish a valid packet directly to an exact output_file path."""
+    data = {"slug": "direct-plan", "tasks": []}
+    monkeypatch.setattr(
+        packet_initialization, "load_task_packet_schema", lambda: {}
+    )
+    monkeypatch.setattr(
+        packet_initialization, "validate_root", lambda *_: (True, [])
+    )
+    target = tmp_path / "plan" / "tasks.json"
+
+    destination = initialize_task_packet(data, output_file=target)
+
+    assert destination == target
+    assert json.loads(target.read_text(encoding="utf-8")) == data
+    with pytest.raises(ValueError, match="not both"):
+        initialize_task_packet(data, tmp_path, output_file=target)
+
+
 def test_init_task_packet_adapter_publishes_domain_result(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -126,7 +148,7 @@ def test_init_task_packet_adapter_publishes_domain_result(
     """Pass parsed input to the domain operation and print its returned path."""
     packet = {"slug": "safe"}
     destination = Path("output") / "result.json"
-    received: list[tuple[object, Path]] = []
+    received: list[tuple[object, Path | None, Path | None]] = []
 
     monkeypatch.setattr(
         init_task_packet.click,
@@ -134,17 +156,38 @@ def test_init_task_packet_adapter_publishes_domain_result(
         lambda _: io.StringIO(json.dumps(packet)),
     )
 
-    def initialize(data: object, output_dir: Path) -> Path:
-        received.append((data, output_dir))
+    def initialize(
+        data: object,
+        output_dir: Path | None = None,
+        *,
+        output_file: Path | None = None,
+    ) -> Path:
+        received.append((data, output_dir, output_file))
         return destination
 
     monkeypatch.setattr(init_task_packet, "initialize_task_packet", initialize)
     callback = init_task_packet.main.callback
     assert callback is not None
-    callback(Path("output"))
-
-    assert received == [(packet, Path("output"))]
+    callback(Path("output"), None)
     assert capsys.readouterr().out.strip() == str(destination)
+
+    monkeypatch.setattr(
+        init_task_packet.click,
+        "get_text_stream",
+        lambda _: io.StringIO(json.dumps(packet)),
+    )
+    callback(None, Path("plan/tasks.json"))
+    assert capsys.readouterr().out.strip() == str(destination)
+
+    assert received == [
+        (packet, Path("output"), None),
+        (packet, None, Path("plan/tasks.json")),
+    ]
+
+    with pytest.raises(SystemExit) as conflict:
+        callback(Path("output"), Path("plan/tasks.json"))
+    assert conflict.value.code == 2
+    assert "mutually exclusive" in capsys.readouterr().err
 
 
 def test_init_task_packet_adapter_maps_stdin_read_failure(
@@ -166,7 +209,7 @@ def test_init_task_packet_adapter_maps_stdin_read_failure(
     callback = init_task_packet.main.callback
     assert callback is not None
     with pytest.raises(SystemExit) as error:
-        callback(Path("output"))
+        callback(Path("output"), None)
 
     captured = capsys.readouterr()
     assert error.value.code == 3
@@ -209,20 +252,15 @@ def test_init_task_packet_adapter_maps_input_and_domain_errors(
     monkeypatch.setattr(
         init_task_packet,
         "initialize_task_packet",
-        lambda *_: (
+        lambda *_a, **_k: (
             (_ for _ in ()).throw(failure) if failure else Path("result.json")
         ),
     )
     callback = init_task_packet.main.callback
     assert callback is not None
 
-    if code == 0:
-        callback(Path("output"))
-        assert capsys.readouterr().out.strip() == "result.json"
-        return
-
     with pytest.raises(SystemExit) as error:
-        callback(Path("output"))
+        callback(Path("output"), None)
 
     captured = capsys.readouterr()
     assert error.value.code == code

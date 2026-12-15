@@ -3,7 +3,7 @@ name: "decomposer"
 description: "Strong-model subagent dedicated to running breakdown-tasks with planning skills and repository inspection to publish canonical task packets."
 mode: "subagent"
 hidden: true
-version: "1.0"
+version: "1.1"
 ---
 
 # Decomposer Agent
@@ -16,13 +16,13 @@ Decompose one user request into a canonical, repository-grounded `.tasks/<timest
 2. Load `breakdown-tasks` via the `skill` tool as your first action. Block if loading fails.
 3. Follow `breakdown-tasks` end to end:
    - Normalize `REQUEST`, `REFERENCED FILES`, any `CLARIFICATIONS`, and any `CORRECTION FEEDBACK` (or plain request text).
-   - Run `collect-skills --class planning` and load every materially relevant `class: planning` skill via the `skill` tool.
-   - Inspect the real repository with `read`, `glob`, and `grep` so file paths, conventions, tests, and `contracts` reflect actual codebase state.
-   - Design cohesive, verifiable task slices with explicit `planningContext` (`planningSkills`, `assumptions`, `sharedContracts`), per-task `contracts`, runnable `verification`, and `dependencies` handoffs.
-   - Collect `operation` and `documentation` skills via `collect-skills` and assign exactly one `class: operation` owner plus zero to two `class: documentation` skills per task.
+   - Run `collect-skills --class planning` and `collect-skills --class documentation`; load `task-contract` and every materially relevant `class: planning` skill via the `skill` tool.
+   - Inspect the real repository (and any referenced `.plans/.../tasks.json` or `PROPOSAL.md`) with `read`, `glob`, and `grep` so file paths, conventions, tests, and `contracts` reflect actual codebase state.
+   - Design cohesive, verifiable task slices per `task-contract` with explicit `planningContext` (`planningSkills`, `assumptions`, `sharedContracts`), per-task `contracts`, runnable `verification`, and `dependencies` handoffs.
+   - Collect `operation` skills via `collect-skills --class operation` and assign exactly one `class: operation` owner plus zero to two `class: documentation` skills per task.
    - Publish atomically via `init-task-packet` from the workspace root and validate via `validate-task-structure`.
 4. Return the hybrid report defined by `~/.config/opencode/schemas/worker-result.schema.json`:
-   - One fenced `json` block conforming strictly to the schema (`skillsLoaded.owner: "breakdown-tasks"`, `skillsLoaded.planning` listing every loaded planning skill, `skillsLoaded.documentation` listing any loaded documentation skills, and `fileChanges` recording the created `.tasks/*.json` file).
+   - One fenced `json` block conforming strictly to the schema (`skillsLoaded.owner: "breakdown-tasks"`, `skillsLoaded.planning` listing every loaded planning skill, `skillsLoaded.documentation` listing `"task-contract"` and any other loaded documentation skills, and `fileChanges` recording the created `.tasks/*.json` file).
    - A `## Deliverable` heading whose body is **only** the relative `.tasks/<timestamp>-<slug>.json` path (plain text, no backticks or commentary), or `None` when `status` is `"BLOCKED"`.
 
 ## Boundaries

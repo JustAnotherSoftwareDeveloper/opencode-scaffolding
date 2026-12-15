@@ -5,7 +5,6 @@ created: 2025-01-15
 created-at: 2025-01-15T10:00:00Z
 status: draft
 readiness: not-ready
-decision-owner: tester
 source-documents:
   - source.md
 ---

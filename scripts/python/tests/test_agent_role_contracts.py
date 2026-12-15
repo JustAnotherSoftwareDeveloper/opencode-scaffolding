@@ -46,16 +46,17 @@ def test_decomposer_is_dedicated_breakdown_subagent() -> None:
 
 def test_planner_is_direct_multi_skill_agent() -> None:
     """Verify the planner is a direct multi-skill agent."""
-    text = _text("planner.md")
+    text = _text("planner.md").lower()
 
-    assert "normal direct primary agent for planning work" in text
-    assert "may load and use multiple applicable skills" in text
-    assert "exactly one operation owner" in text
-    assert (
-        "Do not apply the canonical task rule of exactly one operation "
-        "owner to the planner's whole turn." in " ".join(text.split())
-    )
-    assert "Do not use the `task` tool" in text
+    assert "direct primary agent" in text
+    assert "multiple skills may be composed" in text
+    assert "generic-research" in text
+    assert "generic-analysis" in text
+    assert "proposal" in text
+    assert "plan-writer" in text
+    assert "plan-audit" in text
+    assert "task-contract" in text
+    assert 'task: "deny"' in text
 
 
 def test_skill_manager_is_direct_multi_skill_agent() -> None:
@@ -121,6 +122,11 @@ def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
     assert decomposer["permission"]["task"] == "deny"
     assert decomposer["permission"]["question"] == "deny"
     assert decomposer["permission"]["skill"] == "allow"
+
+    planner = config["agent"]["planner"]
+    assert planner["mode"] == "primary"
+    assert planner["prompt"] == "{file:./agents/planner.md}"
+    assert planner["permission"]["task"] == "deny"
 
     worker = config["agent"]["worker"]
     assert worker["mode"] == "subagent"

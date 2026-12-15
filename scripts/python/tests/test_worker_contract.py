@@ -28,7 +28,8 @@ def test_worker_is_execution_focused_without_breakdown_internals() -> None:
     assert "files to read" in worker
     assert "files to write" in worker
     assert "contracts" in worker
-    assert "never load `planning` skills" in worker
+    assert "passive `documentation` or `planning` skills" in worker
+    assert "skillsloaded.planning" in worker
     assert "single assigned `operation` owner" in worker
 
 

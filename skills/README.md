@@ -22,8 +22,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   TypeScript conventions.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
   and snippets.
-- [`task-contract`][task-contract] — shared semantics for atomic tasks and
-  traceable results.
+- [`task-contract`][task-contract] — shared semantics for cohesive task slicing,
+  contracts, skill assignment, and traceability.
 - [`python-project-reference`][python-project-context] — Python project constraints and technical guidance.
 - [`python-source-style-guide`][python-style] — source conventions and worked examples.
 - [`node-project-reference`][node-project-context] — passive shared project mechanics reference for TypeScript questions in Node.js and Bun projects.

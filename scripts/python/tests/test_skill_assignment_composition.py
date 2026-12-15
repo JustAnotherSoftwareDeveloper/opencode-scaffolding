@@ -10,9 +10,10 @@ import pytest
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[3]
-BREAKDOWN = ROOT / "skills" / "breakdown-tasks"
-ASSIGNMENT = BREAKDOWN / "reference" / "skill-assignment.md"
-WORKFLOW = BREAKDOWN / "SKILL.md"
+ASSIGNMENT = (
+    ROOT / "skills" / "task-contract" / "reference" / "skill-assignment.md"
+)
+WORKFLOW = ROOT / "skills" / "breakdown-tasks" / "SKILL.md"
 SCHEMA = ROOT / "schemas" / "task-packet.schema.json"
 PLAN_WRITER = ROOT / "skills" / "plan-writer" / "SKILL.md"
 WORKER = ROOT / "agents" / "worker.md"
@@ -24,10 +25,8 @@ def normalized(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split()).casefold()
 
 
-def test_breakdown_assignment_requires_one_operation_plus_optional_docs() -> (
-    None
-):
-    """Verify breakdown assignments require one op and 0-2 docs."""
+def test_shared_assignment_requires_one_operation_plus_optional_docs() -> None:
+    """Verify task-contract and breakdown enforce one op and 0-2 docs."""
     assignment = normalized(ASSIGNMENT)
     workflow = normalized(WORKFLOW)
 
@@ -36,26 +35,24 @@ def test_breakdown_assignment_requires_one_operation_plus_optional_docs() -> (
     assert "never assign two operation skills" in assignment
     assert "generic-executor" in assignment
     assert "never score, rank" in assignment
+    assert "never place a `class: planning`" in assignment
 
+    assert "task-contract -> reference/skill-assignment.md" in workflow
     assert "exactly one `class: operation` owner" in workflow
     assert (
         "zero to two materially relevant `class: documentation` skills"
         in workflow
     )
-    assert (
-        "never put a `class: planning` skill inside any task's `skills` array"
-        in workflow
-    )
+    assert "never in any task's `skills` array" in workflow
 
 
 def test_plan_writer_uses_same_assignment_composition() -> None:
-    """Verify plan-writer uses the same operation and documentation limits."""
+    """Verify plan-writer delegates to task-contract with identical limits."""
     text = normalized(PLAN_WRITER)
 
-    assert "select exactly one `class: operation` execution owner" in text
-    assert "zero documentation assignments is valid" in text
-    assert "assign no more than two" in text
-    assert "do not publish multiple operation owners" in text
+    assert "task-contract -> reference/skill-assignment.md" in text
+    assert "exactly one `class: operation` owner" in text
+    assert "zero to two `class: documentation` skills" in text
 
 
 def test_worker_cannot_silently_acquire_second_operation_owner() -> None:
@@ -64,7 +61,7 @@ def test_worker_cannot_silently_acquire_second_operation_owner() -> None:
     delegation = normalized(TASK_DELEGATION)
 
     assert "never add or swap another `operation` skill inline" in worker
-    assert "never load `planning` skills" in worker
+    assert "passive `documentation` or `planning` skills" in worker
     assert "single assigned `operation` owner" in worker
 
     assert "exactly one `class: operation` owner" in delegation

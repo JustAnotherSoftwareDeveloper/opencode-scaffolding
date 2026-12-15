@@ -5,7 +5,6 @@ created: 2025-02-01
 created-at: 2025-02-01T08:00:00Z
 status: in-review
 readiness: review-ready
-decision-owner: architect
 source-documents:
   - analysis.md
 ---
