@@ -23,7 +23,7 @@ Each route pairs a discriminating question with the owner whose contract answers
 - **Does a packed subpath import?** The package owner answers: `node-package-distribution`, whose package artifact and consumer work covers it and whose ordered four-layer diagnosis is in its `consumer-resolution-and-declarations.md` reference.
 - **Which dependency role applies?** The dependency owner answers: `node-project-dependencies`, with the no-add, add, replace, or defer decision in its `evaluation-and-environment-changes.md` reference and manager-defined groups and roles in its `manager-semantics-and-workspace-placement.md` reference.
 - **Does a change alter a public API?** The production owner answers: `node-project-writer`. The style consequence is at `node-source-style-guide -> reference/source-style-guidance.md#public-api-and-runtime-contracts`, and the public-compatibility boundary is at `node-project-reference -> reference/source-and-api-conventions.md#public-compatibility-boundaries`.
-- **Is this a repository utility?** Utilities under `scripts/node/` route to `skill-script-node-writer`; their tests route to `skill-script-node-test-writer`. A repository utility is not automatically a general CLI product, and its conventions are not project defaults.
+- **Is this a repository utility?** Utilities under `scripts/node/` and their tests route to `skill-script-node-writer`. A repository utility is not automatically a general CLI product, and its conventions are not project defaults.
 - **Is an executable plan required?** Executable source-based plan creation and bounded correction belong to `plan-writer`; a proposal-derived path keeps its own authorization transition.
 
 ## Evidence Relationships

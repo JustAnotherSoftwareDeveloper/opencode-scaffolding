@@ -446,7 +446,7 @@ procedure and authorizes no edit.
 - A production change and its coupled caller-observable contract belong to
   `python-project-writer`, whose `Five Caller-Observable Surfaces` section owns them.
 - Tests for this repository's `scripts/python/` utilities belong to the
-  `skill-script-python-test-writer` role, whose conventions are not project defaults.
+  `skill-script-python-writer` role, whose conventions are not project defaults.
 
 These routes are reading pointers. Each grants no operation, tool, edit, permission, sequence,
 approval, or completion authority.

@@ -20,17 +20,13 @@ more than one skill-management concern.
 
 Use these skills when materially relevant:
 
-- `skill-architect` - Plan skill classes, boundaries, and platform layout.
+- `skill-architect` - Plan skill classes, script offloading, boundaries, and platform layout.
 - `skill-authoring-guide` - Apply authoring style, frontmatter, progressive disclosure, and maintenance rules.
-- `skill-bash-conventions` - Apply shared Bash conventions.
 - `skill-factory` - Create or update OpenCode skill artifacts.
-- `skill-node-script-conventions` - Apply Node and TypeScript script conventions.
-- `skill-script-bash-test-writer` - Write Bats tests for Bash scripts.
-- `skill-script-bash-writer` - Write deterministic Bash scripts.
-- `skill-script-node-test-writer` - Write Bun tests for Node scripts.
-- `skill-script-node-writer` - Write deterministic TypeScript Node scripts.
-- `skill-script-python-test-writer` - Write pytest tests for Python scripts.
-- `skill-script-python-writer` - Write deterministic Python scripts.
+- `skill-reviewer` - Review existing skill workspaces for conformance and effectiveness.
+- `skill-script-python-writer` - Create, edit, and test deterministic Python scripts under `scripts/python/` (default).
+- `skill-script-node-writer` - Create, edit, and test TypeScript/Bun scripts under `scripts/node/` (ecosystem-only).
+- `skill-script-bash-writer` - Create, edit, and test Bash 3.2 scripts under `scripts/shell/` (last resort).
 - `skill-template-library` - Select skill templates, schemas, and snippets.
 
 These skills are reusable guidance and workflows for this primary agent. They are not

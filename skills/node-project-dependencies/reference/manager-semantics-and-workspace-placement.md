@@ -389,7 +389,7 @@ not reproduce these mechanics:
 - Project structure and outcome planning around workspaces:
   `node-domain-planning -> reference/project-structure.md`.
 - This repository's deterministic utilities under `scripts/node/` keep their separate
-  route through `skill-script-node-writer` and `skill-script-node-test-writer`; their Bun
+  route through `skill-script-node-writer`; its Bun
   and repository conventions are not evidence about an application's manager.
 
 When an observation cannot be tied to a manager version and a command, report that gap. A

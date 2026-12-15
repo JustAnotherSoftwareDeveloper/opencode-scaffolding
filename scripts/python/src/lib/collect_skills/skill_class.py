@@ -25,7 +25,7 @@ class SkillClass(StrEnum):
             (skill-architect, etc.).
         DOCUMENTATION: Passive reference skills containing
             documentation, conventions, and guides (skill-authoring-guide,
-            skill-bash-conventions, etc.).
+            markdown-writing-guide, etc.).
     """
 
     OPERATION = "operation"

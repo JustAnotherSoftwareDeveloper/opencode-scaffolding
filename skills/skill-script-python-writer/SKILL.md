@@ -1,143 +1,111 @@
 ---
 name: skill-script-python-writer
-description: "Use when creating or editing deterministic Python scripts under scripts/python/, including CLI entry points, libraries, registration, and implementation-coupled tests."
+description: "Use when creating, editing, refactoring, or testing deterministic Python helper scripts under scripts/python/, including Click CLIs, libraries, pyproject.toml registration, and pytest coverage."
 selection:
   role: owner
   tags:
-    actions: [create Python script, edit Python script]
-    inputs: [Python script requirements, existing Python script]
-    outputs: [Python implementation, project registration]
-    topics: [script implementation, script maintenance]
-    constraints: [deterministic implementation]
-  use_when: [a Python script must be created or an existing Python script implementation must be modified]
-  not_for: [test-only work that does not change the Python implementation]
+    actions: [create Python script, edit Python script, write Python script tests]
+    inputs: [Python script requirements, existing scripts/python script]
+    outputs: [deterministic Python script, pytest suite, pyproject registration]
+    topics: [OpenCode skill scripts, Python CLI automation]
+    environments: [scripts/python, uv, pytest]
+    constraints: [deterministic automation, OpenCode scripts workspace]
+  use_when:
+    - "a deterministic helper script under scripts/python/ must be created, edited, refactored, or tested"
+  not_for:
+    - "general user Python applications, libraries, or services outside scripts/python/"
+    - "scripts requiring Node/remark/TypeScript APIs (use skill-script-node-writer)"
 class: operation
 ---
 
-# Deterministic Python Script Implementation
+# Deterministic Python Script Implementation And Testing
 
-Create or edit one deterministic Python script implementation under `scripts/python/`.
-Own the implementation lifecycle for the selected script: CLI, library code,
-dependencies, registration, and directly coupled regression tests when they are needed
-to verify an implementation change. Test-only creation or maintenance belongs to
-`skill-script-python-test-writer`.
+Create, edit, refactor, or expand test coverage for deterministic Python helper scripts
+under `scripts/python/`. This is the default runtime for OpenCode automation scripts;
+one owner handles the CLI adapter, library modules, `pyproject.toml` registration, and
+pytest verification end-to-end.
 
-## Normalize Input
+## Inputs And Blocked Conditions
 
-Map invocation context to one internal input object. Infer create versus edit from the
-request and repository state; do not require a separate mode flag.
+Infer create, edit, or test-only work from the request and repository state — do not
+require a separate mode flag. Establish:
 
-Capture these fields:
+- **Script identity:** Kebab-case entry-point name (e.g., `check-skill`) or existing
+  path under `scripts/python/src/cli/` or `scripts/python/src/lib/`.
+- **Requested behavior:** What the script must compute, validate, transform, or test,
+  plus any CLI/JSON/exit-code contracts that must remain compatible.
+- **I/O and dependencies:** Arguments, options, stdin/file inputs, stdout/stderr formats,
+  exit codes, and any required packages beyond the existing `pyproject.toml` set.
 
-- **Script identity** — Kebab-case entry point name or an existing script path/name.
-- **Requested result** — The implementation behavior to create, fix, refactor, or otherwise change.
-- **Input contract** — CLI arguments, stdin format, or file paths the script reads, including which parts must remain compatible.
-- **Output contract** — stdout format, exit codes, stderr behavior, including which parts must remain compatible.
-- **Dependencies** — Existing or required Python packages.
-- **Skill consumers** — Skills or workflows that invoke the script when relevant.
+Return `BLOCKED:` only for genuinely missing required inputs or conflicts:
 
-For a new script, require enough information to establish its purpose and interface.
-For an existing script, read the current implementation and use it as the baseline;
-only require clarification when the requested change cannot be determined safely from
-the request and repository evidence.
-
-`BLOCKED: Missing script identity — provide or identify the Python script to create or edit.`
-`BLOCKED: Missing requested result — describe the implementation behavior to create or change.`
+- `BLOCKED: Missing script identity — specify the target script under scripts/python/.`
+- `BLOCKED: Missing requested behavior — specify the behavior or test change required.`
+- `BLOCKED: Target script <name> not found under scripts/python/ for edit or test work.`
+- `BLOCKED: New third-party dependency <pkg> requires explicit authorization.`
 
 ## Procedure
 
-Each step is one imperative action. Do not delegate sub-tasks.
+1. **Inspect the baseline before changing files.** Check `scripts/python/pyproject.toml`,
+   existing `src/cli/` and `src/lib/` modules, `src/lib/shared/`, and paired tests under
+   `tests/`. Reuse or extend existing domain logic instead of duplicating it. For edits,
+   preserve unrelated behavior and public CLI flags.
+2. **Design the deterministic contract and placement.** Define exact inputs, stdout
+   schema (JSON or explicit text/NUL stream), stderr `Error:` diagnostics, and exit
+   codes (`0` ok, `1` runtime/validation failure, `2` usage/bad input, `3` environment
+   error). Place reusable logic in a cohesive feature module or package under `src/lib/`
+   and keep `src/cli/<snake_case>.py` as a thin Click adapter. Consult
+   [Workspace And Design](reference/workspace-and-design.md) and
+   [CLI And I/O Contract](reference/cli-and-io.md).
+3. **Implement core logic and CLI adapter.** Write pure, typed, deterministically
+   ordered functions in `src/lib/` that raise domain-specific exceptions rather than
+   calling `sys.exit()`. Translate domain exceptions into stderr diagnostics and exit
+   codes in `src/cli/`. Wrap any external command with `subprocess.run(argv_list, ...)`
+   rather than `shell=True`.
+4. **Reconcile `pyproject.toml` registration.** When adding or renaming a registered
+   entry point, add `<kebab-name> = "cli.<snake_name>:main"` under `[project.scripts]`
+   in `scripts/python/pyproject.toml` and run `uv sync --project scripts/python`. Do not
+   modify unrelated entries or add unapproved dependencies.
+5. **Write or update classified pytest coverage.** Add or update unit tests (direct
+   calls to `lib.*` or `main.callback(...)` using `tmp_path` and `monkeypatch`) and
+   integration tests (`CliRunner` or entry-point subprocess checks). Give every test
+   exactly one of `@pytest.mark.unit` or `@pytest.mark.integration`. Consult
+   [Testing And Coverage](reference/testing-and-coverage.md).
+6. **Run the full verification ladder.** Execute from the repo root using `--directory`
+   (or inside `scripts/python/`):
+   - `uv run --directory scripts/python ruff format --check src tests` (format first with
+     `ruff format` if needed)
+   - `uv run --directory scripts/python ruff check src tests`
+   - `uv run --directory scripts/python pyright`
+   - `uv run --directory scripts/python pytest --no-cov <affected-test-files>`
+   - `COVERAGE_FILE=.coverage.unit uv run --directory scripts/python pytest -c pyproject.toml -o addopts= tests -m unit --cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100`
+   - `uv run --directory scripts/python pytest -q`
+   - `uv run --directory scripts/python <script-name> --help` (for registered CLIs; exits 0)
+   Fix failures within scope. Report `PARTIAL` only if an external environment blocker
+   or pre-existing unrelated failure prevents a clean pass.
 
-1. **Resolve the script and baseline.** Determine whether the requested script already
-   exists. For an edit, read the existing CLI, library modules, registration,
-   dependencies, paired tests, and materially relevant shared modules before changing
-   anything. For a create, confirm the target does not conflict with an unrelated
-   existing entry point. Follow `./reference/path-conventions.md`.
+## Gotchas
 
-2. **Implement the requested result.** Create missing implementation files or edit the
-   existing implementation as required. Preserve unrelated behavior and public
-   interfaces unless the request requires changing them.
-   - CLI entry points live at `src/cli/<script_name>.py` and follow
-     `./reference/cli-conventions.md`. Here, `<script_name>` is the `snake_case`
-     module stem derived by replacing hyphens in a kebab-case entry-point name with
-     underscores; for an existing script, use its actual module stem. Replace the
-     token with that stem when identifying the concrete path.
-   - Library code belongs to a cohesive feature/domain package under the single
-     `src/lib/` root and follows `./reference/path-conventions.md`,
-     `./reference/python-style-guide.md`, and `./reference/shared-lib-rules.md`.
-   - Prefer `pathlib.Path`, typed signatures, the canonical feature/domain
-     implementation, deterministic output, and the repository's existing conventions.
-
-3. **Reconcile dependencies and registration.** Add, update, or remove dependencies
-   only when required by the implementation. Create or update the `[project.scripts]`
-   entry and hatchling package configuration only when the requested implementation
-   requires it. Do not duplicate existing registration or rewrite unrelated
-   `pyproject.toml` content.
-
-4. **Maintain implementation-coupled tests.** Create or edit paired unit/CLI tests
-   when the implementation change requires regression coverage or an existing test
-   must change to reflect the requested behavior. Keep this work limited to tests that
-   directly verify the implementation result. Route independent test-suite-only work
-   to `skill-script-python-test-writer`.
-
-5. **Run validation.** Format and lint changed Python files, type-check the affected
-   implementation, run the relevant tests and coverage checks, and verify the CLI
-   entry point when applicable. Remediate failures that remain within the requested
-   implementation scope. Return `BLOCKED` only when a concrete unresolved dependency,
-   contradiction, or external decision prevents the requested implementation result.
-
-## Validation
-
-Use the strongest checks applicable to the changed script rather than assuming every
-script has identical files:
-
-- Format changed Python files with `uv run ruff format`.
-- Lint changed implementation and coupled test files with `uv run ruff check`.
-- Type-check affected implementation with `uv run pyright` using the project config.
-- Run the relevant pytest targets; run project coverage enforcement when the affected
-  package participates in the configured coverage gate.
-- For a registered CLI, verify
-  `uv run --project ~/.config/opencode/scripts/python <script-name> --help` exits
-  zero. Here, `<script-name>` is the registered kebab-case command name; replace it
-  with that name before running the command.
-
-Do not require creation of files that the selected script architecture does not need.
-Do not weaken existing validation or coverage requirements merely to make an edit pass.
+- **Always use `--directory scripts/python` for pytest:** Running `uv run --project scripts/python pytest` from the repo root collects broken legacy tests under `archive/`.
+- **Mandatory single test marker:** `scripts/python/tests/conftest.py` rejects any collected test missing `@pytest.mark.unit` / `@pytest.mark.integration` or carrying both.
+- **Pass `--no-cov` on focused pytest runs:** `pyproject.toml`'s default `addopts` enforces an 85% repo-wide floor that fails single-file runs unless `--no-cov` is passed.
+- **Formatting is not linting:** `ruff format` does not sort imports (`I`) and can leave 80-char `E501` lines intact — always run `ruff check` afterward.
+- **Pyright checks tests too:** `pyrightconfig.json` includes both `src` and `tests` in `standard` mode; annotate test helpers and avoid untyped `dict` mismatches.
 
 ## Expected Output
 
-A created or updated Python script implementation under `scripts/python/`, including
-only the files required by the requested result. Typical affected files include:
+Return the canonical worker result envelope (`schemas/worker-result.schema.json`) with a
+concise `## Deliverable` listing files created or edited under `scripts/python/`, any
+`pyproject.toml` registration or CLI contract changes, and the exact verification
+commands run with pass/fail results.
 
-**PLACE-001 fixture annotation:** In the path patterns below, `<script_name>` is the
-Python module stem: for a kebab-case entry-point name, replace hyphens with
-underscores; for an existing script, use its actual module stem. Substitute the
-resulting stem before identifying concrete files. `<feature_or_domain>` is the
-`snake_case` package for the cohesive feature or domain that owns reusable behavior,
-as specified in `reference/path-conventions.md`; substitute that package's concrete
-name. Preserve existing package and module names unless an inventory-grounded decision
-identifies a specific minimal change.
+## References
 
-- `src/cli/<script_name>.py`
-- `src/lib/<feature_or_domain>/__init__.py`
-- `src/lib/<feature_or_domain>/core.py` or other existing package modules
-- `tests/test_<script_name>.py`
-- `tests/test_<script_name>_cli.py`
-- `pyproject.toml`
-
-Report which files were created versus edited, which interfaces or registrations
-changed, and the validation actually run.
-
-## Self-Validation
-
-- [ ] Existing implementation was read before an edit.
-- [ ] The requested implementation result is complete without unrelated rewrites.
-- [ ] Public behavior was preserved unless the request explicitly changed it.
-- [ ] Dependencies and registration match the resulting implementation without duplicates.
-- [ ] Coupled tests were created or edited only when needed for the implementation result.
-- [ ] Formatting, lint, type checks, relevant tests, and applicable CLI verification were run or truthfully reported as blocked.
-- [ ] Test-only work was not claimed as implementation ownership.
-
-## Docs
-
-See `./reference/README.md` for the reference file index.
+- [Workspace And Design](reference/workspace-and-design.md) — Directory layout, cohesive
+  sizing, `src/lib/shared/` inventory, deterministic/atomic/path-safe patterns, and
+  actual `pyproject.toml`/`ruff.toml`/`pyrightconfig.json` settings.
+- [CLI And I/O Contract](reference/cli-and-io.md) — Click 8.4 patterns, stdout purity,
+  exit codes, domain-exception translation, and a verified Ruff/Pyright-clean example.
+- [Testing And Coverage](reference/testing-and-coverage.md) — `conftest.py` marker
+  enforcement, Click 8.2+ `CliRunner` stderr separation, unit vs. integration testing,
+  dual coverage gates, and real exclusion policy.

@@ -11,17 +11,14 @@
 ## Asymmetric Loading And Non-Transitivity
 
 - **Worker task budget:** An ordinary canonical task assigns **1 `operation` owner** plus
-  **0–2 `documentation` skills** as passive context.
-- **Planning separation:** Ordinary execution tasks do not load `planning` skills; only
-  the scoped planning collector (during `breakdown-tasks`) or direct primary agents load
-  them.
+  **0–2 `documentation` skills** as passive context. Workers may also load materially
+  relevant passive `documentation` or `planning` skills when justified and reported.
+- **Planning separation:** Planning skills guide decomposition, proposals, and plan
+  authoring; they never execute work or transfer write authority.
 - **Non-transitivity:** Loading a `documentation` or `planning` skill provides passive
   context only. It never loads further skills automatically, adds imperative steps, or
   transfers write, tool, delegation, or completion authority. Any additional passive
   skill requires its own explicit skill-tool load.
-- **Passive workflow documents:** Reference workflow docs (built from
-  `common-workflow.md`) describe phases and handoffs only; the consuming operation owns
-  all commands, edits, and validation.
 
 ## Cross-Skill Interaction
 
@@ -30,19 +27,13 @@
   another passive skill using `skill-name -> path[#anchor]` syntax (see
   `skill-authoring-guide -> reference/cross-references.md`), and load that skill via the
   skill tool before relying on it.
-- Executable scripts are the sole exception because they operate on filesystem paths at
-  runtime rather than skill prose.
+- Executable scripts are invoked via their runtime command (`uv`, `bun`, `make`) using
+  resolved script roots rather than skill prose links.
 
-## Script Delegation Criteria
+## Script Delegation Boundary
 
-Offload work to a deterministic script when it is repeatable, token-heavy, or benefits
-from strict parsing/libraries (YAML, JSON Schema, ASTs, batch transforms) and has
-well-defined CLI/stdin/stdout I/O.
-
-- **Default runtime:** Python (`uv run --project ...`).
-- **Node/Bun (`bun run --cwd ...`):** Choose only when core logic needs a Node-specific
-  library (`remark`, `mdast`, `typescript`, `babel`) without a mature Python equivalent.
-- **Bash (`make -C ...`):** Choose for thin CLI wrapping (`git`, `jq`, `shellcheck`),
-  multi-command pipelines, or environment/tool introspection.
-- **Keep in LLM prose** when the work requires judgment, creative synthesis, adaptive
-  debugging, or handles variable/ambiguous inputs.
+Deterministic, repeatable mechanical steps belong in tested scripts under `scripts/`,
+not in fragile prose checklists. See
+[Script Offloading And Ownership](script-offloading-and-ownership.md) for offload
+criteria, the strict Python → Node → last-resort Bash escalation ladder, and task slicing
+rules.

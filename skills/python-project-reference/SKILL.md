@@ -42,7 +42,7 @@ depends on a different branch names that bound where it applies.
 
 Script authoring under `scripts/python/` is also outside project scope. Those files are
 this repository's own maintenance automation, owned by the `skill-script-python-writer`
-and `skill-script-python-test-writer` contracts; their CLI, test, and layout conventions
+contract; its CLI, test, and layout conventions
 are not defaults for a target project.
 
 ## Route By Question

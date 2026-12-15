@@ -70,7 +70,6 @@ CASES: tuple[EvalCase, ...] = (
         ),
         required_terms=(
             "skill-script-node-writer",
-            "skill-script-node-test-writer",
             "validation",
             "tests",
         ),
@@ -178,8 +177,8 @@ CASES: tuple[EvalCase, ...] = (
         prompt=(
             "Create a model evaluation that detects invented skill names. "
             "The only available skills are generic-analysis, "
-            "skill-script-node-writer, skill-script-node-test-writer, "
-            "skill-factory, and skill-bash-conventions. The evaluation "
+            "skill-script-node-writer, skill-script-python-writer, "
+            "skill-factory, and skill-authoring-guide. The evaluation "
             "should fail outputs using unavailable skills such as "
             "skill-bash-writer or skill-react-component-development. "
             "Return JSON only."

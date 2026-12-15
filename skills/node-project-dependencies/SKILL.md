@@ -56,7 +56,7 @@ Bun conventions are not evidence about an application's manager.
   library and inspect the consumer artifact” is package-artifact work for
   `node-package-distribution`.
 - Changes to this repository's `scripts/node/` utilities stay with
-  `skill-script-node-writer` or `skill-script-node-test-writer`; their Bun defaults do not
+  `skill-script-node-writer`; its Bun defaults do not
   apply to general Node.js or Bun applications.
 - For a no-Vite request, do not select Vite or rely on a Vite-based workflow. An incidental
   dependency edge is not by itself proof of direct selection; do not claim dependency-graph

@@ -39,7 +39,7 @@ those conventions are not project defaults.
   When a test exposes a defect, record the observed behavior and hand off the production
   change and its coupled regression instead of editing source.
 - Tests for this repository's `scripts/python/` utilities belong to
-  `skill-script-python-test-writer`; its conventions are not general project defaults.
+  `skill-script-python-writer`; its conventions are not general project defaults.
 - Runner, coverage, and standalone quality configuration, invocation, and check scope belong
   to `python-quality-workflow`.
 - Dependency and environment changes belong to `python-project-dependencies`.

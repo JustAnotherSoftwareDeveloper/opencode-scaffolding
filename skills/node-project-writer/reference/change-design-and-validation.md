@@ -304,7 +304,7 @@ caller-contract reasoning behind that behavior is the behavior page's subject.
   `node-project-dependencies`. Publication and deployment stay outside this operation.
 - This repository's `scripts/node/` utilities are a separate route with their own Bun and
   repository conventions, not ordinary project defaults: script work belongs to
-  `skill-script-node-writer` and their tests to `skill-script-node-test-writer`.
+  `skill-script-node-writer`.
 - Executable source-based plans remain with `plan-writer`.
 
 A routing statement names an owner; it does not grant authority. The operation entry point
