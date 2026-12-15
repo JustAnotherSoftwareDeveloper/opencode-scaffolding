@@ -9,7 +9,7 @@ fragment in its entry point, or both.
 Examples:
 
 - `skill-authoring-guide -> reference/frontmatter-rules.md`
-- `task-contract -> reference/atomicity-and-alignment.md#verification-alignment`
+- `task-contract -> reference/slicing-and-granularity.md#concrete-split-triggers`
 - `markdown-writing-guide -> #documentation-files`
 
 ## Resolution

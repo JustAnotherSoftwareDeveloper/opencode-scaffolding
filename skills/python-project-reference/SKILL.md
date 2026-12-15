@@ -40,10 +40,10 @@ depends on a different branch names that bound where it applies.
 - Project change work: source changes, tests, dependency and environment work, quality
   configuration, and distribution artifacts belong to their operation workspaces.
 
-Script authoring under `scripts/python/` is also outside project scope. Those files are
-this repository's own maintenance automation, owned by the `skill-script-python-writer`
-contract; its CLI, test, and layout conventions
-are not defaults for a target project.
+Workspace-specific rules for `scripts/python/` are owned by
+`skill-script-python-writer`, and its CLI, test, and layout conventions are not defaults
+for external user projects. Workers authoring `scripts/python/` may still load this
+passive reference for general Python runtime, tooling, and testing mechanics.
 
 ## Route By Question
 

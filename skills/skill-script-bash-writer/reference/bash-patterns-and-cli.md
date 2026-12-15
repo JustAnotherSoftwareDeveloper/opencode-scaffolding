@@ -1,13 +1,13 @@
 # Bash Patterns And CLI
 
 Real `set -euo pipefail` traps, macOS Bash 3.2 and GNU/BSD portability rules, accurate
-ShellCheck policies, and CLI/JSON conventions for `scripts/shell/`.
+ShellCheck policies, and CLI/JSON conventions for thin scripts in `scripts/shell/`.
 
 ## Strict-Mode Traps (`set -euo pipefail`)
 
 Executable scripts under `src/` start with `#!/usr/bin/env bash` and `set -euo pipefail`.
-Sourced libraries under `lib/` never call `set` (they inherit the caller's flags) and
-never execute side effects at load time.
+Sourced helpers under `lib/` never call `set` (they inherit the caller's flags) and never
+execute side effects at load time.
 
 Avoid the six traps that routinely break strict Bash scripts:
 
@@ -34,8 +34,8 @@ Avoid the six traps that routinely break strict Bash scripts:
   - `grep -q pattern file` returns `1` on no match; guard with `if grep -q -- ...; then`
     or `count="$(grep -c -- ... || true)"`.
   - When piping to `head -n 1`, the upstream command can receive `SIGPIPE` (`141`).
-    Prefer reading one line in Bash (`IFS= read -r first < <(cmd)`) or handling
-    non-zero status explicitly.
+    Prefer reading one line in Bash (`IFS= read -r first < <(cmd)`) or handling non-zero
+    status explicitly.
 - **Unmatched globs stay literal in Bash:** Always check before iterating:
   ```bash
   files=("${dir}"/*.sh)
@@ -79,7 +79,7 @@ All `scripts/shell/` scripts must run cleanly on macOS system Bash 3.2 and Linux
   ```
 - **Portable temp directory:** `mktemp -d "${TMPDIR:-/tmp}/opencode.XXXXXX"`.
 - **Portable in-place edits (avoid GNU vs. BSD `sed -i` differences):** Write to a
-  temp file in the same directory and `mv -- "${tmp}" "${target}"`.
+  sibling temp file and `mv -- "${tmp}" "${target}"`.
 - **GNU vs. BSD `date` / `stat`:** Probe `date --version >/dev/null 2>&1` before
   branching (`date -d` on GNU vs. `date -v` on BSD; `stat -c '%Y'` on GNU vs.
   `stat -f '%m'` on BSD).
@@ -89,8 +89,8 @@ All `scripts/shell/` scripts must run cleanly on macOS system Bash 3.2 and Linux
 
 ## Accurate ShellCheck Policies
 
-`make -C scripts/shell lint` runs `shellcheck -x -S warning` on `src/*.sh`, `lib/*.sh`,
-and `lib/*/*.sh`:
+`make -C scripts/shell lint` runs `shellcheck -x -S warning` on `src/*.sh` and
+`lib/**/*.sh`:
 
 - **`SC2155`:** Declare `local`/`readonly` separately from `$(...)` assignments.
 - **`SC2086` / `SC2206` / `SC2207`:** Quote every variable expansion; build arrays with
@@ -100,26 +100,25 @@ and `lib/*/*.sh`:
   commands separately when their exit status matters.
 - **`SC1090` / `SC1091`:** Add `# shellcheck source=../lib/...` above dynamic `source`
   lines.
-- **Sourced library header:** Start every `lib/*.sh` file with `# shellcheck shell=bash`.
+- **Sourced library header:** Start every `lib/**/*.sh` file with
+  `# shellcheck shell=bash`.
 - **Justified disables:** Any `# shellcheck disable=SCXXXX` requires an inline reason
   comment.
 
 ## CLI, Naming, And Safe JSON Contract
 
 - **Function naming:** Script-level functions use `snake_case` (`parse_args`, `main`);
-  library functions use `namespace::func` (`tool_versions::report`); internal helpers
-  start with `_`; constants use `UPPER_CASE` with `readonly`.
+  optional library functions use `namespace::func` (`tool_versions::report`); internal
+  helpers start with `_`; constants use `UPPER_CASE` with `readonly`.
 - **Short and long option parsing (Bash 3.2-safe):** Use `while getopts ":ho:v-:" opt`
   handling `-)` for `--help`, `--verbose`, `--opt=val`, and `--opt val` (consuming the
   next arg via `${!OPTIND:-}` and incrementing `OPTIND`).
-- **`--help` convention:** For **new** scripts, print usage to **stdout** and exit
-  `EXIT_SUCCESS` (`0`) with no `ERROR:` prefix (matching Click, cleye, and standard Unix
-  CLIs). Only invalid options/arguments print `ERROR: ...` + usage to stderr and exit
-  `EXIT_USAGE` (`2`). When editing legacy scripts (such as `tool-versions.sh`) whose
-  tests assert exit `2` on `--help`, preserve their existing contract unless explicitly
-  asked to change it.
-- **Safe JSON emission:** Prefer `jq -n --arg ...` for any JSON containing dynamic
-  strings, nested objects, arrays, numbers, or booleans:
+- **`--help` convention:** Print usage to **stdout** and exit `EXIT_SUCCESS` (`0`) with
+  no `ERROR:` prefix (matching Click, `cleye`, and standard Unix CLIs). Only invalid
+  options or arguments print `ERROR: ...` and usage to stderr and exit `EXIT_USAGE`
+  (`2`).
+- **Safe JSON emission:** Always use `jq -n --arg ...` for structured JSON output (and
+  verify `jq` upfront via `require jq`):
   ```bash
   jq -n \
   	--arg status "ok" \
@@ -127,7 +126,7 @@ and `lib/*/*.sh`:
   	--argjson count "${line_count}" \
   	'{status: $status, input: $input, count: $count}'
   ```
-  Use `io.sh`'s `write_json` only for simple flat string maps when `jq` is unavailable.
-  Never interpolate untrusted variables into `printf '{"input":"%s"}\n' "${input}"`.
+  Never interpolate variables into `printf '{"input":"%s"}\n' "${input}"`. If JSON
+  processing becomes non-trivial, write the script in Python instead.
 - **Stderr diagnostics:** Use `common.sh`'s `die`, `err`, and `info` (`ERROR: ` /
-  `INFO: ` on stderr) so stdout remains pure machine-readable output.
+  `INFO: ` on stderr) so stdout stays pure machine-readable output.

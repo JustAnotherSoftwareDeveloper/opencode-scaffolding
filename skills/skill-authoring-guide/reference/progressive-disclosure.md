@@ -76,5 +76,9 @@ These items are checked during human or `skill-reviewer` review, not by `check-s
   line gate).
 - **`DISC-002`:** No copied 3+ sentence blocks duplicated between `SKILL.md` and
   references.
+- **Centralized scripts only:** Skill directories under `skills/<name>/` must not contain
+  executable script files (`.py`, `.ts`, `.js`, `.mjs`, `.cjs`, `.sh`, `.bash`, or
+  `.bats`); all deterministic helper scripts live exclusively in centralized
+  `scripts/{python,node,shell}/` (non-executable templates inside skills use `.tmpl`).
 - **Instruction effectiveness:** Token-cost discipline, baseline-intelligence filtering,
   worker compatibility, positive framing, and clear trigger discrimination.
