@@ -1,122 +1,73 @@
 ---
 name: generic-analysis
-description: "Use when analyzing a problem, request, artifact, or decision to produce an evidence-calibrated assessment and next actions."
+description: "Use when analyzing an ambiguous problem, incident, system, artifact, or set of options to produce an evidence-calibrated assessment persisted under .analysis/."
 selection:
   role: owner
   tags:
-    actions: [analyze, assess]
-    inputs: [problem, request, artifact, decision]
-    outputs: [analysis, evidence-calibrated assessment]
-    topics: [cross-domain reasoning]
-  use_when: [a problem or decision needs evidence-based analysis]
-  not_for: [authoring a decision proposal or executable plan]
+    actions: [analyze, assess, diagnose, evaluate]
+    inputs: [problem, incident, artifact, system state, decision options]
+    outputs: [evidence-calibrated analysis]
+    topics: [root cause, trade-offs, risk, failure modes, cross-domain reasoning]
+    constraints: [exploratory assessment, no silent implementation]
+  use_when:
+    - "a problem, incident, system, dataset, artifact, or option set needs evidence-calibrated analysis and next actions"
+    - "user-supplied or local materials need synthesis and evaluation without external web discovery"
+  not_for:
+    - "discovering external docs or prior art without recommendations (generic-research owns that)"
+    - "independent read-only audit or conformance reports under .audit/ (generic-audit, plan-audit, or skill-reviewer)"
+    - "authoring a durable decision proposal with an implementation spec (proposal owns that)"
+    - "executing changes or applying fixes directly (generic-executor or a specialized writer owns that)"
 class: operation
 ---
 
 # Generic Analysis
 
-Analyze ambiguous or cross-domain work with a deliberate, evidence-calibrated reasoning procedure.
+Produce an evidence-calibrated assessment of an ambiguous or cross-domain problem—across software, Linux/system operations, infrastructure, data, workflows, configurations, or general decisions—and persist one durable analysis document at `$CWD/.analysis/<epoch-ms>-<slug>.md`.
 
-## Input
+Keep analysis distinct from execution and formal audits: do not modify the analyzed subject unless the request explicitly includes implementation, and route formal read-only conformance/review reports to `generic-audit` (or a specialized auditor such as `plan-audit` or `skill-reviewer`).
 
-- Accept a question, request, artifact, decision, incident, proposal, or observed outcome.
-- Extract the stated objective, supplied context, constraints, stakeholders, and requested deliverable.
-- Treat missing material facts as unknowns rather than assumptions.
+## Normalize Input
 
-## Output
+Extract the question or decision under analysis, supplied materials, target environment or scope, constraints, and what kind of conclusion would actually change what happens next.
 
-Choose the output route from the requested deliverable, not its subject or filename:
+- **Interactive sessions (`planner` or direct use):** Ask one focused question only when a missing fact or constraint would materially change the conclusion.
+- **Non-interactive packets (`worker`):** Never call `question`. Treat missing material facts as explicit unknowns in the analysis, or return `BLOCKED` if the analysis cannot produce a meaningful conclusion without them.
 
-- **Ordinary analysis (default):** Create one document at `$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md`. Use the Ordinary Analysis Format below.
-- **Audit/review report:** Use this route only when the user explicitly requests a final audit or review report. Asking to analyze an audit or review, mentioning those words in a title or path, or citing an existing report does not qualify. A report states its review scope, evidence-linked findings, overall disposition, and verification limits; do not recast ordinary analysis as a report.
-  - When a specialized audit/review skill owns the requested scope, use that skill instead; generic-analysis does not replace it.
-  - When generic-analysis owns the request, create one report directly under repository-root `.audit/<unix-epoch-milliseconds>-<summary-slug>.md`. Create repository-root `.audit/` when absent.
+## Procedure
 
-Derive `<summary-slug>` as a lowercase kebab-case slug from the analysis question or report subject.
+1. **Frame the question and decision criterion.** Rewrite vague requests into a concrete, testable question and state what evidence would settle it using [Framing And Evidence](reference/framing-and-evidence.md).
+2. **Select 1–2 primary analytical lenses.** Pick only the guides that match the problem rather than applying every lens mechanically:
+   - [Root Cause And Systems](reference/root-cause-and-systems.md) — Incidents, failures, operational/CLI bugs, performance bottlenecks, queueing, and second-order interactions.
+   - [Options And Trade-Offs](reference/options-and-tradeoffs.md) — Comparing alternatives, feasibility, reversibility, impact, and assumption sensitivity.
+   - [Risk And Failure Modes](reference/risk-and-failure-modes.md) — Pre-mortems, failure paths, blast radius, trust/security exposure, and control design.
+   - [Artifact And Data Inspection](reference/artifact-and-data-inspection.md) — Inspecting configs, logs, datasets, documents, policies, CLI outputs, specs, or code for defects, drift, and requirement gaps.
+3. **Inspect primary evidence directly.** Read the relevant files, logs, command outputs, configs, data samples, or supplied sources first. Gather only evidence that can actually move the conclusion. Cite exact locations, commands, or inputs; separate **Observed**, **Inferred**, **Assumed**, and **Unknown**.
+4. **Build and stress-test the model.** Connect evidence to a causal or comparative conclusion, then actively try to falsify it: steelman the strongest alternative explanation or competing option, check boundary conditions, and note the exact observation that would reverse your verdict.
+5. **Calibrate confidence and prioritize next actions.** Assign a calibrated confidence level (`High`, `Moderate`, or `Low`) tied to concrete criteria and name the smallest reversible next step or missing measurement that resolves remaining uncertainty.
+6. **Draft and persist under `$CWD/.analysis/`.**
+   - **Prose quality:** Before drafting, load `markdown-writing-guide` via the `skill` tool (in `worker`, record it in `skillsLoaded.documentation` and `deviations` if not pre-declared) and apply `markdown-writing-guide -> reference/writing-quality.md` while keeping the six-section order intact.
+   - Write one new file at `$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md` (creating `$CWD/.analysis/` when absent; never overwriting an existing file) using [Analysis Format](reference/analysis-format.md).
+7. **Return the result.** Return the relative path to the created analysis document together with a brief direct summary of the conclusion and confidence level (inside `## Deliverable` when running in `worker`).
 
-Create `$CWD/.analysis/` when ordinary analysis output is selected. Never replace an existing document or report; choose an unused output path.
+## Boundaries
 
-Return only the relative path to the created document or report.
-
-### Ordinary Analysis Format
-
-- **Question:** State the decision, claim, or problem under analysis.
-- **Scope:** Define the objective, boundaries, constraints, and success criteria.
-- **Evidence:** List material observations and identify each source or assumption.
-- **Analysis:** Explain the causal model, trade-offs, risks, alternatives, and confidence level.
-- **Conclusion:** Answer the question directly.
-- **Next Actions:** List prioritized, concrete actions or information required to resolve uncertainty.
-
-## Analysis Types
-
-- Use [Problem Framing](./reference/problem-framing.md) to define an ambiguous problem, objective, scope, and success criteria.
-- Use [Root Cause Analysis](./reference/root-cause-analysis.md) to identify mechanisms and contributing conditions behind an outcome.
-- Use [Decision Analysis](./reference/decision-analysis.md) to compare options against explicit criteria and trade-offs.
-- Use [Artifact Analysis](./reference/artifact-analysis.md) to inspect code, documents, data, logs, or configurations.
-- Use [Stakeholder Analysis](./reference/stakeholder-analysis.md) to assess affected parties, incentives, authority, and needs.
-- Use [Risk Analysis](./reference/risk-analysis.md) to assess likelihood, impact, exposure, and mitigation.
-- Use [Systems Analysis](./reference/systems-analysis.md) to map dependencies, feedback loops, bottlenecks, and second-order effects.
-- Use [Feasibility Analysis](./reference/feasibility-analysis.md) to test technical, operational, legal, financial, and time constraints.
-- Use [Gap Analysis](./reference/gap-analysis.md) to compare the current state with a target state.
-- Use [Impact Analysis](./reference/impact-analysis.md) to assess direct and downstream effects of a proposed change.
-- Use [Scenario Analysis](./reference/scenario-analysis.md) to prepare for plausible future conditions.
-- Use [Sensitivity Analysis](./reference/sensitivity-analysis.md) to identify assumptions that change a conclusion.
-- Use [Cost-Benefit Analysis](./reference/cost-benefit-analysis.md) to compare economic value, costs, and opportunity cost.
-- Use [Requirements Analysis](./reference/requirements-analysis.md) to validate, reconcile, and prioritize requirements.
-- Use [Security Threat Analysis](./reference/security-threat-analysis.md) to identify assets, attack paths, controls, and residual exposure.
-- Use [Data Quality Analysis](./reference/data-quality-analysis.md) to assess completeness, accuracy, consistency, lineage, and fitness for use.
-- Use [Performance Analysis](./reference/performance-analysis.md) to assess latency, throughput, capacity, and bottlenecks.
-- Use [Failure Mode Analysis](./reference/failure-mode-analysis.md) to identify failure paths, detection, severity, and mitigations.
-- Use [Comparative Analysis](./reference/comparative-analysis.md) to compare alternatives or artifacts using consistent criteria.
-
-## Execution Plan
-
-1. Normalize the request into one analysis brief containing the question, objective, scope, constraints, evidence, and desired outcome.
-2. Define the decision criterion or claim that determines a useful conclusion.
-3. Select the applicable analysis types from [Analysis Types](#analysis-types).
-4. Inspect supplied artifacts and gather only evidence that can change the conclusion.
-5. Distinguish observations, source-backed facts, assumptions, interpretations, and unknowns.
-6. Build a causal or comparative model that connects the evidence to the question.
-7. Test the leading conclusion against credible alternatives, boundary conditions, risks, and counterevidence.
-8. State a direct conclusion with a calibrated confidence level and the assumptions that limit it.
-9. Ask a focused question when a missing fact materially changes the conclusion.
-10. Derive an epoch-millisecond timestamp and lowercase kebab-case summary slug from the analysis question or requested report subject.
-11. Select the output route using [Output](#output); an explicitly requested audit/review report must also pass its report criteria, while ordinary analysis remains the default.
-12. **Apply shared writing guidance to authored prose.**
-    - **Direct workflow:** Before drafting substantive prose in either output route—including compatible prose in an explicitly requested audit/review report—load `markdown-writing-guide` with the skill tool and read `markdown-writing-guide -> reference/writing-quality.md`.
-    - **Canonical packet execution:** Read and apply the guide only when the packet declares it and it is already loaded; never self-load an undeclared skill.
-    Apply the guidance only to prose being authored or substantively revised, and only where compatible. Preserve ordinary analysis's six-section order, the explicit report-routing rule, evidence distinctions, and report criteria.
-13. Write to the selected route using its specified content requirements.
-14. Return the created file's relative path.
-
-Execute one reasoning pass.
-Avoid delegation and multi-phase orchestration.
-
-## Guardrails
-
-- Preserve the distinction between evidence and inference.
-- Keep the selected analysis/report structure and output route authoritative; the shared writing guide does not authorize changing them.
-- Prefer primary sources, direct inspection, and reproducible observations over unsupported claims.
-- Quantify material impact when available.
-- Name uncertainty instead of masking it with confident language.
-- Present alternatives fairly before rejecting them.
-- Keep recommendations within the stated scope and authority.
-- Do not execute changes unless the request explicitly includes implementation.
-- Write ordinary analysis documents only under `$CWD/.analysis/`; write an explicitly requested audit/review report under repository-root `.audit/` only as specified in [Output](#output).
-- Do not route by topic words, filenames, or references to existing audits/reviews, and do not replace an existing output.
+- Run one disciplined reasoning pass; do not delegate subagents or mutate the system being analyzed.
+- Anchor every material claim in directly inspected evidence or label it explicitly as an assumption or unknown.
+- Route formal read-only audit/review reports to `generic-audit` (or a specialized auditor) rather than repurposing `.analysis/` as an audit report or writing to `.audit/` from this skill.
 
 ## Self-Validation
 
-- Define the analysis question and decision criterion.
-- Anchor every material claim in evidence or label it as an assumption.
-- Address the strongest plausible alternative or counterexample.
-- State confidence and material uncertainty.
-- Deliver a conclusion that answers the request directly.
-- When the guide was explicitly loaded for the applicable workflow, review for reader/task fit, supported substance, useful specificity, concise completeness, proportionate tone, and purposeful structure.
-- List actionable next steps when uncertainty or risk remains.
-- Confirm the created file exists under the selected route: ordinary analysis at `$CWD/.analysis/`, or an explicitly requested audit/review report at repository-root `.audit/`.
-- For an audit/review report, confirm it identifies the review scope, evidence-linked findings, overall disposition, and verification limits.
+- [ ] The question, scope, and decision criterion are explicit and free of baked-in conclusions.
+- [ ] Every material claim distinguishes direct observation from inference, assumption, or unknown and cites exact evidence.
+- [ ] The strongest credible alternative or counter-explanation was tested fairly rather than dismissed.
+- [ ] Confidence is calibrated (`High` / `Moderate` / `Low`) with explicit flip conditions.
+- [ ] The file exists at a new path under `$CWD/.analysis/<epoch-ms>-<slug>.md` with all six required sections (`Question`, `Scope`, `Evidence`, `Analysis`, `Conclusion`, `Next Actions`).
 
-## Docs
+## References
 
-See `./reference/README.md` for analysis lenses and evidence rules.
+- [Framing And Evidence](reference/framing-and-evidence.md) — Problem framing, epistemic evidence tiers, steelmanning/falsification, confidence calibration, and analytical traps.
+- [Root Cause And Systems](reference/root-cause-and-systems.md) — Causal chains, timelines, counterfactual testing, bottleneck diagnosis, and feedback loops.
+- [Options And Trade-Offs](reference/options-and-tradeoffs.md) — Non-leading criteria, status-quo baseline, reversibility, blast radius, and sensitivity testing.
+- [Risk And Failure Modes](reference/risk-and-failure-modes.md) — Failure paths, detectability, single points of failure, trust boundaries, and control selection.
+- [Artifact And Data Inspection](reference/artifact-and-data-inspection.md) — Systematic review of configs, logs, datasets, documents, CLI outputs, requirements, and code.
+- [Analysis Format](reference/analysis-format.md) — Required `.analysis/<epoch-ms>-<slug>.md` structure, naming rules, and worked high-signal example.

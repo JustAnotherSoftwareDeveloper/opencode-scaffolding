@@ -1,113 +1,63 @@
 ---
 name: generic-executor
-description: "Use as the default operation for executing one bounded task when no specialized operation clearly owns the result."
+description: "Use as the default operation for executing one bounded task across any domain (Linux/CLI operations, system configuration, data/file processing, documentation, workflows, or code) when no specialized operation clearly owns the result."
 selection:
   role: owner
   tags:
-    actions: [execute bounded task, generic execution]
-    inputs: [canonical task packet]
-    outputs: [bounded task result]
+    actions: [execute bounded task, run operations, modify artifacts]
+    inputs: [canonical task packet, repository or system state]
+    outputs: [verified task result, canonical worker report]
+    topics: [general execution, Linux CLI, configuration, data transforms, documentation, code]
+    constraints: [semantic fallback only, single bounded task, no delegation]
   use_when:
-    [no specialized operation clearly owns the bounded result, ordinary repository work can be executed from the canonical task contract]
+    - "no specialized operation clearly owns the bounded task outcome"
+    - "executing Linux/CLI ops, config or data updates, docs, or general repo work from a canonical task packet"
   not_for:
-    [tasks that require a specialized operation's distinct lifecycle or output contract, destructive authority, packet orchestration, delegation]
+    - "tasks owned by a specialized operation (proposal, plan-writer, generic-research, generic-analysis, generic-audit, etc.)"
+    - "hiding collector failures, stale skill records, failed required loads, or malformed task packets"
+    - "orchestration, subdelegation, or unauthorized destructive or privileged actions"
 class: operation
 ---
 
 # Bounded Task Execution
 
-Execute one bounded canonical task when no specialized operation clearly owns the
-result. This is the universal semantic fallback operation for ordinary execution. It
-is not a recovery mechanism for broken skill collection, stale assignments, failed
-required skill loads, or malformed task contracts.
+Execute one bounded task across any domain—Linux/shell operations, system or environment setup, configuration edits, data or file transformations, documentation, workflows, or source code—when no specialized operation owns the result.
 
-## Input Contract
+This skill is the **universal semantic fallback**, never an error fallback. Never use it to mask a failed skill collection, stale assignment, failed required skill load, or malformed packet; those remain hard blockers.
 
-Use the supplied canonical task packet as the only input grammar. Its outcome and
-assigned operation owner are binding. Treat `purpose`, `details`, `contracts`,
-`executionInstructions`, `verification`, and `expectedOutput` as authoritative after
-dispatch, and report outcomes using `~/.config/opencode/schemas/worker-result.schema.json`
-paired with the raw `## Deliverable` payload boundary.
+## Contract Alignment
 
-Treat `filesToRead` as minimum starting context and `filesToWrite` as strong
-suggestions under the worker contract. Additional documentation context may be
-loaded only when materially relevant; it stays passive and cannot add another
-operation owner. These rules do not override explicit task prohibitions or
-authorize broader, destructive, unrelated, or outcome-changing writes.
+Follow the worker runtime contract (`agents/worker.md`) and report results using `~/.config/opencode/schemas/worker-result.schema.json` plus the raw `## Deliverable` payload boundary:
 
-The task may involve source code, tests, scripts, configuration, documentation,
-fixtures, analysis, or other bounded repository work. File type alone is never a
-reason to block.
+- **Fixed after dispatch:** `purpose`, `details`, `contracts`, `executionInstructions`, `verification`, `expectedOutput`, and this single assigned `operation` owner.
+- **Flexible within scope:** Treat `filesToRead` as minimum starting context (inspect additional files, system state, or tool outputs whenever accuracy requires it) and `filesToWrite` as strong suggestions (purpose-preserving adjustments are allowed when reconciled in `fileChanges` and noted in `deviations`).
+- **Passive references allowed:** Load materially relevant passive `documentation` or `planning` skills when execution genuinely needs them—for example, `linux-cli-conventions -> #find-a-job-reference` for non-trivial Linux/shell/OS semantics or `markdown-writing-guide -> reference/writing-quality.md` when authoring substantive Markdown prose. Report them in `skillsLoaded.documentation` / `skillsLoaded.planning` (and note extra loads in `deviations`). Passive skills never add write, privilege, or delegation authority.
 
 ## Procedure
 
-1. **Understand the bounded result.** Read the authoritative task fields and identify
-   the concrete result and verification boundary. Do not broaden or reinterpret the
-   requested outcome.
-2. **Load context.** Read every declared input first, then perform purposeful
-   task-related discovery when additional repository context can materially improve
-   correctness. Treat explicitly loaded documentation skills as passive guidance, not
-   additional authority. Before authoring or revising substantive prose in Markdown
-   or Markdown-like content, read `markdown-writing-guide -> reference/writing-quality.md`
-   only when `markdown-writing-guide` is declared in the canonical packet and has been
-   successfully loaded. Otherwise, do not self-load it. Apply the guidance only where
-   compatible with the packet and owning artifact contract.
-3. **Execute with engineering judgment.** Follow the authoritative execution intent
-   while adapting ordinary implementation details to repository reality. Adapt a
-   path, command, adjacent file, implementation technique, or other procedural detail
-   only when the adaptation preserves the same bounded result.
-4. **Write only what the result requires.** Prefer declared write targets. Use the
-   worker contract's allowance for minor, purpose-preserving write adjustments when
-   necessary, and report every actual write and deviation.
-5. **Verify the result.** Run the declared verification and any directly necessary
-   checks exposed by execution. Remediate failures when doing so remains inside the
-   same bounded task.
-6. **Report truthfully.** Return the canonical worker result envelope with actual
-   reads, writes, skills, deviations, verification evidence, blockers, and deliverable.
+1. **Orient safely before acting.** Read all declared `filesToRead`, verify the target working directory, OS/tool/runtime availability, permissions, and current state, and identify side-effect boundaries using [Environment And Orientation](reference/environment-and-orientation.md).
+2. **Confirm execution route and scope boundaries.** Map the exact changes or commands required to satisfy `purpose`, `contracts`, and `expectedOutput`. If a required assumption differs from reality, apply the adapt-vs-block rules in [Execution And Adaptation](reference/execution-and-adaptation.md) before mutating anything.
+3. **Execute cleanly and minimally.** Prefer idempotent, reversible, and dry-run-checked actions where available. Quote paths/variables safely in shell commands, avoid unintended side effects outside the task boundary, and clean up temporary files on both success and failure.
+4. **Verify concrete post-conditions.** Run every declared check in `verification` plus directly relevant domain checks (live state probes, config/schema validators, syntax checks, diffs, or tests) following [Verification Patterns](reference/verification-patterns.md). Diagnose and fix in-scope failures cleanly without weakening assertions or faking passing checks.
+5. **Report truthfully.** Emit the canonical JSON metadata block conforming to `~/.config/opencode/schemas/worker-result.schema.json` followed immediately by `## Deliverable`. Reconcile every suggested and actual file change, command/check outcome, deviation, and passive skill load accurately.
 
-## Adaptation Boundary
+## Boundaries
 
-Adapt when the execution route or resource assumptions need a bounded correction but
-the authoritative task outcome, assigned operation owner, and verification remain
-unchanged. Examples include a corrected repository path, an additional relevant read,
-a minor adjacent write, a repository-native command replacing a stale procedural
-assumption, or an equivalent implementation technique.
-
-Do not use adaptation to change `purpose`, `details`, `executionInstructions`,
-`verification`, or `expectedOutput` after dispatch; replace the assigned operation
-owner; materially broaden scope; weaken verification; cross a safety or authority
-boundary; or make a material user-owned decision. Escalate those cases instead of
-improvising.
-
-## Hard Boundaries
-
-- Do not use this skill because collection failed, because a selected record is stale
-  or mismatched, or because a required skill failed to load. Those remain blockers.
-- Prefer a specialized operation when that operation clearly owns a distinct
-  lifecycle, artifact contract, orchestration flow, destructive action, or other
-  semantics beyond ordinary bounded execution.
-- Do not add or substitute another operation owner during execution. An operation-owner
-  correction belongs to supervisory reassignment/re-dispatch.
-- Do not delegate workers or perform packet orchestration.
-- Do not infer destructive, external-system, credential, or other elevated authority
-  from generic execution.
-- Documentation skills are passive and non-transitive. They may improve execution but
-  cannot add tools, writes, delegation, or completion evidence.
+- Domain or file type alone is never a reason to block—this operation legitimately executes CLI/Linux tasks, configs, data transforms, docs, scripts, and code.
+- Never add or substitute a second `operation` owner inline; if execution reveals that a specialized operation's distinct lifecycle is actually required, return `BLOCKED` so the orchestrator can reassign.
+- Never cross unstated destructive, privileged (`sudo`/root), external-network, or credential boundaries without explicit authorization in the packet.
+- Never call `task` or `question`; surface genuine blockers or user-owned decisions via `status: "BLOCKED"` with a clear `blocker` and `unblockCondition`.
 
 ## Self-Validation
 
-- [ ] The task remained one bounded result with unchanged authoritative fields and
-      operation owner.
-- [ ] Declared inputs were read before task-related discovery or execution.
-- [ ] Any additional reads, writes, documentation context, or procedural adaptations
-      were purpose-preserving and reported.
-- [ ] File type was not treated as an authorization boundary.
-- [ ] Declared verification was run or truthfully reported as not run with a blocker.
-- [ ] No collector failure, stale assignment, failed required load, or malformed
-      contract was hidden by generic fallback.
-- [ ] No second operation owner, delegation, destructive authority, or material scope
-      expansion occurred.
+- [ ] Pre-flight orientation verified current state, tools, and side-effect boundaries before any mutation.
+- [ ] All adaptations preserved `purpose`, `contracts`, `verification`, and `expectedOutput`, and every deviation was logged.
+- [ ] All declared verification checks (and relevant domain post-condition checks) ran against the final state, or gaps were reported honestly via `PARTIAL`/`BLOCKED`.
+- [ ] Temporary files or partial failure artifacts were cleaned up; no unauthorized writes or destructive actions occurred.
+- [ ] Final response strictly matches `~/.config/opencode/schemas/worker-result.schema.json` + `## Deliverable`.
 
-## Docs
+## References
 
-See `./reference/README.md` for fallback selection and execution boundaries.
+- [Environment And Orientation](reference/environment-and-orientation.md) — Pre-flight checks across Linux/CLI, system configs, data, docs, and code; dry-runs, idempotency, and safe state inspection.
+- [Execution And Adaptation](reference/execution-and-adaptation.md) — Concrete Adapt-vs-Block examples across domains, destructive/privilege boundaries, failure containment, and passive-skill composition.
+- [Verification Patterns](reference/verification-patterns.md) — Post-condition verification playbooks for shell/Linux ops, configs/data, code/scripts, and docs, plus failure recovery and status rules.

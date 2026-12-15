@@ -78,6 +78,7 @@ def test_pipeline_reference_layout_and_stage_coverage() -> None:
     for stage in (
         "generic-research",
         "generic-analysis",
+        "generic-audit",
         "proposal",
         "plan-writer",
         "plan-audit",

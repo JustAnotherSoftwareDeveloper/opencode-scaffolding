@@ -11,7 +11,7 @@
 
 - `<epoch-ms>` is a 13-digit Unix epoch-millisecond timestamp; `<slug>` is lowercase ASCII kebab-case. Never overwrite an existing proposal directory.
 - `PROPOSAL.md` is the sole authored document in the workspace root. Do not create legacy numbered files (`01-*.md`, `10-implementation.md`, `11-supporting-sources.md`, `implementation.md`, `INDEX.md`, `metadata.md`) or separate companion summaries.
-- Allowed source categories: `analysis`, `research`, `requirements`, `design`, `notes`, and `other`. Create a category directory only when it contains copied files.
+- Allowed source categories: `analysis`, `research`, `requirements`, `design`, `notes`, and `other`. Create a category directory only when it contains copied files. Predecessor `.analysis/` reports belong in `analysis/`, `.research/` bundle files belong in `research/`, and `.audit/` reports belong in `analysis/` or `other/`.
 
 ## Safe Source Copying
 

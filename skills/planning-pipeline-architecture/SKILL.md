@@ -23,6 +23,7 @@ Map of the upstream planning stages, their durable workspace directories, and ho
 
 - **`generic-research` → `.research/<run-id>-<slug>/`** — External/prior-art discovery (`README.md`, `answer.md`, `sources.md`, `claims.md`). Use when external documentation, library behavior, or prior art could change a design choice.
 - **`generic-analysis` → `.analysis/<epoch-ms>-<slug>.md`** — Evidence-calibrated problem framing, root-cause, risk, or trade-off assessment. Use when you need clarity before committing to a direction.
+- **`generic-audit` → `.audit/<epoch-ms>-<slug>.md`** — Independent, read-only audit of a proposal, standalone plan, system, configuration, or deliverable against explicit criteria when no specialized auditor owns the scope.
 - **`proposal` → `.proposals/<epoch-ms>-<slug>/`** — Single durable decision record (`PROPOSAL.md` plus immutable copied sources). Use when a significant design or architectural choice needs explicit trade-offs, affected interfaces, verification criteria, and recorded rationale.
 - **`plan-writer` → `.plans/<epoch-ms>-<slug>/`** — Source-preserving, editable task breakdown (`tasks.json` authoritative, `tasks.md` generated, plus copied sources). Works standalone from any source documents or linked to a `PROPOSAL.md`.
 - **`plan-audit` → `.audit/<epoch-ms>-<slug>.md`** — Optional, independent read-only review of one proposal-linked plan snapshot. Triggered only on explicit request.
