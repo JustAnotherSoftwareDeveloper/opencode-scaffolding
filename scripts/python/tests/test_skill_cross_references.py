@@ -15,10 +15,6 @@ ROOT = Path(__file__).resolve().parents[3]
 SKILLS = ROOT / "skills"
 CROSS_REFERENCE = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*) -> ([^`\n]+)`")
 CONSUMERS = (
-    "skill-script-bash-writer",
-    "skill-script-bash-test-writer",
-    "skill-script-node-writer",
-    "skill-script-node-test-writer",
     "skill-factory",
     "skill-reviewer",
     "generic-analysis",

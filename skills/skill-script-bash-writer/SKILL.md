@@ -1,104 +1,123 @@
 ---
 name: skill-script-bash-writer
-description: "Use when generating deterministic Bash scripts from requirements, including CLI entry points, libraries, tests, and Makefile registration."
+description: "Use only as a last resort when creating, editing, or testing macOS Bash 3.2-compatible helper scripts under scripts/shell/ that cannot cleanly use Python or Node."
 selection:
   role: owner
   tags:
-    actions: [create Bash script]
-    inputs: [Bash script requirements]
-    outputs: [registered Bash implementation]
-    topics: [script implementation]
-    constraints: [deterministic generation]
-  use_when: [a shell script and its registered implementation must be created]
-  not_for: [adding tests to an existing Bash script]
+    actions: [create Bash script, edit Bash script, write Bats tests]
+    inputs: [last-resort Bash requirements, existing scripts/shell script]
+    outputs: [Bash 3.2 script, Bats test suite, Makefile registration]
+    topics: [OpenCode skill scripts, last-resort Bash automation]
+    environments: [scripts/shell, Bash 3.2, Bats, Make]
+    constraints: [last resort after Python and Node, macOS Bash 3.2 compatibility]
+  use_when:
+    - "an existing scripts/shell/ script must be edited or tested, or a new script cannot use Python or Node"
+  not_for:
+    - "general helper scripts where Python subprocess.run or stdlib works (use skill-script-python-writer)"
+    - "scripts needing npm, remark, or TypeScript libraries (use skill-script-node-writer)"
 class: operation
 ---
 
-# Build Registered Bash Script Workspaces
+# Last-Resort Bash Script Implementation And Testing
 
-## Normalize Input
+Create, edit, refactor, or expand Bats test coverage for Bash helper scripts under
+`scripts/shell/`. **Bash is a last-resort runtime:** use it only when editing an
+existing `scripts/shell/` script or when Python (`skill-script-python-writer`) and Node
+(`skill-script-node-writer`) genuinely cannot fit — such as thin `Makefile`/shell-hook
+glue or bare-shell environment probes where `uv`/Python cannot be assumed available.
+All scripts under `scripts/shell/` must maintain **macOS Bash 3.2 compatibility**.
 
-Map invocation context to one internal input object.
-Define these required fields:
+## Inputs And Blocked Conditions
 
-- **Script name** — kebab-case entry point name (e.g., `count-tokens`, `validate-json`). Use the supplied name in place of `<script-name>` in generated paths, target names, commands, and output patterns. Corresponding file: `src/<script-name>.sh`.
-- **Purpose** — What the script computes, processes, or orchestrates.
-- **Input contract** — CLI arguments, stdin format, or file paths the script reads.
-- **Output contract** — stdout format (JSON preferred), exit codes, stderr behavior.
-- **Dependencies** — External CLI tools required (e.g., `jq`, `git`, `curl`). Not shellcheck/shfmt/bats (those are infrastructure).
-- **Skill consumers** — Which skills will invoke this script.
-- **Makefile target name** — kebab-case target in the Makefile (defaults to script name).
+Infer create, edit, or test-only work from the request and repository state. Establish:
 
-`BLOCKED: Missing script name — provide a kebab-case entry point name.`
-`BLOCKED: Missing purpose — describe what the script computes or processes.`
-`BLOCKED: Missing input contract — define CLI arguments, stdin format, or file paths.`
-`BLOCKED: Missing output contract — define stdout format, exit codes, and stderr behavior.`
+- **Script identity:** Kebab-case name (e.g., `tool-versions`) or existing path under
+  `scripts/shell/src/` or `scripts/shell/lib/`.
+- **Last-resort justification (for new scripts):** Why Python cannot cleanly perform
+  the job (calling `git`, `jq`, or `shellcheck` alone does not justify Bash).
+- **Requested behavior and I/O contract:** Options, positional arguments, stdin/file
+  inputs, stdout format (JSON preferred), stderr behavior, exit codes, and external
+  system tools required.
+
+Return `BLOCKED:` only for genuinely missing required inputs or environment conflicts:
+
+- `BLOCKED: Missing script identity — specify the target script under scripts/shell/.`
+- `BLOCKED: Missing requested behavior — specify the behavior or test change required.`
+- `BLOCKED: Target script <name> not found under scripts/shell/ for edit or test work.`
+- `BLOCKED: Required shell tooling missing — run make -C scripts/shell deps-check.`
 
 ## Procedure
 
-Each numbered step defines a phase; its accompanying requirements describe the
-work within that phase.
-Do not delegate sub-tasks.
+1. **Confirm last-resort fit and inspect the baseline.** For a new script, verify that
+   Python (`subprocess.run` + stdlib) or Node cannot solve the problem more safely; if
+   Python fits, stop and route to `skill-script-python-writer`. Otherwise read
+   `scripts/shell/Makefile`, `lib/shared/common.sh`, `lib/shared/io.sh`,
+   `tests/setup.bash`, and any existing files for the target script.
+2. **Design a Bash 3.2-safe contract and layout.** Keep `src/<name>.sh` thin with
+   `#!/usr/bin/env bash` and `set -euo pipefail`, sourcing `../lib/shared/common.sh`.
+   Place non-trivial reusable functions in `lib/<name>/core.sh` (skip `lib/<name>/` for
+   tiny single-purpose scripts). Consult
+   [Workspace And Makefile](reference/workspace-and-makefile.md) and
+   [Bash Patterns And CLI](reference/bash-patterns-and-cli.md); start from
+   [cli-template.sh](templates/cli-template.sh) and
+   [lib-template.sh](templates/lib-template.sh) for new scripts.
+3. **Implement strict-mode, macOS Bash 3.2-compatible code.** Avoid Bash 4+ features
+   (`declare -A`, `mapfile`/`readarray`, `[[ -v var ]]`, `${var,,}`), split
+   `local`/`readonly` declarations from `$(...)` (`SC2155`), guard empty arrays with
+   `${arr[@]+"${arr[@]}"}`, use `jq -n --arg` for safe JSON (or `io.sh`'s `write_json`
+   for flat strings only), and pass `--` before user paths.
+4. **Update `scripts/shell/Makefile` when adding a new entry point.** Add
+   `run-<name>` to `.PHONY`, add a matching `help` line, and define `run-<name>` calling
+   `bash "$(SCRIPT_DIR)src/<name>.sh"`. Do not modify unrelated targets.
+5. **Write or update Bats tests.** Add or update `tests/<name>.bats` using
+   `load 'setup'` (from `scripts/shell/tests/setup.bash`) and starting from
+   [bats-template.bats](templates/bats-template.bats). Cover `--help`, success paths,
+   `getopts` error paths, missing files, and edge cases; source `lib/<name>/core.sh`
+   directly when unit-testing library branches. Consult
+   [Bats And Coverage](reference/bats-and-coverage.md).
+6. **Run full validation.** Execute from the repo root:
+   - `make -C scripts/shell format` (if formatting updates are needed; `shfmt` uses tabs)
+   - `make -C scripts/shell check` (runs `lint` with `shellcheck -x -S warning` +
+     `validate-skill-meta`, `format-check`, `bats` tests, and 100% `bashcov` coverage)
+   - `bash scripts/shell/src/<name>.sh --help` (for new scripts: usage on stdout,
+     exit `0`, no `ERROR:` prefix; preserve exit `2` on stderr when editing legacy
+     scripts like `tool-versions.sh`)
+   Fix failures within scope. Report `PARTIAL` only on missing host tooling or
+   pre-existing unrelated failures.
 
-1. **Parse requirements** — Extract script name, purpose, input/output contracts, dependencies, and skill consumers from the normalized input.
-   Validate script name is kebab-case.
-   Validate dependencies are external CLI tools (not shellcheck/shfmt/bats — those are infrastructure, not per-script deps).
+## Gotchas
 
-2. **Generate CLI entry point** — Write `src/<script-name>.sh` with `#!/usr/bin/env bash` and `set -euo pipefail`, `SCRIPT_DIR` resolution via `${BASH_SOURCE[0]}`, sourcing `../lib/shared/common.sh` for `die()`, `err()`, `info()`, `require()`, `parse_args()` function with getopts, `usage()` function with full help text, `main()` function as the entry point, JSON stdout format, `Error:` prefix on stderr, standard exit codes (0, 1, 2, 3), and `main "$@"` at the bottom.
-   Follow conventions in `skill-bash-conventions` (cli-conventions, exit-codes, json-output-conventions, error-handling).
-   See the [CLI template](templates/cli-template.sh) for the canonical structure.
-
-3. **Generate lib modules** — Write `lib/<script-name>/core.sh` with sourced functions, bash-specific features (`[[ ]]`, arrays), argument validation with `${1:?error_msg}`, stdout output and stderr errors, and no side-effect execution at load time.
-   Follow conventions in [path layout](reference/path-layout.md) and `skill-bash-conventions` (set-flags, quoting-conventions, shellcheck-rules, function-naming, cross-platform).
-
-4. **Register in Makefile** — Add a `.PHONY` target `run-<script-name>` that invokes `"$(SCRIPT_DIR)src/<script-name>.sh" [args]`. Add help text line to the `help` target. Target added after `deps-check` and before `clean` (alphabetical order).
-
-5. **Generate test file** — Write `tests/<script-name>.bats` with `setup()` loading bats-assert and bats-support, `teardown()` cleanup, tests for `--help` output, success path, failure path, and argument validation. Use `run bash ...` pattern for CLI invocation tests and temp directories for file-based tests.
-   Follow conventions in [testing conventions](reference/testing-conventions.md).
-
-6. **Run validation** — Execute `make -C scripts/shell check` (lint, format-check, tests, and 100% coverage). From `scripts/shell/`, run `bash src/<script-name>.sh --help` and verify usage on stderr without an `Error:` diagnostic and status 2.
-   Report `BLOCKED: <step> failed — <details>` on any failure.
-
-## Self-Validation
-
-Each check is a yes/no assertion.
-
-- Lint passes — `make -C scripts/shell lint` exits zero.
-- Format check passes — `make -C scripts/shell format-check` exits zero.
-- Tests pass — `make -C scripts/shell test` exits zero, with all tests passing.
-- Coverage passes — `make -C scripts/shell coverage` exits zero with >=100% coverage (bashcov, `fail_under=100`).
-- Entry point `-h`/`--help` is a valid informational request — it prints usage without a usage-error diagnostic and exits 2 under the shared exit-code policy.
-- Entry point errors on missing required arg — `bash src/<script-name>.sh` exits 2 with error on stderr.
+- **macOS Bash 3.2 target:** No `declare -A`, `mapfile`/`readarray`, `[[ -v var ]]`,
+  `**` globstar, or `${var,,}`; guard empty array expansions under `set -u` with
+  `${arr[@]+"${arr[@]}"}`.
+- **Do not re-declare `common.sh` constants or clobber its `EXIT` trap:**
+  `lib/shared/common.sh` already declares `EXIT_SUCCESS`, `EXIT_RUNTIME`, `EXIT_USAGE`,
+  and `EXIT_ENVIRONMENT` as `readonly` and registers `trap cleanup EXIT`. Use
+  `register_cleanup` instead of installing a second `EXIT` trap.
+- **Exact `common.sh` API:** `die`/`err` print `ERROR: ` (all caps), `info` prints
+  `INFO: ` only when `${__verbose:-}` is non-empty (not `VERBOSE`), and `require`
+  accepts command names only — never pass a message string as `$2`.
+- **Silent `set -euo pipefail` traps:** Split `local x; x="$(cmd)"` (`SC2155`); never
+  write `((count++))` when `count` can be `0` (exits `1` under `set -e`); remember
+  `set -e` is silently disabled inside functions called in `if fn; then`.
+- **`shfmt` and `bashcov`:** `shfmt` defaults to tab indentation, and `scripts/shell/Makefile` enforces **100% `bashcov` line coverage** across `test/*.bats` and `tests/*.bats`.
 
 ## Expected Output
 
-One or more files under `scripts/shell/`:
+Return the canonical worker result envelope (`schemas/worker-result.schema.json`) with a
+concise `## Deliverable` listing files created or edited under `scripts/shell/`, any
+`Makefile` target additions, and the exact verification commands and pass/fail results.
 
-- `src/<script-name>.sh` — CLI entry point with getopts, JSON output, error handling, and help text.
-- `lib/<script-name>/core.sh` — Core logic module with sourced functions.
-- `tests/<script-name>.bats` — bats-core test file with coverage of success, failure, and edge cases.
+## References
 
-`Makefile` updated with `.PHONY` target and help text.
-
-## Shared Conventions
-
-Load `skill-bash-conventions` as passive documentation. All generated scripts must
-follow its applicable shared conventions. Consult:
-
-- `skill-bash-conventions -> reference/set-flags.md`
-- `skill-bash-conventions -> reference/quoting-conventions.md`
-- `skill-bash-conventions -> reference/shellcheck-rules.md`
-- `skill-bash-conventions -> reference/error-handling.md`
-- `skill-bash-conventions -> reference/function-naming.md`
-- `skill-bash-conventions -> reference/exit-codes.md`
-- `skill-bash-conventions -> reference/json-output-conventions.md`
-- `skill-bash-conventions -> reference/cross-platform.md`
-
-## Docs
-
-See `./reference/` for this skill's reference files:
-
-- [Path layout](reference/path-layout.md) — Directory layout, resolution order, lib/shared sourcing rules.
-- [Testing conventions](reference/testing-conventions.md) — bats-core setup, assertion libraries, mock patterns, fixtures.
-
-See `skill-bash-conventions` (reference-README) for the shared conventions reference file index.
+- [Workspace And Makefile](reference/workspace-and-makefile.md) — Real `scripts/shell/`
+  layout, resolver order, `Makefile` gates, and ground-truth `common.sh` / `io.sh` APIs.
+- [Bash Patterns And CLI](reference/bash-patterns-and-cli.md) — Strict-mode traps,
+  macOS Bash 3.2 & GNU/BSD portability, accurate ShellCheck policies, `getopts` CLI
+  parsing, and safe JSON emission.
+- [Bats And Coverage](reference/bats-and-coverage.md) — `tests/setup.bash`,
+  `run --separate-stderr`, PATH mocks, sourcing `lib/` directly, and 100% `bashcov`
+  coverage patterns.
+- Starter templates: [cli-template.sh](templates/cli-template.sh),
+  [lib-template.sh](templates/lib-template.sh), and
+  [bats-template.bats](templates/bats-template.bats).

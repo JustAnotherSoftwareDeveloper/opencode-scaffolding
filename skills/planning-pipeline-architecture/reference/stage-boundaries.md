@@ -23,3 +23,7 @@ Pick the lightest stage that reduces real risk. Not every change needs a proposa
 - **`.plans/` is not an execution queue.** Publishing, editing, or auditing a plan never starts workers or modifies repository source files.
 - **Readiness is not approval.** A `PROPOSAL.md` marked `review-ready` or `decision-ready` records evidence closure, not automatic execution sign-off.
 - **Research discovers; analysis evaluates; audit verifies; proposal decides.** Keep `generic-research` focused on external evidence, `generic-analysis` on trade-offs/diagnosis, `generic-audit` on read-only criteria conformance, and `proposal` on a single concrete recommendation and implementation boundary.
+
+## Offloading Deterministic Work To Scripts During Planning
+
+When a proposal, plan, or task breakdown includes repeatable, well-understood mechanical work — such as schema validation, file scanning, batch formatting, path checks, or deterministic report generation — prefer offloading that step to a tested helper script rather than encoding a fragile prose checklist for workers to execute manually. Deterministic scripts improve reliability and cut token burn; consult `skill-architect -> script-offloading-and-ownership.md` for offload criteria, runtime escalation (Python default, Node ecosystem-only, Bash last resort), and two-step script-then-skill slicing.

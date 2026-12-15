@@ -5,8 +5,8 @@
       "path": "skills/skill-script-python-writer/SKILL.md"
     },
     {
-      "name": "skill-script-python-test-writer",
-      "path": "skills/skill-script-python-test-writer/SKILL.md"
+      "name": "skill-script-node-writer",
+      "path": "skills/skill-script-node-writer/SKILL.md"
     }
   ],
   "cases": [
@@ -34,20 +34,20 @@
       "id": "python-tests-create",
       "kind": "positive",
       "mode": "task",
-      "request": "write pytest coverage",
+      "request": "write pytest coverage for an existing scripts/python utility",
       "expected": {
-        "names": ["skill-script-python-test-writer"],
-        "paths": ["skills/skill-script-python-test-writer/SKILL.md"]
+        "names": ["skill-script-python-writer"],
+        "paths": ["skills/skill-script-python-writer/SKILL.md"]
       }
     },
     {
-      "id": "python-tests-edit",
+      "id": "node-script-create",
       "kind": "positive",
       "mode": "task",
-      "request": "fix the existing pytest tests without changing implementation",
+      "request": "write a TypeScript remark linter script under scripts/node",
       "expected": {
-        "names": ["skill-script-python-test-writer"],
-        "paths": ["skills/skill-script-python-test-writer/SKILL.md"]
+        "names": ["skill-script-node-writer"],
+        "paths": ["skills/skill-script-node-writer/SKILL.md"]
       }
     }
   ]

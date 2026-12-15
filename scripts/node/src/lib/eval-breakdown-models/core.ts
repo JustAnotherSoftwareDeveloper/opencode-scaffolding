@@ -77,8 +77,6 @@ const TESTS: EvalTest[] = [
       const errors: string[] = [];
       if (!skills.has("skill-script-node-writer"))
         errors.push("missing skill-script-node-writer assignment");
-      if (!skills.has("skill-script-node-test-writer"))
-        errors.push("missing skill-script-node-test-writer assignment");
       return errors;
     },
   },

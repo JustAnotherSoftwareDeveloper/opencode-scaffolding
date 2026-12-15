@@ -56,7 +56,7 @@ def canonical_packet() -> dict:
                 "filesToWrite": [
                     "scripts/python/tests/test_validate_task_structure.py"
                 ],
-                "skills": ["skill-script-python-test-writer"],
+                "skills": ["skill-script-python-writer"],
                 "executionInstructions": [
                     {"step": 1, "action": "Run focused tests."}
                 ],

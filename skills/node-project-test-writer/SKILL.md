@@ -40,7 +40,7 @@ test-only request does not authorize production source changes.
   production outcome is requested.
 - Production behavior and directly coupled regression tests belong to `node-project-writer`.
 - Tests for this repository's `scripts/node/` utilities belong to
-  `skill-script-node-test-writer`; its Bun conventions are not general project defaults.
+  `skill-script-node-writer`; its Bun conventions are not general project defaults.
 - A request whose evidence is a packed artifact or an installed-archive consumer belongs to
   `node-package-distribution`, not to this owner.
 - Runner or runtime selection, dependency changes, and standalone quality configuration

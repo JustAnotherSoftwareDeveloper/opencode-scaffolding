@@ -41,8 +41,7 @@ sequence, permission, or execution step.
   and [Package Subpath Failure Layers](project-structure.md#package-subpath-failure-layers).
 - **Repository utility work.** Clue: the target is one of this repository's deterministic
   utilities under `scripts/node/`, not a general CLI product. Owner:
-  `skill-script-node-writer`; its tests belong to
-  `skill-script-node-test-writer`. Structural note:
+  `skill-script-node-writer` (for both implementation and tests). Structural note:
   [Question To Owner Routes](planning-boundaries.md#question-to-owner-routes). Utility
   conventions are not project defaults.
 - **Executable plan work.** Clue: the requested output is a source-based plan or a bounded

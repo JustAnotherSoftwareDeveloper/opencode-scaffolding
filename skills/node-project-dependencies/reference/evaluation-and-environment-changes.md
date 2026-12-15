@@ -541,7 +541,7 @@ requires an explicit requester authorization that names the target and the effec
 - Project structure and outcome planning around workspaces:
   `node-domain-planning -> reference/project-structure.md`.
 - This repository's `scripts/node/` utilities keep their separate route through
-  `skill-script-node-writer` and `skill-script-node-test-writer`; their Bun and repository
+  `skill-script-node-writer`; its Bun and repository
   conventions are not evidence about an application's manager.
 
 When an observation cannot be tied to a manager, runtime, version, and command, report

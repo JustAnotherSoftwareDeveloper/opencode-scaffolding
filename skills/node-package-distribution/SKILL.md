@@ -16,7 +16,7 @@ selection:
     - changing package dependencies, manager/runtime selection, or installation state
     - changing production behavior or writing tests as the primary outcome
     - deploying an application or publishing to or administering a registry
-    - repository scripts/node/ utilities or their tests, which belong to skill-script-node-writer or skill-script-node-test-writer
+    - repository scripts/node/ utilities or their tests, which belong to skill-script-node-writer
     - JavaScript-only or mixed-language package requests
 class: operation
 ---
@@ -27,7 +27,7 @@ Own requested package build, pack, artifact inspection, and consumer-facing vali
 
 An authorized change covers the TypeScript surface and only the manifests or configuration the authorization names. Report JavaScript source edits as out of scope rather than broadening them into mixed-source authoring.
 
-Keep production behavior, test-only work, dependency and environment changes, and standalone quality work with their respective owners. Repository `scripts/node/` utilities and their tests route to `skill-script-node-writer` or `skill-script-node-test-writer`, not to this operation. This scope does not imply application deployment, release governance, publication, registry administration, or organization-wide security policy.
+Keep production behavior, test-only work, dependency and environment changes, and standalone quality work with their respective owners. Repository `scripts/node/` utilities and their tests route to `skill-script-node-writer`, not to this operation. This scope does not imply application deployment, release governance, publication, registry administration, or organization-wide security policy.
 
 ## Normalize Input
 

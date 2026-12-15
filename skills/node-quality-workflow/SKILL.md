@@ -52,7 +52,7 @@ defaults to ordinary projects.
 - A request whose main outcome is building, packing, or validating package artifacts
   belongs with `node-package-distribution`.
 - Work on this repository's `scripts/node/` utilities belongs with
-  `skill-script-node-writer` or `skill-script-node-test-writer`.
+  `skill-script-node-writer`.
 - For a no-Vite request, do not select Vite or rely on a Vite-based workflow. An
   incidental dependency edge is not by itself proof of direct selection; do not claim
   dependency-graph absence without project-specific resolved-tree evidence.

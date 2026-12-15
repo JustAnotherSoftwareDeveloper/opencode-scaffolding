@@ -104,7 +104,7 @@ Keep the quality diagnosis with this owner and route the underlying outcome to i
 - A test-file or coverage finding, including coverage drift after a test move, goes to `node-project-test-writer`.
 - A change to dependencies, lockfiles, package-manager state, or runtime selection belongs to `node-project-dependencies`, whose routing boundaries govern that handoff.
 - A package-artifact or consumer-facing declaration problem goes to `node-package-distribution`.
-- Work on this repository's `scripts/node/` utilities goes to `skill-script-node-writer` or `skill-script-node-test-writer`; their tool choices are not ordinary project defaults.
+- Work on this repository's `scripts/node/` utilities goes to `skill-script-node-writer`; its tool choices are not ordinary project defaults.
 
 Configuration changes for this project's TypeScript, ESLint, Biome, Prettier, or other quality tools stay with this standalone quality owner. Keep a quality configuration change separate from dependency installation and from source remediation.
 

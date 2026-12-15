@@ -91,9 +91,8 @@ it does not create, validate, or approve a plan.
 - Tool behaviour, runtime semantics, import mechanics, and API contracts:
   `python-project-reference`, because that reference carries the publisher-level
   mechanism and this workspace routes to it rather than restating it.
-- Script authoring under `scripts/python/`: `skill-script-python-writer` and
-  `skill-script-python-test-writer`, because deterministic repository utilities
-  follow their own script contracts.
+- Script authoring under `scripts/python/`: `skill-script-python-writer`,
+  because deterministic repository utilities follow their own script contracts.
 - Executing, editing, or approving a change: the operation that owns the outcome,
   because this reference supplies context and holds no authority.
 
