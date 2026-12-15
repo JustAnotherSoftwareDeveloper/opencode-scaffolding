@@ -14,14 +14,11 @@ dependencies = [
 ]
 
 [project.scripts]
+check-skill = "cli.check_skill:main"
 collect-skills = "cli.collect_skills:main"
-evaluate-semantic-selection = "cli.evaluate_semantic_selection:main"
-example = "cli.example:main"
-get-task = "cli.get_task:main"
 init-task-packet = "cli.init_task_packet:main"
+plan-audit = "cli.plan_audit:main"
 render-task-markdown = "cli.render_task_markdown:main"
-resolve-script-root = "cli.resolve_script_root:main"
-validate-skill-md = "cli.validate_skill_md:main"
 validate-skill-meta = "cli.validate_skill_meta:main"
 validate-task-structure = "cli.validate_task_structure:main"
 
@@ -48,15 +45,17 @@ data_file = ".coverage.full"
 source = ["cli", "lib"]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 100
 exclude_lines = [
     "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@overload",
+    "^\\s*\\.\\.\\.\\s*$",
 ]
 
 [tool.pytest.ini_options]
-addopts = "--cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100"
 markers = [
     "unit: Direct-call unit test included in the complete unit coverage run",
     "integration: CLI, entry-point, subprocess, or workflow integration test",
-    "skip_coverage: Legacy marker; does not suppress pytest-cov measurement",
 ]

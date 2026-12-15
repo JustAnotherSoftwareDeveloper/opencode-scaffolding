@@ -126,4 +126,4 @@ painful. Enforce crisp module boundaries:
   Register CLIs under `"scripts"` as `"<name>": "bun src/cli/<name>.ts"` (or an existing
   family prefix such as `"lint:md"`). Never append `&& bun test ...` to `"test"`.
 - **`bunfig.toml`:** Enforces **100% unit line and function coverage** for the unit test
-  gate (`coverageThreshold = { line = 1.0, function = 1.0 }`).
+  gate (`coverageThreshold = { lines = 1.0, functions = 1.0 }`).

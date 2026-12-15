@@ -7,8 +7,17 @@ inside `skills/<name>/`. For runtime selection and script-root layout, load
 
 ## Python (Default)
 
+Invoke from the target repository root with `--project` so caller-relative paths
+(`.tasks/`, `.plans/`, `.audit/`) resolve in the target repository:
+
 ```sh
-uv run --directory ~/.config/opencode/scripts/python <entry-point> [args]
+uv run --project ~/.config/opencode/scripts/python <entry-point> [args]
+```
+
+Use `--directory` when running workspace tests or linters inside `scripts/python/`:
+
+```sh
+uv run --directory ~/.config/opencode/scripts/python pytest -q
 ```
 
 - Thin per-CLI Click adapters live in `src/cli/` and are registered in `[project.scripts]`

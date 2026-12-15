@@ -20,7 +20,7 @@ class: operation
 
 # Plan Audit
 
-Perform an independent, read-only audit of one proposal-linked plan snapshot (`.plans/<epoch-ms>-<slug>/`) against its authoritative proposal baseline (`.proposals/<epoch-ms>-<slug>/`), combining deterministic verification (`scripts/plan_audit.py`) with engineering semantic review, and write one external report under `.audit/`.
+Perform an independent, read-only audit of one proposal-linked plan snapshot (`.plans/<epoch-ms>-<slug>/`) against its authoritative proposal baseline (`.proposals/<epoch-ms>-<slug>/`), combining deterministic verification (`plan-audit` under `scripts/python/`) with engineering semantic review, and write one external report under `.audit/`.
 
 Never edit audited files, repair findings, modify proposal status/readiness, or delegate work.
 
@@ -35,8 +35,7 @@ Block before writing if `planDir` or `proposalDir` is missing/invalid, or if a d
 1. **Run the deterministic verifier first.** From the repository root, run:
 
    ```bash
-   uv run --project ~/.config/opencode/scripts/python python \
-     ~/.config/opencode/skills/plan-audit/scripts/plan_audit.py \
+   uv run --project ~/.config/opencode/scripts/python plan-audit \
      --plan-dir "$PLAN_DIR" \
      --proposal-dir "$PROPOSAL_DIR" \
      --json
@@ -66,4 +65,4 @@ Write one new UTF-8 Markdown report under `.audit/` containing audit provenance,
 - [Input Contract](reference/input-contract.md) — Input paths, `.audit/` output boundary, and SHA-256 snapshot/drift rules.
 - [Check Rules](reference/checks.md) — Deterministic script checks vs. LLM semantic review rubric and common defect classes.
 - [Report Contract](reference/report-contract.md) — Required report sections, stable finding IDs, status precedence, and remediation handoff format.
-- Executable verifier: [`scripts/plan_audit.py`](scripts/plan_audit.py).
+- Centralized deterministic verifier: `plan-audit` CLI (`scripts/python/src/cli/plan_audit.py`).

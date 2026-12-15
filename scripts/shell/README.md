@@ -1,46 +1,29 @@
-# Shell Scripts
+# Thin Shell Scripts Workspace (`scripts/shell/`)
 
-Shell helpers are invoked through `Makefile` targets from the workspace root.
+Last-resort, `Makefile`-driven, macOS Bash 3.2-compatible helper scripts for OpenCode. Default general scripting to `scripts/python/` and npm/Markdown AST tooling to `scripts/node/`.
 
 ## Layout
 
-- `src/`: executable shell entry points.
-- `lib/`: shared shell functions sourced by scripts in `src/`.
-
-## Dependencies
-
-Install required tools via apt (primary, Linux Mint/Debian/Ubuntu):
-
-```bash
-# Core tools
-sudo apt install shellcheck shfmt bats
-
-# Bats helper libraries (system-installed assertion libraries)
-sudo apt install bats-assert bats-support bats-file
-
-# Coverage (no apt package available — gem is the approved fallback)
-sudo gem install bashcov
+```text
+scripts/shell/
+  Makefile                    # Shell-only targets (run-<name>, lint, format, test, 100% coverage, check)
+  src/
+    tool-versions.sh          # Thin CLI entry point (set -euo pipefail, <= 150 lines)
+  lib/
+    shared/
+      common.sh               # Minimal universal primitives (EXIT_*, die/err/info, require, register_cleanup)
+    tool-versions/
+      core.sh                 # Bash 3.2-safe helper functions
+  tests/
+    setup.bash                # Unified Bats setup (/usr/lib/bats/* + BATS_TEST_TMPDIR)
+    common.bats               # Unit tests for lib/shared/common.sh
+    tool-versions.bats        # Unit + CLI tests for tool-versions.sh
 ```
 
-Fallback (cross-platform) via npm if apt is unavailable:
+## Verification & Invocation
 
-```bash
-npm install -g @bats-core/bats @bats-core/assert @bats-core/support @bats-core/file
-```
-
-## Verify Dependencies
-
-```bash
+```sh
 make -C scripts/shell deps-check
+make -C scripts/shell check
+make -C scripts/shell run-tool-versions
 ```
-
-This checks that all required tools and libraries are installed and reports any missing items.
-
-## Examples
-
-```bash
-make -C scripts/shell help
-make -C scripts/shell example
-```
-
-The example target runs `src/example.sh`, which sources `lib/example.sh`.

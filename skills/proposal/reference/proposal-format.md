@@ -46,7 +46,7 @@ Specify the concrete engineering boundary for `plan-writer` or `decomposer` — 
 Map every intended outcome to an observable completion check: test suite command, linter/schema check, benchmark/metric, or specific code/design inspection. Do not confuse option-selection criteria ("simpler to maintain") with verifiable completion criteria ("`bun test` passes with new fixture coverage for X").
 
 ### Sources
-List every copied source once with a descriptive relative link matching frontmatter `source-documents` (e.g., `- [Current linter boundary](./analysis/current-linter-boundary.md)`). Add external URLs separately when cited; never fabricate missing authors, dates, or URLs.
+List every copied source once with a descriptive relative link matching frontmatter `source-documents` (for example, `- [Current linter boundary](./analysis/current-linter-boundary.md)` rendered verbatim as a Markdown list item). Add external URLs separately when cited; never fabricate missing authors, dates, or URLs.
 
 ## Proportional Depth
 

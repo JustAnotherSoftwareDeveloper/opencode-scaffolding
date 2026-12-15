@@ -1,10 +1,85 @@
-"""Skill validation package.
+"""Canonical skill workspace validation and selected-path transport."""
 
-The canonical rule engine lives in :mod:`lib.skill_validator.canonical`. The
-retained ``validate-skill-md`` compatibility projection lives in
-:mod:`lib.skill_validator.canonical.projection`.
+from __future__ import annotations
 
-The former aggregate engine (``checks``, ``registry``, ``skill_md`` and their
-``helpers`` support module) and its ``skill-validator`` entrypoint are retired.
-Import the canonical package directly; no aggregate names are re-exported here.
-"""
+from .canonical import (
+    EXTERNAL_RULES,
+    FORBIDDEN_SCRIPT_SUFFIXES,
+    IMPLEMENTED_RULES,
+    REVIEW_ONLY_RULES,
+    Diagnostic,
+    RouteEvidence,
+    Severity,
+    SkillWorkspace,
+    analyze_routes,
+    check_body_nonempty,
+    check_cross_references,
+    check_disclosure_routes,
+    check_frontmatter,
+    check_link_closure,
+    check_no_stray_scripts,
+    check_passive_role,
+    check_step_shape,
+    discover_workspace,
+    sort_diagnostics,
+    validate_skill_workspace,
+    validate_workspace,
+)
+from .canonical.transport import (
+    AdapterResult,
+    AdapterSelection,
+    InvalidInputError,
+    ProducerError,
+    SelectionError,
+    TransportError,
+    ValidationFailureError,
+    encode_selected_paths,
+    parse_require_list,
+    resolve_effective_root,
+    resolve_reference_inventory,
+    resolve_skill_path,
+    run_adapter,
+    select_documents,
+    select_workspace,
+    write_selected_paths,
+)
+
+__all__ = [
+    "EXTERNAL_RULES",
+    "FORBIDDEN_SCRIPT_SUFFIXES",
+    "IMPLEMENTED_RULES",
+    "REVIEW_ONLY_RULES",
+    "AdapterResult",
+    "AdapterSelection",
+    "Diagnostic",
+    "InvalidInputError",
+    "ProducerError",
+    "RouteEvidence",
+    "SelectionError",
+    "Severity",
+    "SkillWorkspace",
+    "TransportError",
+    "ValidationFailureError",
+    "analyze_routes",
+    "check_body_nonempty",
+    "check_cross_references",
+    "check_disclosure_routes",
+    "check_frontmatter",
+    "check_link_closure",
+    "check_no_stray_scripts",
+    "check_passive_role",
+    "check_step_shape",
+    "discover_workspace",
+    "encode_selected_paths",
+    "parse_require_list",
+    "resolve_effective_root",
+    "resolve_reference_inventory",
+    "resolve_skill_path",
+    "run_adapter",
+    "select_documents",
+    "select_workspace",
+    "sort_diagnostics",
+    "validate_skill_workspace",
+    "validate_workspace",
+    "write_selected_paths",
+]

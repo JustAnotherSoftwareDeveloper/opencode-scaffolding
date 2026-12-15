@@ -15,6 +15,6 @@
 
 ## Snapshot Integrity and Drift Detection
 
-1. Before running checks, `scripts/plan_audit.py` computes a sorted SHA-256 manifest (`label`, relative `path`, `bytes`, `sha256`) covering every regular file in `planDir` and `proposalDir`.
+1. Before running checks, `plan-audit` computes a sorted SHA-256 manifest (`label`, relative `path`, `bytes`, `sha256`) covering every regular file in `planDir` and `proposalDir`.
 2. Immediately before emitting results, the verifier recomputes the manifest and compares both snapshots byte-for-byte.
 3. Any added, removed, or modified file during the audit emits a `BLOCKED` integrity finding (`INT-INPUT-DRIFT`) and marks affected checks `BLOCKED`.

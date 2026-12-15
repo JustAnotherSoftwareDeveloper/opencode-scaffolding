@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.schema import load_worker_result_schema
+from lib.shared import load_worker_result_schema
 
 pytestmark = pytest.mark.integration
 

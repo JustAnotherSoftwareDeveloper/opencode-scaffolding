@@ -1,13 +1,4 @@
-"""Validate skill SKILL.md YAML frontmatter with validate-skill-meta.
-
-Invoke from the project context with ``uv run --directory
-<scripts-python-dir> validate-skill-meta <skill-path> [options]``.
-
-Exit codes:
-  0 — Validation passed (valid: true).
-  1 — Validation failed (valid: false, errors listed).
-  2 — User error (invalid arguments).
-"""
+"""CLI entry point for validate-skill-meta."""
 
 from __future__ import annotations
 
@@ -16,7 +7,7 @@ from pathlib import Path
 
 import click
 
-from lib.skill_metadata.projection import validate_skill_file
+from lib.skill_metadata import validate_skill_file
 
 
 @click.command(name="validate-skill-meta")
@@ -28,6 +19,7 @@ from lib.skill_metadata.projection import validate_skill_file
 )
 @click.option(
     "--format",
+    "output_format",
     type=click.Choice(["json", "text"]),
     default="json",
     show_default=True,
@@ -39,35 +31,30 @@ from lib.skill_metadata.projection import validate_skill_file
     default=False,
     help="Print diagnostic information to stderr.",
 )
-def main(skill_paths: tuple[str, ...], format: str, verbose: bool) -> None:
-    """Validate SKILL_PATHS frontmatter name, description, and class fields.
-
-    SKILL_PATHS are one or more paths to SKILL.md files.
-    """
-    paths = [Path(skill_path) for skill_path in skill_paths]
+def main(
+    skill_paths: tuple[str, ...], output_format: str, verbose: bool
+) -> None:
+    """Validate SKILL_PATHS frontmatter against the skill metadata contract."""
     results = []
-
-    for path in paths:
+    for raw_path in skill_paths:
+        path = Path(raw_path)
         if verbose:
             click.echo(f"Validating: {path.resolve()}", err=True)
         result = validate_skill_file(path)
         results.append(result)
+        if output_format == "text":
+            status = "VALID" if result["valid"] else "INVALID"
+            click.echo(f"{status} {path}")
+            for err in result["errors"]:
+                click.echo(f"  - {err}")
 
-        if format == "text":
-            if result["valid"]:
-                click.echo(f"VALID {path}")
-            else:
-                click.echo(f"INVALID {path}")
-                for err in result["errors"]:
-                    click.echo(f"  - {err}")
-
-    if format == "json":
-        output = results[0] if len(results) == 1 else results
-        click.echo(json.dumps(output, default=str))
+    if output_format == "json":
+        payload = results[0] if len(results) == 1 else results
+        click.echo(json.dumps(payload, default=str))
 
     if any(not result["valid"] for result in results):
         raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    main()  # pragma: no cover
+    main()
