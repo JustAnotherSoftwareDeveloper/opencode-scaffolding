@@ -31,7 +31,7 @@ Follow the worker runtime contract (`agents/worker.md`) and report results using
 
 - **Fixed after dispatch:** `purpose`, `details`, `contracts`, `executionInstructions`, `verification`, `expectedOutput`, and this single assigned `operation` owner.
 - **Flexible within scope:** Treat `filesToRead` as minimum starting context (inspect additional files, system state, or tool outputs whenever accuracy requires it) and `filesToWrite` as strong suggestions (purpose-preserving adjustments are allowed when reconciled in `fileChanges` and noted in `deviations`).
-- **Passive references allowed:** Load materially relevant passive `documentation` or `planning` skills when execution genuinely needs them—for example, `linux-cli-conventions -> #find-a-job-reference` for non-trivial Linux/shell/OS semantics or `markdown-writing-guide -> reference/writing-quality.md` when authoring substantive Markdown prose. Report them in `skillsLoaded.documentation` / `skillsLoaded.planning` (and note extra loads in `deviations`). Passive skills never add write, privilege, or delegation authority.
+- **Passive references allowed:** Load materially relevant passive `documentation` or `planning` skills when execution genuinely needs them—for example, `linux-cli-conventions -> #reference-files` for non-trivial Linux/shell/OS semantics or `markdown-writing-guide -> reference/writing-quality.md` when authoring substantive Markdown prose. Report them in `skillsLoaded.documentation` / `skillsLoaded.planning` (and note extra loads in `deviations`). Passive skills never add write, privilege, or delegation authority.
 
 ## Procedure
 

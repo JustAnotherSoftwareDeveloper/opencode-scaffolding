@@ -1,52 +1,86 @@
 ---
 name: linux-cli-conventions
-description: "Use when Linux shell, common-command, or OS-interface semantics materially affect a requested explanation or result."
+description: "Use as passive reference when Linux CLI, shell, GNU tool, permissions, apt/Flatpak, systemd, GPU/driver, networking, or container semantics materially affect correctness."
 selection:
   role: reference
   tags:
-    actions: [interpret, explain]
-    inputs: [Linux command text, CLI-dependent task]
-    outputs: [source-qualified reference context]
-    topics: [common commands, shell semantics, Linux OS context]
-    environments: [Linux CLI]
-    constraints: [material relevance, passive reference]
+    topics:
+      - Linux CLI pitfalls
+      - Bash and pipeline semantics
+      - GNU CLI tools and transfers
+      - Linux permissions and mounts
+      - APT and Flatpak packages
+      - systemd and scheduling
+      - Linux drivers and GPUs
+      - Linux networking and SSH
+    environments: [GNU/Linux, Debian/Ubuntu, Bash]
+    constraints: [passive reference, no execution authority]
   use_when:
-    - the request asks how Linux command or OS-interface semantics affect an explanation or result
-    - a bounded task materially depends on common Linux CLI or OS context, even without an explanation request
+    - a task involves GNU/Linux CLI tools, permissions, packages, systemd, GPU drivers, networking, SSH, or containers
+    - an explanation or plan materially depends on Linux shell, utility, or OS-layer behavior
   not_for:
-    - Bash script creation or testing alone without a distinct Linux utility or OS-semantics concern
-    - Linux application work or command execution where CLI semantics are incidental
+    - writing or testing persistent helper scripts under scripts/shell/ (use skill-script-bash-writer)
+    - executing or mutating a host directly (use generic-executor or the owning operation)
+  supports: [generic-executor, generic-analysis, generic-audit]
 class: documentation
 ---
 
-# Linux CLI Task Reference
+# Linux CLI And System Reference
 
-Use this passive reference when shell, utility, or Linux OS semantics materially affect an explanation or result. Start with the requested job outcome below; each job has one primary home, with supporting references linked from that page.
+Use this passive reference for non-obvious GNU/Linux (Debian/Ubuntu-family: `apt` and
+`flatpak`) CLI, shell, and OS behavior. It provides diagnostic and command context only;
+verify live host state before acting and never treat reference examples as execution or
+privilege authority.
 
-## Find A Job Reference
+## High-Frequency Gotchas
 
-- **[Find and change project files](docs/find-and-change-project-files.md)** — “Find the project config that controls this path,” or “collect generated release files without losing unusual filenames.” Covers path discovery, filename boundaries, and common file-operation semantics; it does not supply an editor or configuration-format workflow for changing a setting.
-- **[Extract, reshape, or package information](docs/extract-reshape-package-information.md)** — “Filter matching text lines,” “filter systemd journal records by unit or time,” “select a field from quoted CSV,” or “inspect which archive members would be extracted.” Covers line/field distinctions, systemd journal filtering, and archive operations; it does not cover complete log aggregation or general JSON/YAML parsing.
-- **[Run and debug a command or job](docs/run-and-debug-command-or-job.md)** — “Explain why a pipeline reports the later command's status,” “debug why a value becomes multiple arguments,” “investigate a foreground/background job,” or “investigate a unit that fails to start.” Covers command interpretation, shell/terminal behavior, process views, and related evidence; it is not an application or service-repair playbook.
-- **[Prepare the environment a job needs](docs/prepare-environment-for-a-job.md)** — “Check whether a dependency is installed or only available,” “understand the service and access context before a run,” or “work out whether a space report describes a directory, filesystem, or mount.” Covers prerequisite-state and system-view distinctions, not installation, repair, or cleanup procedures.
-- **[Reach or work across a remote boundary](docs/reach-work-across-remote-boundary.md)** — “Run a read-only query remotely,” “forward a local connection,” “interpret route and socket reports for a failed connection,” or “bundle files for delivery to a remote host.” Covers network views and SSH scope, with archive semantics linked as supporting context for packaging; it does not provide file-transfer or end-to-end connection workflows.
+- **Prevent non-interactive hangs:** Disable pagers (`--no-pager`, `PAGER=cat`,
+  `SYSTEMD_PAGER=cat`, `GIT_PAGER=cat`), suppress Debian debconf prompts
+  (`DEBIAN_FRONTEND=noninteractive`), and fail fast on SSH authentication
+  (`-o BatchMode=yes -o ConnectTimeout=10`).
+- **Handle non-obvious exit codes:** Under `set -o pipefail`, early-closing consumers
+  (`head`, `grep -q`) trigger `SIGPIPE` (`141`) in upstream commands; `grep`, `rg`, and
+  `diff` return `1` for no-match/difference and `2` for real errors; `curl` exits `0` on
+  HTTP 404/500 unless passed `-f` (`curl -fsSL`).
+- **Avoid `sudo` shell-redirection traps:** `sudo echo x > /etc/file` fails because the
+  unprivileged shell opens `>`; pipe into `sudo tee /etc/file >/dev/null`. Expect `sudo`
+  to reset `PATH` and environment variables (`secure_path`, `env_reset`).
+- **Guard variable paths and globs:** Pass `--` before user-controlled filenames (or
+  prefix relative paths with `./`) so leading-dash names are not parsed as flags, and
+  quote parameter expansions.
+- **Check hidden defaults before trusting empty output:** `rg` skips dotfiles and
+  `.gitignore` entries unless given `--hidden` / `-u`; `ss` hides listening sockets
+  unless given `-l`; `ls -l` alone cannot explain `EACCES`/`EPERM` when ancestor `+x`,
+  ACL masks, `noexec` mounts, `chattr +i`, or AppArmor are involved.
+- **Stop fighting shell quoting on structured data:** Use `jq` for JSON and drop to
+  `python3` for CSV, YAML, XML, or complex multi-line file rewrites.
 
-Route by the requested result, not by a command name:
+## Reference Files
 
-- Filtering systemd journal records belongs under **Extract**; using journal evidence to investigate a failed job or unit start belongs under **Run and debug**, even if the unit's process never launched.
-- **Prepare** is supporting context for unit-file, enablement, and runtime-state distinctions. It owns prerequisite-readiness checks, not failure investigation.
-- An explicit remote host or service boundary belongs under **Reach remotely**, including file delivery. **Extract** supplies supporting archive semantics, not transfer instructions.
-
-Follow links for support without changing the primary route. The references distinguish unit state and journal filtering but do not interpret a failed unit's cause or provide file-transfer procedures.
-
-A familiar command name does not identify its shell, implementation, version, data source, or scope; the references qualify those boundaries where they affect interpretation. Manuals describe documented behavior, not installed tools or live host state.
-
-This skill is not selected merely because a request mentions Linux, Bash, or a path. Script creation and testing remain with their task owners unless a separate Linux CLI semantic question materially affects the result.
-
-## Passive Scope
-
-The references explain documented behavior; they do not run commands, inspect hosts, establish installed tools or live state, or grant execution or administration authority. Static fragments illustrate bounded behavior, not procedures to run.
-
-## Docs
-
-See [Find A Job Reference](#find-a-job-reference) for the local task index.
+- [Shell And Pipelines](reference/shell-and-pipelines.md) — Non-interactive buffering,
+  `SIGPIPE`/exit-code semantics, redirection order, subshell traps, quoting, locale, and
+  `sudo` environment behavior.
+- [CLI Tools And Transfers](reference/cli-tools-and-transfers.md) — High-signal flags and
+  gotchas for `jq`, `rg`/`fd`, `find`/`xargs`, `rsync`, `tar`, `curl`, `sed`/`awk`,
+  `timeout`, `strace`, `lsof`, and `tmux`.
+- [Files, Permissions, And Storage](reference/files-permissions-and-storage.md) — The
+  `EACCES`/`EPERM` diagnostic ladder (ACLs, `chattr`, mounts, AppArmor, capabilities),
+  ghost disk space, inodes, `/etc/fstab`, and symlinks.
+- [Packages And Software](reference/packages-and-software.md) — `apt`/`dpkg` automation
+  and recovery, `deb822` repos and keyrings, pinning, Flatpak sandboxing, AppImages,
+  `/usr/local`, and shared libraries.
+- [Systemd, Scheduling, And Logs](reference/systemd-scheduling-and-logs.md) — Pre-exec
+  exit codes (`200–242`), drop-ins, `systemctl --user` and linger, `systemd` timers vs.
+  `cron`/`anacron`, `journalctl`, and `logrotate`.
+- [Processes, Users, And Security](reference/processes-users-and-security.md) — Signals,
+  `free -h` (`available` vs. `free`), cgroup v2 OOM kills, `ulimit`, `usermod -aG`,
+  `/etc/sudoers.d/` filename rules, SSH/CA-cert hygiene, and AppArmor.
+- [Drivers, GPU, And Hardware](reference/drivers-gpu-and-hardware.md) — Hardware/`udev`
+  /`sysctl`/`modprobe`, NVIDIA/AMD/Intel GPU triage, DKMS and kernel headers, Secure Boot
+  MOK signing, hybrid offload, `/dev/dri` permissions, and container GPU passthrough.
+- [Networking, SSH, And Firewalls](reference/networking-ssh-and-firewalls.md) — `ss`/`ip`,
+  `NetworkManager` (`nmcli`), `systemd-resolved` and `getent` vs. `dig`, `ufw`/Docker
+  bypass, non-interactive SSH quoting/loops, and port forwarding.
+- [Desktop, Audio, And Containers](reference/desktop-audio-and-containers.md) —
+  DE-agnostic X11/Wayland session env and clipboard, PipeWire/WirePlumber (`wpctl`,
+  `pactl`), Docker/Podman bind-mount UID traps, `nsenter`, and Alpine/BusyBox deltas.

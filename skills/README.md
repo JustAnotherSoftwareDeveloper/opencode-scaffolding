@@ -16,7 +16,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   authoring rules, selection profiles, progressive disclosure, and maintenance.
 - [`markdown-writing-guide`][markdown-writing] — guidance for authoring and
   revising Markdown prose.
-- [`linux-cli-conventions`][linux-cli] — passive reference for shell, utility, and Linux OS semantics.
+- [`linux-cli-conventions`][linux-cli] — passive reference for GNU/Linux CLI tools,
+  shell/pipeline semantics, permissions, `apt`/Flatpak, systemd, GPU/drivers, networking,
+  and containers.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
   and snippets.
 - [`task-contract`][task-contract] — shared semantics for cohesive task slicing,
