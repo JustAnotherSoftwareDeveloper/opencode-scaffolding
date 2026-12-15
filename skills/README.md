@@ -67,8 +67,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 ## Workspace and Script Workers
 
-- [`agent-factory`][agent-factory] / [`command-factory`][command-factory] —
-  create or update agent and command contracts.
+- [`agent-writer`][agent-writer] / [`command-writer`][command-writer] —
+  create or update simple OpenCode agents and thin slash commands.
 - [`skill-factory`][skill-factory] — create or update skill workspaces.
 - [`skill-reviewer`][skill-reviewer] — assess existing skill workspaces for
   conformance.
@@ -81,9 +81,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 [planning-architecture]: ./planning-pipeline-architecture/SKILL.md
 [architect]: ./skill-architect/SKILL.md
-[agent-factory]: ./agent-factory/SKILL.md
+[agent-writer]: ./agent-writer/SKILL.md
 [authoring]: ./skill-authoring-guide/SKILL.md
-[command-factory]: ./command-factory/SKILL.md
+[command-writer]: ./command-writer/SKILL.md
 [linux-cli]: ./linux-cli-conventions/SKILL.md
 [markdown-writing]: ./markdown-writing-guide/SKILL.md
 [templates]: ./skill-template-library/SKILL.md
