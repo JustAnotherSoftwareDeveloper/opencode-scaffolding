@@ -68,7 +68,7 @@ def minimal_task() -> dict:
         "contracts": [],
         "filesToRead": ["schemas/task-packet.schema.json"],
         "filesToWrite": ["src/output.py"],
-        "skills": ["python-project-writer"],
+        "skills": ["enterprise-python-writer"],
         "executionInstructions": [
             {"step": 1, "action": "Load the schema"},
             {"step": 2, "action": "Validate invariants"},
@@ -92,7 +92,7 @@ def full_task() -> dict:
         ],
         "filesToRead": ["src/main.py", "src/lib.py"],
         "filesToWrite": ["src/cache.py", "tests/test_cache.py"],
-        "skills": ["python-project-writer", "python-source-style-guide"],
+        "skills": ["enterprise-python-writer", "python-style-guide"],
         "executionInstructions": [
             {"step": 1, "action": "Define CacheStore class"},
             {"step": 2, "action": "Add TTL expiration logic"},

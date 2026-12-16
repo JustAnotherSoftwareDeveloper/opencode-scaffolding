@@ -5,7 +5,7 @@ Assign skills only **after** task slices, `contracts`, and `dependencies` are dr
 ## Selecting the Operation Owner
 
 1. Collect available operations once per request with `collect-skills --class operation`.
-2. Choose a specialized `class: operation` skill when it clearly owns the task's domain lifecycle, artifact contract, or verification workflow (for example, `proposal`, `plan-writer`, `skill-factory`, `python-test-writer`).
+2. Choose a specialized `class: operation` skill when it clearly owns the task's domain lifecycle, artifact contract, or verification workflow (for example, `proposal`, `plan-writer`, `skill-factory`, `enterprise-python-writer`).
 3. If two specialized operations partially overlap, pick the single skill that owns the task's primary outcome — or split the slice along the genuine domain boundary. Never assign two operation skills to one task, and do not distort a cohesive slice solely to fit a skill.
 4. When no specialized operation semantically fits, assign the exact collector-winning `generic-executor` record.
 

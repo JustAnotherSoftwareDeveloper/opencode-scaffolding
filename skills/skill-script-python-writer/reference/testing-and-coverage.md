@@ -4,8 +4,8 @@ Pytest classification, Click 8.2+ `CliRunner` semantics, enforced 100% unit test
 coverage, and clean exclusion rules for `scripts/python/`.
 
 For general Python test collection and coverage-denominator mechanics, load
-`python-project-reference` and consult
-`python-project-reference -> reference/test-evidence-and-coverage.md`.
+`python-testing-guide` and consult
+`python-testing-guide -> reference/coverage-and-ci-verification.md`.
 
 ## `tests/conftest.py` Enforcement And Test Organization
 

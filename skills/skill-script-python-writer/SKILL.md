@@ -30,10 +30,10 @@ All executable Python helper scripts live exclusively in centralized `scripts/py
 never place `.py` scripts inside `skills/<name>/` or ad-hoc repo folders.
 
 For general Python language conventions (naming, imports, docstrings, annotations,
-control flow), load `python-source-style-guide`. For general Python packaging, checker,
-or testing mechanics, load `python-project-reference`. This skill owns only
-`scripts/python/` architecture, shared-library boundaries, Click CLI contracts,
-automation safety, and verification gates.
+control flow, and code-level test craft), load `python-style-guide`. For general Python
+tooling, checker, or test-suite mechanics, load `python-tooling-guide` or
+`python-testing-guide`. This skill owns only `scripts/python/` architecture,
+shared-library boundaries, Click CLI contracts, automation safety, and verification gates.
 
 ## Inputs And Blocked Conditions
 

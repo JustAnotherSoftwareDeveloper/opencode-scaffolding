@@ -4,10 +4,10 @@ Centralized `scripts/python/` package architecture, shared-by-default capability
 small-file hygiene, automation-safety patterns, and workspace toolchain contracts.
 
 For general Python naming, imports, docstrings, annotations, and control flow, load
-`python-source-style-guide` and consult
-`python-source-style-guide -> reference/python-source-style-guide.md`. For general
-checker and importability mechanics, load `python-project-reference` and consult
-`python-project-reference -> reference/quality-scope-and-check-effects.md`.
+`python-style-guide` and consult
+`python-style-guide -> reference/module-structure-and-exports.md`. For general
+checker and tooling mechanics, load `python-tooling-guide` and consult
+`python-tooling-guide -> reference/type-checkers-and-security-scanners.md`.
 
 ## Centralized `src/{lib,cli}` Layout
 

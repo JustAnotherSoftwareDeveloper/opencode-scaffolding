@@ -36,7 +36,7 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
 - `skill-script-python-writer` (`operation`) — Default script owner: build, refactor,
   test, and verify extensible Python scripts under centralized `scripts/python/`
   (`src/{lib,cli}`, `uv`, Click, 100% unit coverage). Defers general Python conventions
-  to passive `python-source-style-guide` and `python-project-reference`.
+  to passive `python-style-guide`, `python-tooling-guide`, and `python-testing-guide`.
 - `skill-script-node-writer` (`operation`) — Ecosystem-only script owner: build,
   refactor, test, and verify extensible Bun + TypeScript scripts under centralized
   `scripts/node/` (`src/{lib,cli}`, `cleye`, 100% unit coverage) when npm/`remark`/TS
@@ -53,7 +53,7 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
 - Canonical metadata JSON Schema:
   `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`.
 
-External user applications, libraries, and services belong to `python-project-*`,
+External user applications, libraries, and services belong to `enterprise-python-writer`,
 `node-project-*`, or `generic-executor` — never to `skill-script-*-writer`.
 
 ## Reference Files
