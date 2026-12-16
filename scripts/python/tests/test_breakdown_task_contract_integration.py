@@ -76,7 +76,7 @@ def _sample_packet() -> dict[str, object]:
                     "src/client.py",
                     "tests/test_cli.py",
                 ],
-                "skills": ["python-project-writer"],
+                "skills": ["enterprise-python-writer"],
                 "executionInstructions": [
                     {
                         "step": 1,

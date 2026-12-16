@@ -7,7 +7,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`planning-pipeline-architecture`][planning-architecture] —
   lifecycle and handoff planning.
 - [`skill-architect`][architect] — skill class boundaries, deterministic script offloading, and platform layout.
-- [`python-domain-planning`][python-planning] — Python change ownership, handoff evidence, and project layers.
+- [`python-domain-planning`][python-planning] — Python workflow router mapping project
+  setup, CLI, web service/Docker, feature, test, tooling, and packaging workflows to
+  slices and guides.
 - [`node-domain-planning`][node-planning] — Node.js and Bun project structure and outcome boundaries.
 
 ## Documentation References
@@ -23,8 +25,18 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   and snippets.
 - [`task-contract`][task-contract] — shared semantics for cohesive task slicing,
   contracts, skill assignment, and traceability.
-- [`python-project-reference`][python-project-context] — Python project constraints and technical guidance.
-- [`python-source-style-guide`][python-style] — source conventions and worked examples.
+- [`python-style-guide`][python-style] — enterprise Python code craft, enums,
+  dataclasses, typing, errors, async/logging idioms, code-level pytest craft, and
+  anti-LLM-slop patterns.
+- [`python-architecture-guide`][python-architecture] — high-level Python system
+  architecture: `src/lib/<capability>/`, CLIs, FastAPI/ASGI, SQLAlchemy/Alembic,
+  workers, runtime/concurrency, OpenTelemetry/structlog, security, and `uv` Dockerfiles.
+- [`python-tooling-guide`][python-tooling] — `uv` and workspaces, library selection and
+  pinning, Ruff, Pyright/Mypy/`ty`, Hatchling/`uv_build`/native builds, CI/`pre-commit`,
+  and OIDC Trusted Publishing.
+- [`python-testing-guide`][python-testing] — high-level pytest suite architecture,
+  verified fakes, factories, Testcontainers + SQLAlchemy savepoints, `pytest-asyncio` 1.x,
+  `pytest-xdist`, Hypothesis/contract/mutation testing, and branch coverage.
 - [`node-project-reference`][node-project-context] — passive shared project mechanics reference for TypeScript questions in Node.js and Bun projects.
 - [`node-source-style-guide`][node-source-style] — passive TypeScript source-style reference for Node.js and Bun projects.
 
@@ -43,11 +55,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`plan-audit`][plan-audit] — independent read-only review when requested: a targeted review of a proposal-linked plan snapshot.
 - [`plan-writer`][plan-writing] — create source-preserving plan workspaces with authoritative tasks.json and generated tasks.md.
 - [`proposal`][proposals] — create evidence-based decision proposals.
-- [`python-project-writer`][python-production] — production behavior and directly coupled regression tests.
-- [`python-project-test-writer`][python-project-tests] — standalone test-only changes.
-- [`python-quality-workflow`][python-quality] — quality configuration and scoped diagnostics without remediation.
-- [`python-project-dependencies`][python-dependencies] — dependency decisions, declarations, locks, and environments.
-- [`python-package-distribution`][python-distribution] — distribution metadata, builds, and install checks.
+- [`enterprise-python-writer`][enterprise-python] — thin unified operational owner for
+  user Python 3.11+ applications, services, CLIs, libraries, tests, tooling, Dockerfiles,
+  and packaging.
 - [`node-project-writer`][node-production] — Node.js and Bun production behavior changes.
 - [`node-project-test-writer`][node-project-tests] — standalone test-only changes.
 - [`node-project-dependencies`][node-dependencies] — dependency decisions and project environment changes.
@@ -106,13 +116,11 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [delegation]: ./task-delegation/SKILL.md
 [dispatch]: ./dispatch-decompose/SKILL.md
 [python-planning]: ./python-domain-planning/SKILL.md
-[python-project-context]: ./python-project-reference/SKILL.md
-[python-style]: ./python-source-style-guide/SKILL.md
-[python-production]: ./python-project-writer/SKILL.md
-[python-project-tests]: ./python-project-test-writer/SKILL.md
-[python-quality]: ./python-quality-workflow/SKILL.md
-[python-dependencies]: ./python-project-dependencies/SKILL.md
-[python-distribution]: ./python-package-distribution/SKILL.md
+[enterprise-python]: ./enterprise-python-writer/SKILL.md
+[python-style]: ./python-style-guide/SKILL.md
+[python-architecture]: ./python-architecture-guide/SKILL.md
+[python-tooling]: ./python-tooling-guide/SKILL.md
+[python-testing]: ./python-testing-guide/SKILL.md
 [node-planning]: ./node-domain-planning/SKILL.md
 [node-project-context]: ./node-project-reference/SKILL.md
 [node-source-style]: ./node-source-style-guide/SKILL.md

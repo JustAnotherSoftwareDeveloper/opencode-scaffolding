@@ -40,5 +40,5 @@ Hunt for concrete planning failures that regexes miss:
 - Exact class composition: **exactly one** `class: operation` owner plus **zero to two** `class: documentation` skills. Zero owners, multiple owners, or any `planning` / `inline` / `delegated` skill fails.
 
 ### Semantic (Agent Review per `task-contract`)
-- **Wrong operation owner:** Using `generic-executor` when a specialized operation skill clearly owns the workflow (e.g., `proposal`, `skill-factory`, `python-test-writer`), or assigning a specialized skill whose contract does not match the task's actual outcome.
+- **Wrong operation owner:** Using `generic-executor` when a specialized operation skill clearly owns the workflow (e.g., `proposal`, `skill-factory`, `enterprise-python-writer`), or assigning a specialized skill whose contract does not match the task's actual outcome.
 - **Noise or missing documentation skills:** Assigning `markdown-writing-guide` to mechanical non-prose edits, or omitting a clearly needed domain/contract guide (such as `task-contract` on a `plan-writer` task).

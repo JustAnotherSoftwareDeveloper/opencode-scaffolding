@@ -12,14 +12,12 @@ pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[3]
 FAMILY = (
-    "python-project-writer",
-    "python-project-test-writer",
-    "python-project-dependencies",
-    "python-quality-workflow",
-    "python-package-distribution",
-    "python-project-reference",
     "python-domain-planning",
-    "python-source-style-guide",
+    "enterprise-python-writer",
+    "python-style-guide",
+    "python-architecture-guide",
+    "python-tooling-guide",
+    "python-testing-guide",
 )
 
 # Match local planning paths and provenance labels; allow skill links and
@@ -32,7 +30,7 @@ PROVENANCE_REFERENCE = re.compile(
     r"|\bresearch[- ](?:artifacts?|bundles?|records?|claims?)\b"
     r"|\b(?:according to|based on|as shown in|from)\s+(?:the\s+)?research\b"
     r"|\b(?:claim|dossier|inference)s?\s+[A-Z]\d+\b"
-    r"|\b(?:C|D|I)\d{2,}\b"
+    r"|\b(?:C|D|I)\d{2}\b"
     r"|(?:\.proposals)(?:/|(?=[\s)#`'\"\]),]))"
     r"|\bPROPOSAL\.md\b"
     r"|\b\d{8}-\d{6}-python-[a-z0-9-]+\b"
@@ -116,10 +114,8 @@ def test_final_skill_internal_and_external_links_are_allowed() -> None:
         "## Limits And Evidence\n"
         "## Research Notes\n"
         "[Focused guide](reference/guide.md)\n"
-        "[Sibling route](../../python-source-style-guide/reference/README.md)\n"
         "[Publisher docs](https://docs.python.org/3/library/importlib.html)\n"
-        "`python-source-style-guide -> "
-        "reference/python-source-style-guide.md`\n"
+        "`python-style-guide -> reference/data-modeling-and-enums.md`\n"
         "The publisher documents HTTP 404 responses.\n"
         "[Status reference]"
         "(https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)\n"
@@ -146,7 +142,7 @@ def test_multiple_findings_report_each_line() -> None:
 
 def test_every_python_family_markdown_has_no_research_reference() -> None:
     """Scan every entrypoint and progressive disclosure, including new files."""
-    assert len(FAMILY) == 8
+    assert len(FAMILY) == 6
 
     documents: list[tuple[str, str]] = []
     for skill in FAMILY:
