@@ -128,12 +128,14 @@ hierarchy — if a task needs multi-file libraries or rich parsing, escalate to 
   `skill-script-node-writer` own OpenCode's centralized workspace contracts and defer
   general language style and runtime/testing mechanics to passive `documentation` skills
   (`python-style-guide`, `python-tooling-guide`, `python-testing-guide`,
-  `node-source-style-guide`, `node-project-reference`). Workers or planners may attach up
-  references alongside the script writer within the standard 0–2 documentation budget.
+  `typescript-style-guide`, `typescript-tooling-guide`, `typescript-testing-guide`).
+  Workers or planners may attach references alongside the script writer within the
+  standard 0–2 documentation budget.
 - **Hard boundary vs. user codebases:** `skill-script-*-writer` owns only OpenCode's
   centralized automation under `scripts/{python,node,shell}/`. External user projects
-  belong to `enterprise-python-writer`, `node-project-*`, or `generic-executor` — never carry
-  repo-script workspace contracts into external codebases.
+  belong to `enterprise-python-writer`, `enterprise-typescript-writer`, or
+  `generic-executor` — never carry repo-script workspace contracts into external
+  codebases.
 
 ## Verification Evidence Required To Close Script Tasks
 

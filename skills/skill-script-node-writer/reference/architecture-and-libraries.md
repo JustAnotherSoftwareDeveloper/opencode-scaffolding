@@ -4,10 +4,10 @@ Centralized `scripts/node/` Bun + TypeScript package architecture, shared-by-def
 capability design, small-file hygiene, automation-safety patterns, and workspace toolchain
 contracts.
 
-For general TypeScript source conventions, load `node-source-style-guide` and consult
-`node-source-style-guide -> #documentation-files`. For general checker, module, and
-runtime mechanics, load `node-project-reference` and consult
-`node-project-reference -> reference/quality-scope-and-tool-effects.md`.
+For general TypeScript source conventions, load `typescript-style-guide` and consult
+`typescript-style-guide -> reference/module-structure-and-exports.md`. For general
+`tsconfig`, Biome, and Bun toolchain mechanics, load `typescript-tooling-guide` and
+consult `typescript-tooling-guide -> reference/tsconfig-and-typechecking.md`.
 
 ## Centralized `src/{lib,cli}` Layout
 

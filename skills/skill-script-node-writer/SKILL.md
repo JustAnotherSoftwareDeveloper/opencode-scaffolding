@@ -32,10 +32,10 @@ All executable Bun/TypeScript helper scripts live exclusively in centralized
 `scripts/node/` — never place `.ts` or `.js` scripts inside `skills/<name>/` or ad-hoc
 repo folders.
 
-For general TypeScript source conventions, load `node-source-style-guide`. For general
-Bun/Node runtime, module-resolution, or testing mechanics, load `node-project-reference`.
-This skill owns only `scripts/node/` architecture, shared-library boundaries, `cleye`
-CLI contracts, automation safety, and verification gates.
+For general TypeScript source conventions, load `typescript-style-guide`. For general
+Bun/Node toolchain, `tsconfig`/Biome, or testing mechanics, load `typescript-tooling-guide`
+and `typescript-testing-guide`. This skill owns only `scripts/node/` architecture,
+shared-library boundaries, `cleye` CLI contracts, automation safety, and verification gates.
 
 ## Inputs And Blocked Conditions
 
