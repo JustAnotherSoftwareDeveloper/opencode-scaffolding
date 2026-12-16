@@ -90,7 +90,7 @@
     "orchestrator": {
       "description": "Supervises decomposition via decomposer, reviews plans and worker reports with read-only repository context, and dispatches workers serially.",
       "mode": "primary",
-      "variant": "high",
+      "model": "openrouter/xiaomi/mimo-v2.6-pro",
       "prompt": "{file:./agents/orchestrator.md}",
       "permission": {
         "*": "deny",
@@ -135,8 +135,7 @@
       "description": "Strong-model subagent dedicated to running breakdown-tasks with planning skills and repository inspection to publish canonical task packets.",
       "mode": "subagent",
       "hidden": true,
-      "model": "openai/gpt-6.2-sol",
-      "variant": "high",
+      "model": "openrouter/minimax/minimax-m4",
       "steps": 30,
       "prompt": "{file:./agents/decomposer.md}",
       "permission": {
@@ -179,7 +178,7 @@
     "worker": {
       "description": "Execution-first subagent for one delegated task packet.",
       "mode": "subagent",
-      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
       "steps": 40,
       "prompt": "{file:./agents/worker.md}",
       "permission": {
