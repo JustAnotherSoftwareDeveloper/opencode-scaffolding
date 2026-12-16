@@ -41,7 +41,7 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
   refactor, test, and verify extensible Bun + TypeScript scripts under centralized
   `scripts/node/` (`src/{lib,cli}`, `cleye`, 100% unit coverage) when npm/`remark`/TS
   APIs are required. Defers general TypeScript/Bun conventions to passive
-  `node-source-style-guide` and `node-project-reference`.
+  `typescript-style-guide`, `typescript-tooling-guide`, and `typescript-testing-guide`.
 - `skill-script-bash-writer` (`operation`) — Last-resort script owner: build, edit,
   test, and verify thin, `Makefile`-driven, macOS Bash 3.2-compatible scripts under
   `scripts/shell/` (minimal `lib/shared/common.sh`, 100% `bashcov`) only when Python and
@@ -54,7 +54,7 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
   `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`.
 
 External user applications, libraries, and services belong to `enterprise-python-writer`,
-`node-project-*`, or `generic-executor` — never to `skill-script-*-writer`.
+`enterprise-typescript-writer`, or `generic-executor` — never to `skill-script-*-writer`.
 
 ## Reference Files
 

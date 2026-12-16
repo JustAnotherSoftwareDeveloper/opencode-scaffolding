@@ -4,8 +4,8 @@
 enforced 100% unit test coverage for `scripts/node/`.
 
 For general test execution, runner isolation, and coverage-denominator mechanics, load
-`node-project-reference` and consult
-`node-project-reference -> reference/test-execution-and-measurement.md`.
+`typescript-testing-guide` and consult
+`typescript-testing-guide -> reference/coverage-and-ci-verification.md`.
 
 ## Test Layout Mirroring `src/{lib,cli}`
 

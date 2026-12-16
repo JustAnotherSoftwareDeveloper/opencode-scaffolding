@@ -10,7 +10,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`python-domain-planning`][python-planning] — Python workflow router mapping project
   setup, CLI, web service/Docker, feature, test, tooling, and packaging workflows to
   slices and guides.
-- [`node-domain-planning`][node-planning] — Node.js and Bun project structure and outcome boundaries.
+- [`typescript-domain-planning`][typescript-planning] — TypeScript (Bun-first and
+  Node.js) workflow router mapping project setup, CLI, web service/Docker, feature, test,
+  tooling, and npm packaging workflows to slices and guides.
 
 ## Documentation References
 
@@ -37,8 +39,19 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`python-testing-guide`][python-testing] — high-level pytest suite architecture,
   verified fakes, factories, Testcontainers + SQLAlchemy savepoints, `pytest-asyncio` 1.x,
   `pytest-xdist`, Hypothesis/contract/mutation testing, and branch coverage.
-- [`node-project-reference`][node-project-context] — passive shared project mechanics reference for TypeScript questions in Node.js and Bun projects.
-- [`node-source-style-guide`][node-source-style] — passive TypeScript source-style reference for Node.js and Bun projects.
+- [`typescript-style-guide`][typescript-style] — enterprise TypeScript code craft,
+  `as const` unions, Zod v4 boundaries, typing, errors/resource safety, async/Pino idioms,
+  code-level test craft, and anti-LLM-slop patterns.
+- [`typescript-architecture-guide`][typescript-architecture] — high-level Bun-first and
+  Node.js LTS architecture: `src/lib/<capability>/`, CLIs, Hono/`Bun.serve` & Fastify v5,
+  Drizzle/PostgreSQL, BullMQ workers, runtime/concurrency, Pino/OpenTelemetry, security,
+  and multi-stage Dockerfiles.
+- [`typescript-tooling-guide`][typescript-tooling] — Bun and `pnpm` 10+ workspaces,
+  library selection and supply-chain controls, strict `tsconfig`, Biome v2/ESLint,
+  `tsdown`/`bun build`, `exports`/`publint`/`attw`, CI, and npm OIDC Trusted Publishing.
+- [`typescript-testing-guide`][typescript-testing] — high-level TypeScript test suite
+  architecture: `bun test`, Vitest v3/v4, `node:test`, verified fakes, Testcontainers,
+  MSW v2, `fast-check`, StrykerJS mutation testing, and coverage engines.
 
 ## Operations
 
@@ -58,11 +71,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`enterprise-python-writer`][enterprise-python] — thin unified operational owner for
   user Python 3.11+ applications, services, CLIs, libraries, tests, tooling, Dockerfiles,
   and packaging.
-- [`node-project-writer`][node-production] — Node.js and Bun production behavior changes.
-- [`node-project-test-writer`][node-project-tests] — standalone test-only changes.
-- [`node-project-dependencies`][node-dependencies] — dependency decisions and project environment changes.
-- [`node-quality-workflow`][node-quality] — standalone quality configuration and diagnostics.
-- [`node-package-distribution`][node-distribution] — package artifacts and consumer validation.
+- [`enterprise-typescript-writer`][enterprise-typescript] — thin unified operational
+  owner for TypeScript-only Bun and Node.js applications, services, CLIs, libraries,
+  tests, tooling, Dockerfiles, and npm packaging.
 
 ## Inline Checklists
 
@@ -121,11 +132,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [python-architecture]: ./python-architecture-guide/SKILL.md
 [python-tooling]: ./python-tooling-guide/SKILL.md
 [python-testing]: ./python-testing-guide/SKILL.md
-[node-planning]: ./node-domain-planning/SKILL.md
-[node-project-context]: ./node-project-reference/SKILL.md
-[node-source-style]: ./node-source-style-guide/SKILL.md
-[node-production]: ./node-project-writer/SKILL.md
-[node-project-tests]: ./node-project-test-writer/SKILL.md
-[node-dependencies]: ./node-project-dependencies/SKILL.md
-[node-quality]: ./node-quality-workflow/SKILL.md
-[node-distribution]: ./node-package-distribution/SKILL.md
+[typescript-planning]: ./typescript-domain-planning/SKILL.md
+[enterprise-typescript]: ./enterprise-typescript-writer/SKILL.md
+[typescript-style]: ./typescript-style-guide/SKILL.md
+[typescript-architecture]: ./typescript-architecture-guide/SKILL.md
+[typescript-tooling]: ./typescript-tooling-guide/SKILL.md
+[typescript-testing]: ./typescript-testing-guide/SKILL.md
