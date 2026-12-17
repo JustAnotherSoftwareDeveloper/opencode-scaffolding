@@ -4,6 +4,89 @@ Enterprise observability pipeline combining `structlog`, non-blocking `QueueHand
 `QueueListener`, OpenTelemetry trace correlation, `contextvars`, and 12-factor structured
 JSON output.
 
+## Explicit Logging Requirements
+
+### Mandatory Context Per-Unit-Of-Work
+
+Every HTTP request, background job, or CLI invocation must produce exactly **one canonical
+INFO log line** at completion. That line must carry these fields, grouped by context:
+
+- **Always-present fields:** `event` (literal `snake_case` event name), `timestamp`
+  (`structlog.processors.TimeStamper(fmt="iso", utc=True)`), `level`
+  (`structlog.processors.add_log_level`), `logger`
+  (`structlog.stdlib.add_logger_name`), `duration_ms` (computed at request end), and
+  `outcome` (`"success"` or `"failure"`).
+- **HTTP-only fields:** `request_id` (`structlog.contextvars.bind_contextvars()` at
+  request start), `method` (HTTP request), `path` (HTTP request), `status_code` (HTTP
+  response), and `client_ip` (HTTP request; respect `X-Forwarded-For` if trusted).
+- **Auth-context fields (when authenticated):** `user_id` and `tenant_id`.
+- **Background-job fields:** `job_id`, `job_type`, and `attempt_number` from queue/worker
+  context.
+- **OTel-correlation fields (when OpenTelemetry is active):** `trace_id` and `span_id`
+  from the current span.
+
+Supplementary events (validation failures on individual fields, cache hits, retry
+decisions) log at `DEBUG` level so production dashboards stay low-noise.
+
+### Event Naming Convention
+
+The `event` field uses the event naming conventions owned by the style guide:
+`python-style-guide -> reference/async-and-logging-idioms.md`. This file owns only the
+field schema.
+
+### Log Level Definition
+
+This file defers the canonical log-level selection rubric to
+`python-style-guide -> reference/async-and-logging-idioms.md`. Production services log at
+`INFO` (Python's default level is `WARNING`).
+
+### Secrets And PII Redaction
+
+**At the processor level (defense-in-depth):** Configure the custom redaction processor
+shown in the pipeline sample below to replace values for the centralized `REDACTED_KEYS`
+set with `[REDACTED]`. The `redact_sensitive_fields` processor and the `REDACTED_KEYS` set
+are custom code; structlog documents custom processors, not a general first-party
+key-name redaction processor.
+
+**Exception dict tracebacks can still leak locals:**
+`structlog.processors.dict_tracebacks` can include local variables in rendered tracebacks.
+Pass `show_locals=False` or subclass `ExceptionDictTransformer` to suppress or mask
+sensitive locals. Even with locals removed, sensitive values can still appear in exception
+strings, so redaction does not guarantee full removal.
+
+**At the code level:** `python-style-guide -> reference/async-and-logging-idioms.md`
+owns the call-site secrets rules. The processor-specific fact: calling
+`.get_secret_value()` and passing the result to a log call bypasses processor-level
+redaction — audit every unwrap site.
+
+### Log Sampling For High-Volume Events
+
+For events that fire at rates exceeding ~100/second (polling loops, per-record
+processing in tight loops), apply sampling to prevent log flood:
+
+```python
+import random
+
+
+_SAMPLE_RATE: float = 0.01  # log 1% of events
+
+
+def _should_sample() -> bool:
+    return random.random() < _SAMPLE_RATE
+
+
+# In the hot path:
+if _should_sample():
+    logger.debug("processed_record", record_id=record.id, batch_position=idx)
+```
+
+Sampling is a custom helper/processor pattern; structlog documents custom processors that
+raise `structlog.DropEvent` to drop an event, not a first-party probabilistic sampler.
+Use a custom `DropEvent` processor for processor-level filtering when the sampling
+decision can be made from the event dict alone.
+
+---
+
 ## Production Logging Architecture (Async-Safe + OTel Correlated)
 
 In high-throughput async services (FastAPI, Litestar, async workers), writing logs
@@ -54,7 +137,11 @@ def add_otel_context(
     return event_dict
 
 
-REDACTED_KEYS = frozenset({"password", "authorization", "api_key", "token", "secret"})
+REDACTED_KEYS: frozenset[str] = frozenset({
+    "password", "authorization", "api_key", "token", "secret",
+    "credit_card", "credit_card_number", "cvv", "ssn", "passport",
+    "access_key", "private_key", "session_token", "refresh_token",
+})
 
 
 def redact_sensitive_fields(
@@ -113,6 +200,61 @@ def configure_logging(*, json_logs: bool = True, level: int = logging.INFO) -> Q
 Always call `listener.stop()` inside your FastAPI `lifespan` `finally:` block or worker
 shutdown hook so buffered records flush cleanly before process exit.
 
+### Per-Request Context Binding (FastAPI Middleware)
+
+Bind request-scoped context once in middleware so every downstream log call automatically
+carries `request_id`, `user_id`, and `tenant_id`:
+
+```python
+import uuid
+
+import structlog
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+class LoggingContextMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Guard non-HTTP scopes so lifespan/websocket handshakes stay untouched.
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        structlog.contextvars.clear_contextvars()
+        structlog.contextvars.bind_contextvars(
+            request_id=str(uuid.uuid4()),
+            client_ip=(scope.get("client") or ("unknown",))[0],
+            method=scope["method"],
+            path=scope["path"],
+        )
+
+        async def send_with_status(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                structlog.contextvars.bind_contextvars(
+                    status_code=message["status"],
+                )
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_status)
+        finally:
+            structlog.contextvars.clear_contextvars()
+```
+
+`BaseHTTPMiddleware` runs the inner app inside a separate task/context frame —
+contextvars mutations set during or after `call_next` vanish before reaching outer
+middleware — and its stream wrapping can break `StreamingResponse`. See
+[Web Services And APIs](web-services-and-apis.md) for the full pure-ASGI rationale.
+
+Contextvars do not cross every concurrency boundary. Starlette/FastAPI sync/async hybrid
+apps do not share contextvars between synchronous and asynchronous paths — values bound in
+a synchronous context do not appear in async logs and vice versa. Worker threads have
+separate context; pass `get_contextvars()` into the thread and re-bind it there.
+
+---
+
 ## OpenTelemetry Distributed Tracing
 
 - Configure `TracerProvider(resource=Resource.create({"service.name": ...}))` with
@@ -143,7 +285,11 @@ shutdown hook so buffered records flush cleanly before process exit.
 - **`extra={...}` key collisions:** Passing built-in `LogRecord` attribute names
   (`message`, `asctime`, `name`, `args`, `lineno`, `module`) in stdlib `extra=` raises
   `KeyError` at runtime.
-- **`pytest` `caplog` interaction:** `caplog` hooks into stdlib root propagation. If a
-  logger sets `propagate=False` or uses `structlog.PrintLoggerFactory()` bypassing stdlib,
-  `caplog` captures nothing — test structured logs via `structlog.testing.capture_logs()`
-  or keep `structlog` bridged through stdlib.
+- **`pytest` `caplog` interaction:** See
+  `python-style-guide -> reference/async-and-logging-idioms.md` for pytest structured-log
+  capture.
+- **`structlog` native loggers are faster but isolate you:** Using
+  `structlog.WriteLoggerFactory` or `structlog.PrintLoggerFactory` bypasses stdlib entirely,
+  which is faster but means third-party library logs (SQLAlchemy, httpx, boto3) will not
+  pass through the same pipeline unless you also configure stdlib `logging` via
+  `ProcessorFormatter`. For most applications, bridging through stdlib is the safer default.

@@ -4,14 +4,33 @@ Ruff replaces Flake8, Black, isort, pyupgrade, bandit-lint, and dozens of plugin
 Rust binary. Configure it explicitly so it catches genuine bugs and security flaws without
 fighting its own formatter or breaking Pydantic/FastAPI runtime annotations.
 
-## Recommended Enterprise `pyproject.toml` Ruleset
+## `ruff.toml` vs. `pyproject.toml`
+
+The house convention for greenfield projects is a standalone `ruff.toml`: it keeps
+linter configuration separate from packaging and project metadata, composes cleanly with
+`extend`, and keeps a large `pyproject.toml` free of `[tool.ruff]` noise. This is an
+explicit house convention, not an Astral recommendation. `ruff.toml`, `.ruff.toml`, and
+`pyproject.toml` implement the same schema with equivalent semantics, and Astral's docs
+express no preference between them. SciPy's standalone `tools/linting/lint.toml` is
+real-world precedent for the split, not an official recommendation. In brownfield
+repositories that already configure Ruff inside `pyproject.toml`, preserve the existing
+location unless migrating the config is explicitly in scope.
+
+Config precedence, discovery, and the `--config` traps live once in "Configuration
+Discovery, Probes, And Fix Safety" below: `.ruff.toml` > `ruff.toml` > `pyproject.toml`,
+nearest file wins, and parent configs are never merged without `extend`. `extend` rule
+merging is asymmetric: a child `lint.select` establishes a new baseline and discards
+parent `lint.ignore` entries, while omitting `lint.select` inherits the parent selection
+and accumulates ignores.
+
+## Recommended Enterprise `ruff.toml` Ruleset
 
 ```toml
-[tool.ruff]
+# ruff.toml
 target-version = "py312"
 line-length = 88
 
-[tool.ruff.lint]
+[lint]
 select = [
     "E",     # pycodestyle errors
     "W",     # pycodestyle warnings
@@ -32,16 +51,32 @@ select = [
     "PLE",   # Pylint error
     "PLW",   # Pylint warning
     "RUF",   # Ruff-native bug & noqa hygiene (RUF100 flags unused noqa!)
+    "D",     # pydocstyle (enforce Google-style docstring conventions)
 ]
+# Google convention disables D400, D401, and D404; the house summary rules re-enable
+# exactly these three with fully qualified codes (broad prefixes are not allowed here).
+extend-select = ["D400", "D401", "D404"]
 ignore = [
-    # Mandatory formatter-conflict ignores per official Astral Ruff docs:
+    # Formatter-conflict rules: `ruff format` emits a warning when an incompatible rule
+    # is enabled and does not disable it automatically, so list them explicitly.
+    # D203 is already excluded by the Google pydocstyle convention.
+    "W191",    # tab-indentation conflicts with ruff format
+    "E111",    # indentation not a multiple of four conflicts with ruff format
+    "E114",    # indentation not a multiple of four (comment) conflicts
+    "E117",    # over-indented conflicts with ruff format
+    "D206",    # docstring indentation conflicts with ruff format
+    "D300",    # triple double quotes conflict with ruff format
     "COM812",  # missing-trailing-comma conflicts with ruff format
     "ISC001",  # single-line implicit string concat conflicts with ruff format
+    "ISC002",  # multi-line implicit string concat has a conditional formatter conflict
     # Pragmatic enterprise overrides (adjust per repo):
     "TRY003",  # allow clear inline exception messages
 ]
 
-[tool.ruff.lint.flake8-type-checking]
+[lint.pydocstyle]
+convention = "google"
+
+[lint.flake8-type-checking]
 strict = true
 # Critical: prevent TC rules from moving runtime-evaluated annotations into TYPE_CHECKING
 runtime-evaluated-base-classes = [
@@ -50,38 +85,64 @@ runtime-evaluated-base-classes = [
     "sqlalchemy.orm.DeclarativeBase",
 ]
 
-[tool.ruff.lint.per-file-ignores]
+[lint.per-file-ignores]
 "tests/**/*" = [
     "S101",    # assert is required in pytest
     "S105",    # allow obvious test fixture credential strings
     "S106",
     "PLR2004", # allow inline test constants
+    "D",       # tests don't need full docstrings on every helper
 ]
 ```
 
+The equivalent `pyproject.toml` form wraps every section under `[tool.ruff]` (e.g.,
+`[tool.ruff.lint]`, `[tool.ruff.lint.pydocstyle]`). Both are valid — choose one
+and use it consistently.
+
 ## Critical Official Ruff Traps
 
-- **Formatter vs. Linter Conflicts:** Never enable `COM812`, `ISC001`, `W191`, `E111`,
-  `E114`, `E117`, `D206`, `D300`, or `Q000`–`Q003` alongside `ruff format`. Always run
-  `ruff check --fix` **before** `ruff format` when auto-fixing, and in CI run both
-  `uv run ruff format --check .` and `uv run ruff check .` (formatting is **not** linting —
-  `ruff format` does not sort imports (`I`) or run bug/security rules!).
+- **Formatter vs. Linter Conflicts:** `ruff format` does not disable conflicting lint
+  rules. It emits a warning when an incompatible rule or setting is enabled, and the
+  documented remedy is to disable those rules in `lint.ignore` — the `ignore` list in the
+  ruleset above covers exactly this for the selected families (`D203` is already excluded
+  by the Google convention; other documented formatter conflicts are `Q000`–`Q004` and
+  `COM819`).
+  Always run `ruff check --fix` **before** `ruff format` when auto-fixing, and in CI run
+  both `uv run ruff format --check .` and `uv run ruff check .` (formatting is **not**
+  linting — `ruff format` does not sort imports (`I`) or run bug/security rules!).
 - **`E501` and `ruff format`:** The formatter wraps code to `line-length` best-effort, but
-  cannot wrap long URLs, string literals, or comments. Either ignore `E501` when relying on
-  `ruff format` or explicitly keep `E501` active where strict line limits are required.
+  cannot wrap long URLs, string literals, or comments. `E501` can remain active alongside
+  the formatter even though formatted code may exceed the limit; alternatively ignore
+  `E501` when relying on `ruff format`.
 - **`flake8-type-checking` (`TC`) with Pydantic / FastAPI / SQLAlchemy:** Without
   `runtime-evaluated-base-classes` (or `runtime-evaluated-decorators`), Ruff's `TC001`–`TC003`
   auto-fixes move model field types inside `if TYPE_CHECKING:`, crashing Pydantic/FastAPI
   schema building at runtime.
-- **Never select `ALL` blindly:** Enabling `select = ["ALL"]` silently activates
-  contradictory rules (`D203` vs. `D211`, `D212` vs. `D213`) and pulls in unstable rules on
-  every Ruff upgrade. Select rule families explicitly.
+- **Never select `ALL` blindly:** `select = ["ALL"]` automatically disables conflicting
+  pydocstyle rules such as `D203`/`D211` and `D212`/`D213`, but explicit `select` is still
+  recommended because every Ruff upgrade implicitly activates new rules. `"D"` with
+  `convention = "google"` resolves the same conflict pairs by excluding `D203` and `D213`.
+- **`pydocstyle` (`D`) rule selection:** `D` rules are not enabled by default, so
+  `select = ["D"]` is required even when a convention is set. `convention = "google"` then
+  disables every rule not included in the convention. The Google convention includes all
+  `D` rules except `D203`, `D204`, `D213`, `D215`, `D400`, `D401`, `D404`, `D406`, `D407`,
+  `D408`, `D409`, and `D413`; it therefore disables `D400`, `D401`, and `D404` while
+  enabling `D405`, `D415`, and `D417`. Re-enable excluded rules only with fully qualified
+  codes such as the house `extend-select = ["D400", "D401", "D404"]`, not with broad
+  prefixes. `D420` is preview-only and enforces only the relative order of `Args`,
+  `Returns`/`Yields`, and `Raises` under the Google convention.
+- **`TD` (flake8-todos) and TODO format:** If you select the `TD` family, use the house
+  `# TODO(<owner>): <issue-link> — <explanation>` format or set a project-level
+  `ignore = ["TD002"]` for Google's link-only style, because Google prefers a bug or
+  resource link and discourages usernames while `TD002` expects an author and `TD003` an
+  issue link.
 
 ## Configuration Discovery, Probes, And Fix Safety
 
 - **Config precedence:** `.ruff.toml` > `ruff.toml` > `pyproject.toml` (only if
   `[tool.ruff]` is present). Discovery is hierarchical per directory and does **not** merge
-  parent configs unless `extend = "../pyproject.toml"` is explicitly set.
+  parent configs unless `extend = "../pyproject.toml"` (or `extend = "../ruff.toml"`) is
+  explicitly set.
 - **`--config` trap:** Passing `ruff check --config path/to/ruff.toml` disables automatic
   `requires-python` inference from `pyproject.toml` and resolves relative `exclude` paths
   against the working directory rather than the config file's directory.
