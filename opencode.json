@@ -175,6 +175,32 @@
         "task": "deny"
       }
     },
+    "simple": {
+      "description": "Direct general-purpose primary agent without subagents that loads appropriate skills to complete tasks.",
+      "mode": "primary",
+      "prompt": "{file:./agents/simple.md}",
+      "permission": {
+        "*": "allow",
+        "task": "deny"
+      }
+    },
+    "skill-manager": {
+      "description": "Direct primary agent for creating, updating, reviewing, and validating OpenCode skills using the skill-management toolkit.",
+      "mode": "primary",
+      "prompt": "{file:./agents/skill-manager.md}",
+      "permission": {
+        "*": "allow",
+        "task": "deny"
+      }
+    },
+    "godmode": {
+      "description": "General-purpose primary agent with full available tool access, unrestricted skill composition, direct execution, and delegation.",
+      "mode": "primary",
+      "prompt": "{file:./agents/godmode.md}",
+      "permission": {
+        "*": "allow"
+      }
+    },
     "worker": {
       "description": "Execution-first subagent for one delegated task packet.",
       "mode": "subagent",
