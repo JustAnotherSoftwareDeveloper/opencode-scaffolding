@@ -184,6 +184,24 @@
         "task": "deny"
       }
     },
+    "delegator": {
+      "description": "Hybrid primary agent that loads skills to work inline or informally delegates bounded slices to workers.",
+      "mode": "primary",
+      "prompt": "{file:./agents/delegator.md}",
+      "permission": {
+        "*": "allow",
+        "task": {
+          "*": "deny",
+          "worker": "allow"
+        },
+        "skill": {
+          "*": "allow",
+          "dispatch-decompose": "deny",
+          "breakdown-tasks": "deny",
+          "display-tasks": "deny"
+        }
+      }
+    },
     "skill-manager": {
       "description": "Direct primary agent for creating, updating, reviewing, and validating OpenCode skills using the skill-management toolkit.",
       "mode": "primary",

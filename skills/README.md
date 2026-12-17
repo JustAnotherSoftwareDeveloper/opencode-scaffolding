@@ -77,6 +77,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 ## Inline Checklists
 
+- [`adaptive-delegation`][adaptive-delegation] — triage requests into inline
+  execution or bounded worker slices without `.tasks/` decomposition.
 - [`ask-question`][questions] — resolve material ambiguity in one batched
   question call.
 - [`dispatch-decompose`][dispatch] — dispatch decomposition to `decomposer` and
@@ -101,6 +103,7 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   scripts and Bats tests under `scripts/shell/`.
 
 [planning-architecture]: ./planning-pipeline-architecture/SKILL.md
+[adaptive-delegation]: ./adaptive-delegation/SKILL.md
 [architect]: ./skill-architect/SKILL.md
 [agent-writer]: ./agent-writer/SKILL.md
 [authoring]: ./skill-authoring-guide/SKILL.md

@@ -30,7 +30,6 @@ def test_orchestrator_is_read_only_supervisor() -> None:
     assert "schemas/task-packet.schema.json" in text
     assert "schemas/worker-result.schema.json" in text
     assert "never load `breakdown-tasks` directly" in text
-    assert not (AGENTS / "delegator.md").exists()
 
 
 def test_decomposer_is_dedicated_breakdown_subagent() -> None:
@@ -98,13 +97,36 @@ def test_simple_is_direct_skill_loading_agent() -> None:
     assert "without invoking subagents" in text
 
 
+def test_delegator_is_hybrid_inline_and_worker_agent() -> None:
+    """Verify delegator mixes direct skill work and informal delegation."""
+    text = _text("delegator.md")
+    frontmatter = text.split("---", 2)[1]
+
+    assert "mode: primary" in frontmatter
+    assert '"*": "allow"' in frontmatter
+    assert 'worker: "allow"' in frontmatter
+    assert 'dispatch-decompose: "deny"' in frontmatter
+    assert 'breakdown-tasks: "deny"' in frontmatter
+    assert 'display-tasks: "deny"' in frontmatter
+    assert frontmatter.index('"*": "allow"') < frontmatter.index("task:")
+    assert frontmatter.index('"*": "deny"') < frontmatter.index(
+        'worker: "allow"'
+    )
+    assert "\nname:" not in frontmatter
+    assert "\nversion:" not in frontmatter
+    assert "adaptive-delegation" in text
+    assert "task-delegation" in text
+    assert "schemas/worker-result.schema.json" in text
+    assert "## Deliverable" in text
+    assert "strictly one `worker` at a time" in text
+
+
 def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
     None
 ):
     """Verify live opencode.json permissions and agent boundaries."""
     config = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
     assert config["default_agent"] == "orchestrator"
-    assert "delegator" not in config["agent"]
     assert "executor" not in config["agent"]
 
     orchestrator = config["agent"]["orchestrator"]
@@ -149,6 +171,20 @@ def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
     assert simple["mode"] == "primary"
     assert simple["prompt"] == "{file:./agents/simple.md}"
     assert simple["permission"] == {"*": "allow", "task": "deny"}
+
+    delegator = config["agent"]["delegator"]
+    assert delegator["mode"] == "primary"
+    assert delegator["prompt"] == "{file:./agents/delegator.md}"
+    assert delegator["permission"] == {
+        "*": "allow",
+        "task": {"*": "deny", "worker": "allow"},
+        "skill": {
+            "*": "allow",
+            "dispatch-decompose": "deny",
+            "breakdown-tasks": "deny",
+            "display-tasks": "deny",
+        },
+    }
 
     skill_manager = config["agent"]["skill-manager"]
     assert skill_manager["mode"] == "primary"
