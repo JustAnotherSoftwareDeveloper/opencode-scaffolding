@@ -82,6 +82,22 @@ def test_godmode_is_intentionally_unrestricted() -> None:
     assert "Delegate when specialization" in text
 
 
+def test_simple_is_direct_skill_loading_agent() -> None:
+    """Verify simple is a direct primary agent with no sub-delegation."""
+    text = _text("simple.md")
+    frontmatter = text.split("---", 2)[1]
+
+    assert "mode: primary" in frontmatter
+    assert '"*": "allow"' in frontmatter
+    assert 'task: "deny"' in frontmatter
+    assert frontmatter.index('"*": "allow"') < frontmatter.index('task: "deny"')
+    assert "\nname:" not in frontmatter
+    assert "\nversion:" not in frontmatter
+    assert "direct, general-purpose primary agent" in text
+    assert "through the `skill` tool" in text
+    assert "without invoking subagents" in text
+
+
 def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
     None
 ):
@@ -129,11 +145,29 @@ def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
     assert planner["prompt"] == "{file:./agents/planner.md}"
     assert planner["permission"]["task"] == "deny"
 
+    simple = config["agent"]["simple"]
+    assert simple["mode"] == "primary"
+    assert simple["prompt"] == "{file:./agents/simple.md}"
+    assert simple["permission"] == {"*": "allow", "task": "deny"}
+
+    skill_manager = config["agent"]["skill-manager"]
+    assert skill_manager["mode"] == "primary"
+    assert skill_manager["prompt"] == "{file:./agents/skill-manager.md}"
+    assert skill_manager["permission"] == {"*": "allow", "task": "deny"}
+
+    godmode = config["agent"]["godmode"]
+    assert godmode["mode"] == "primary"
+    assert godmode["prompt"] == "{file:./agents/godmode.md}"
+    assert godmode["permission"] == {"*": "allow"}
+
     worker = config["agent"]["worker"]
     assert worker["mode"] == "subagent"
     assert worker["prompt"] == "{file:./agents/worker.md}"
     assert worker["permission"]["task"] == "deny"
     assert worker["permission"]["question"] == "deny"
+
+    expected_agents = {path.stem for path in AGENTS.glob("*.md")}
+    assert set(config["agent"]) == expected_agents
 
 
 def test_orchestrator_inline_skills_do_not_require_denied_skills() -> None:
