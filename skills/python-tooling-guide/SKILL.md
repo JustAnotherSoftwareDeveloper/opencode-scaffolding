@@ -13,7 +13,7 @@ selection:
   use_when:
     - "configuring uv, Ruff, Pyright, Mypy, ty, pre-commit, CI, dependencies, or Python package builds and publishing"
   not_for:
-    - "code-level Python idioms, typing style, or unit-test craft (use python-style-guide)"
+    - "code-level Python idioms, typing style, docstring or comment authoring, or unit-test craft (use python-style-guide)"
     - "high-level service, CLI, database, or Docker architecture (use python-architecture-guide)"
     - "high-level test pyramid, Testcontainers, xdist, or coverage architecture (use python-testing-guide)"
   supports: [enterprise-python-writer, skill-script-python-writer]
@@ -27,8 +27,9 @@ analysis, builds, CI pipelines, and secure distribution.
 
 Preserve an existing repository's package manager (`poetry`, `pdm`, `pip-tools`, `uv`),
 type checker, and build backend unless migration is explicitly requested. For greenfield
-projects, default to `uv` + `pyproject.toml` + `ruff` + strict `pyright`/`mypy`/`ty` +
-`hatchling` (or `uv_build`).
+projects, default to `uv` + `pyproject.toml` + a standalone `ruff.toml` (house convention;
+Google docstring convention) + strict `pyright`/`mypy`/`ty` + `hatchling` (or
+`uv_build`).
 
 ## Reference Files
 
@@ -40,9 +41,12 @@ projects, default to `uv` + `pyproject.toml` + `ruff` + strict `pyright`/`mypy`/
   Stdlib-first evaluation rubric, library vs. application pinning strategy, PEP 440/508
   specifier and marker edge cases, PEP 735 `[dependency-groups]` vs. published extras,
   and supply-chain controls (`pip-audit`, `--require-hashes`, CycloneDX SBOM).
-- [Ruff And Formatting](reference/ruff-and-formatting.md) — Enterprise `pyproject.toml`
-  Ruff ruleset (`E`/`F`/`I`/`UP`/`B`/`S`/`ASYNC`/`DTZ`/`TRY`/`PT`/`SIM`/`ERA`/`PERF`/
-  `PLC`/`PLE`/`PLW`/`RUF`), formatter-conflict ignores (`COM812`, `ISC001`),
+- [Ruff And Formatting](reference/ruff-and-formatting.md) — Enterprise `ruff.toml` (or
+  `pyproject.toml`) ruleset (`E`/`W`/`F`/`I`/`UP`/`B`/`S`/`ASYNC`/`DTZ`/`TRY`/`PT`/`SIM`/
+  `TC`/`ERA`/`PERF`/`PLC`/`PLE`/`PLW`/`RUF`/`D`), the standalone-`ruff.toml` house
+  convention, `pydocstyle` Google convention with house `extend-select = ["D400", "D401",
+  "D404"]`, formatter-conflict warning semantics with the explicit `lint.ignore` list
+  (`W191`/`E111`/`E114`/`E117`/`D206`/`D300`/`COM812`/`ISC001`/`ISC002`),
   `flake8-type-checking` `runtime-evaluated-base-classes`, `--show-settings` /
   `--show-files`, config precedence, and brownfield ratcheting.
 - [Type Checkers And Security Scanners](reference/type-checkers-and-security-scanners.md) —

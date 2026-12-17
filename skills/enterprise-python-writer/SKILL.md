@@ -37,8 +37,9 @@ guide via the `skill` tool when execution genuinely requires it (and record it i
 `skillsLoaded.documentation`):
 
 - **`python-style-guide`:** Code-level craft — module structure, enums, dataclasses,
-  Pydantic v2 edge validation, modern typing, exception hierarchies, resource/async idioms,
-  code-level pytest craft, and anti-LLM-slop rules.
+  Pydantic v2 edge validation, modern typing, exception hierarchies, resource/async
+  idioms, Google-style docstrings, commenting discipline, code-level pytest craft, and
+  anti-LLM-slop rules.
 - **`python-architecture-guide`:** High-level design — `src/lib/<capability>/` + thin
   adapters, Click/Typer CLIs, FastAPI/ASGI services, SQLAlchemy 2.0/Alembic, background
   workers/resilience, CPython runtime/concurrency mechanics, `structlog`/OpenTelemetry,
@@ -73,11 +74,14 @@ Return `BLOCKED:` before side effects only for genuine blockers:
    `python-tooling-guide -> reference/uv-and-workspaces.md`, or
    `python-testing-guide -> reference/databases-and-external-seams.md`).
 3. **Honor brownfield conventions or apply greenfield defaults.** Preserve an existing
-   project's package manager, layout, compatibility floor (`requires-python`), and public
-   API unless refactoring or migration is explicitly in scope. For greenfield projects,
-   default to `uv`, `src/lib/<capability>/` + `src/lib/shared/` + thin adapters
-   (`src/cli/`, `src/api/`, `src/workers/`), or `src/<pkg_name>/` with the identical internal
-   capability structure for publishable PyPI/index libraries.
+   project's package manager, layout, compatibility floor (`requires-python`), public
+   API, and quality-tool configuration (including the Ruff config location) unless
+   refactoring or migration is explicitly in scope. For greenfield projects,
+   default to `uv`, a standalone `ruff.toml` (house convention; Google docstring
+   convention) instead of `[tool.ruff]` in `pyproject.toml`, `src/lib/<capability>/` +
+   `src/lib/shared/` + thin adapters (`src/cli/`, `src/api/`, `src/workers/`), or
+   `src/<pkg_name>/` with the identical internal capability structure for publishable
+   PyPI/index libraries.
 4. **Implement clean, bounded production and test changes.** Keep modules cohesive
    (~50–250 lines, split around ~300), enforce strict edge validation into immutable core
    models, wire dependencies via `Protocol` + constructor DI at one composition root, and

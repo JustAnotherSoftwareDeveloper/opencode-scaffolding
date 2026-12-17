@@ -81,11 +81,18 @@ replacement every time.
   in-memory fakes for repository protocols in unit tests, and run real Postgres
   (Testcontainers + savepoint rollback) or `respx` HTTP boundary tests for adapters.
 
-## 9. Commented-Out Dead Code And Redundant Docstring Noise
+## 9. Commented-Out Dead Code, Noisy Docstrings, And Stale Comments
 
 - **Bad (slop):** Leaving old implementations commented out *"just in case"*, narrating
-  obvious lines (`# increment counter by 1`), or copying every PEP 484 type into verbose
-  multi-paragraph docstrings on private helpers.
-- **Good (enterprise):** Trust git history and delete dead code (Ruff `ERA001`); write
-  concise contract-first docstrings on public symbols without repeating type annotations;
-  comment only non-obvious *why* invariants.
+  obvious lines (`# increment counter by 1`), copying every PEP 484 type into verbose
+  multi-paragraph docstrings on private helpers, adding `# end if` / `# end for` closing
+  annotations, or writing `"""This function does X."""` as a docstring opener (house rule
+  enforced when Ruff `D404` is re-enabled via `extend-select`; the Google convention
+  disables `D404`).
+- **Good (enterprise):** Trust git history and delete dead code (Ruff `ERA001`). Write
+  Google-style docstrings with imperative summary lines (house convention — Google allows
+  descriptive or imperative summaries consistent within a file), `Args:`/`Returns:`/`Raises:`
+  sections that add semantic constraints beyond the type annotations, and never repeat
+  types inside docstrings. Comment only non-obvious *why* invariants, workarounds with
+  tracking references, and performance-sensitive justifications. See
+  [Docstrings And Comments](docstrings-and-comments.md) for the full rubric.

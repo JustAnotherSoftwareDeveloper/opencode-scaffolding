@@ -1,13 +1,13 @@
 ---
 name: python-style-guide
-description: "Use as passive guidance for enterprise Python 3.11+ source-code craft: module structure, enums, dataclasses, Pydantic boundaries, static typing, errors, resource safety, async/logging idioms, code-level pytest craft, and anti-LLM-slop patterns."
+description: "Use as passive guidance for enterprise Python 3.11+ source-code craft: module structure, enums, dataclasses, Pydantic boundaries, static typing, errors, resource safety, async/logging idioms, Google-style docstrings, commenting discipline, code-level pytest craft, and anti-LLM-slop patterns."
 selection:
   role: reference
   tags:
     actions: [write Python code, review Python code, refactor Python code]
     inputs: [Python source file, Python unit test, code review target]
     outputs: [enterprise Python source style guidance]
-    topics: [Python style, enums, dataclasses, typing, exceptions, pytest best practices, anti-slop]
+    topics: [Python style, enums, dataclasses, typing, exceptions, docstrings, comments, pytest best practices, anti-slop]
     environments: [Python 3.11+, Python application, Python library, scripts/python]
     constraints: [passive reference, preserve existing repo conventions]
   use_when:
@@ -60,7 +60,12 @@ When conventions disagree inside a target repository, resolve in this order:
   explicit UTF-8, atomic writes, and `finally` traps.
 - [Async And Logging Idioms](reference/async-and-logging-idioms.md) — Code-level async
   discipline (`TaskGroup`, `asyncio.timeout`, `CancelledError` re-raise, `aclose`),
-  structured key-value logging, lazy `%s` stdlib formatting, and contract-first docstrings.
+  structured key-value logging with event naming and level selection, lazy formatting,
+  call-site secrets handling, log-once-at-boundary, and pytest `caplog` capture.
+- [Docstrings And Comments](reference/docstrings-and-comments.md) — Google-style docstring
+  conventions (summary line, `Args:`/`Returns:`/`Raises:`/`Attributes:` sections,
+  pydocstyle enforcement), comment vs. docstring boundaries, when-to-comment decision
+  rubric with concrete examples, refactoring litmus test, and anti-patterns.
 - [Testing Best Practices](reference/testing-best-practices.md) — Code-level pytest craft:
   AAA structure, oracle assertions, narrow `pytest.raises`, verified fakes over mocks,
   `monkeypatch` import-binding hygiene, `create_autospec`, fixture cleanup, and safe

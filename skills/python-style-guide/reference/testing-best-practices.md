@@ -3,7 +3,9 @@
 Code-level craft for writing clear, deterministic, high-signal `pytest` tests that catch
 real regressions without coupling to private implementation details. (For high-level test
 pyramids, Testcontainers, `pytest-xdist`, `pytest-asyncio` 1.x loop scopes, Hypothesis, and
-coverage architecture, load `python-testing-guide`.)
+coverage architecture, load `python-testing-guide -> reference/test-architecture-and-layers.md`,
+`python-testing-guide -> reference/async-and-parallel-testing.md`, and
+`python-testing-guide -> reference/coverage-and-ci-verification.md`.)
 
 ## Structure And Naming: Behavior Over Implementation
 
