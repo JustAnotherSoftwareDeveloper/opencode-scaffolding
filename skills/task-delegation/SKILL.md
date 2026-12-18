@@ -53,7 +53,7 @@ Read `~/.config/opencode/schemas/worker-result.schema.json` and check both parts
 
 Verify semantic consistency:
 
-- `skillsLoaded.owner` matches the assigned `operation` owner (for `COMPLETE`/`PARTIAL`), and no `planning` skill or second `operation` owner was loaded.
+- `skillsLoaded.owner` matches the assigned `operation` owner (for `COMPLETE`/`PARTIAL`), no second `operation` owner was loaded, and any added passive `documentation` or `planning` skills are recorded in `skillsLoaded` and `deviations`.
 - `fileChanges` reconciles every suggested `FILES TO WRITE` target and every actual created, modified, or deleted path.
 - `verification` accounts for every declared check, and `COMPLETE` does not contradict a `FAIL` check or empty deliverable.
 
