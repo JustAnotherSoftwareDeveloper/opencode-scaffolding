@@ -1,6 +1,6 @@
 ---
 name: adaptive-delegation
-description: "Use when triaging a user request into direct inline execution or bounded worker slices without formal .tasks/ decomposition."
+description: "Use when triaging a non-trivial user request to offload context-heavy or bounded slices to workers (or keep narrow work inline) without formal .tasks/ decomposition."
 selection:
   role: owner
   tags:
@@ -30,16 +30,18 @@ Single-pass checklist for deciding whether a primary agent should execute a requ
 
 ## Route Selection Criteria
 
-- **Execute inline** when the work touches 1–3 known files or a quick fix, depends on verbatim snippets or ongoing conversational judgment, remains ambiguous until clarified, or requires the primary model's architectural reasoning.
-- **Delegate to `worker`** when the work is high-noise and low-retention (broad codebase exploration, heavy log or test triage, standalone research or audits where only the compressed deliverable matters), splits cleanly into 1–N vertical seams with explicit contracts and runnable checks, or is well-specified implementation suited to an isolated worker model.
-- **Combine both (hybrid)** when the primary agent handles tight-coupled framing, small glue edits, or final synthesis inline while delegating one or more isolated, self-contained slices to `worker`.
+- **Delegate to `worker` (default for context-heavy or multi-step work)** whenever the task involves high-noise, low-retention context—external/web/docs discovery (`generic-research`), persisted analysis or audits (`generic-analysis`, `generic-audit`), ephemeral broad codebase discovery across >3 files or heavy log/test triage (`generic-executor`)—splits cleanly into 1–N vertical seams with explicit contracts and runnable checks, or is well-specified implementation suited to an isolated worker. **Single-slice offloading is still preferred whenever context isolation matters**—do not keep research, audits, or broad exploration inline solely because there is only one slice.
+- **Combine both (hybrid)** when the primary agent needs to frame an ambiguous problem, apply architectural judgment, make small glue edits, or synthesize results inline while offloading noisy evidence gathering, research, audits, or isolated implementation slices to `worker`.
+- **Execute inline (narrow exception)** only when the work is a direct conversational answer, a targeted lookup across 1–3 already-known files, a tiny 1–2 file edit whose briefing would cost more than the edit, or an ambiguous request that must be clarified before any slice can be briefed.
 
 ## Execution Plan
 
-1. **Orient minimally in the repository.** Use `read`, `glob`, and `grep` to confirm real file paths, module seams, and runnable verification commands before deciding. If genuine ambiguity would change scope, safety, or architecture, resolve it first with `ask-question`.
-2. **Select the route.** Apply the route selection criteria above to pick `inline`, `delegate`, or `hybrid`. Default to `inline` when delegation overhead outweighs context isolation or specialization gains.
+1. **Orient minimally in the repository.** Use at most a few targeted `read`, `glob`, or `grep` calls to confirm real file paths, module seams, and verification commands before deciding. Do not perform broad discovery or external research inline during orientation—offload that to a `worker` slice. If genuine ambiguity would change scope, safety, or architecture, resolve it first with `ask-question`.
+2. **Select the route.** Apply the route selection criteria above to pick `delegate`, `hybrid`, or `inline`. **Default to `delegate` or `hybrid`** whenever a task will pull substantial search output, external pages, logs, or many files into context; choose `inline` only when the task clearly fits the narrow inline exception.
 3. **Draft cohesive in-memory slices for delegated work.** Break delegated scope into 1–N vertical outcomes tracked in working memory or `todowrite`, keeping local tests and linters inside the slice that edits the code. When a seam boundary is non-obvious, load `task-contract` via the `skill` tool before reading `task-contract -> reference/slicing-and-granularity.md`.
-4. **Assign exact worker skills per slice.** Give each delegated slice **one `class: operation` owner plus zero to two `class: documentation` skills** from exact catalog names. Run `collect-skills` from the target workspace root when uncertain of exact names or classes:
+4. **Assign exact worker skills per slice.** Give each delegated slice **one `class: operation` owner plus zero to two `class: documentation` skills** from exact catalog names.
+   - Start from the skill names and descriptions already advertised by OpenCode's `skill` tool: operational owners own concrete execution outcomes (such as `generic-research`, `generic-analysis`, `generic-audit`, `generic-executor`, or domain `*-writer` / `*-factory` skills), while passive `documentation` skills are typically named `*-guide`, `*-library`, `*-conventions`, or `task-contract` (even when their description starts with `Use when...`), and `planning` routers explicitly identify themselves as planning references or routers.
+   - Run `collect-skills` from the target workspace root whenever a skill's `class` is not unambiguous from its name and description, or when project-local `.opencode/skills/` precedence matters:
 
    ```sh
    uv run --project ~/.config/opencode/scripts/python collect-skills --class operation
@@ -53,12 +55,13 @@ Single-pass checklist for deciding whether a primary agent should execute a requ
 
 Produce a compact in-memory plan covering only the sections that apply:
 
-- **Route:** `inline`, `delegate`, or `hybrid`, with a one-line justification.
+- **Route:** `delegate`, `hybrid`, or `inline`, with a one-line justification.
 - **Inline steps (if any):** Ordered actions and skills to load directly.
-- **Worker slices (if any, in dependency order):** For each slice, state concrete `purpose`, `details`/non-goals, `contracts` (including predecessor handoffs), starting `filesToRead`, suggested `filesToWrite`, exact `skills` (`1 operation + 0–2 documentation`), concise ordered steps, runnable `verification`, and exact `expectedOutput` (using `None` for empty lists).
+- **Worker slices (if any, in dependency order):** For each slice, state concrete `purpose`, `details`/non-goals, `contracts` (including predecessor handoffs), starting `filesToRead`, suggested `filesToWrite` (for persisted operations, include their artifact pattern such as `.research/<run-id>-<slug>/**`, `.analysis/<epoch-ms>-<slug>.md`, or `.audit/<epoch-ms>-<slug>.md` instead of `None`), exact `skills` (`1 operation + 0–2 documentation`), concise ordered steps, concrete `verification` (runnable commands for code/config, or artifact/citation checks for research/audits), and exact `expectedOutput` (using `None` for truly empty lists).
 
 ## Gotchas
 
+- **Inline context-bloat trap:** Good — offload external documentation research (`generic-research`), audits (`generic-audit`), or broad codebase sweeps to a single `worker` slice so only the compressed deliverable enters the primary thread. Bad — running web searches or reading 15 files inline just because the request is a single task or feeds a later architectural decision.
 - **Micro-delegation trap:** Good — fix a 10-line bug across two known files inline. Bad — spawn a `worker` for a tiny edit whose briefing costs more tokens than the change.
 - **Context starvation:** Good — pass concrete symbols, file paths, contracts, and exact check commands because `worker` starts with zero chat history. Bad — delegate "fix auth like we discussed" with empty `contracts` or vague `verification`.
 - **Invalid worker skill mix:** Good — `["enterprise-python-writer", "python-testing-guide"]` (1 `operation` + 1 `documentation`). Bad — assigning two `operation` skills, zero `operation` skills, or a `planning`/`inline` skill.

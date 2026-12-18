@@ -180,6 +180,7 @@
     "simple": {
       "description": "Direct general-purpose primary agent without subagents that loads appropriate skills to complete tasks.",
       "mode": "primary",
+      "variant": "high",
       "prompt": "{file:./agents/simple.md}",
       "permission": {
         "*": "allow",
@@ -187,8 +188,9 @@
       }
     },
     "delegator": {
-      "description": "Hybrid primary agent that loads skills to work inline or informally delegates bounded slices to workers.",
+      "description": "Delegation-first hybrid primary agent that offloads context-heavy or bounded slices to workers and handles narrow work inline.",
       "mode": "primary",
+      "variant": "high",
       "prompt": "{file:./agents/delegator.md}",
       "permission": {
         "*": "allow",
@@ -207,6 +209,7 @@
     "skill-manager": {
       "description": "Direct primary agent for creating, updating, reviewing, and validating OpenCode skills using the skill-management toolkit.",
       "mode": "primary",
+      "variant": "high",
       "prompt": "{file:./agents/skill-manager.md}",
       "permission": {
         "*": "allow",
@@ -216,6 +219,7 @@
     "godmode": {
       "description": "General-purpose primary agent with full available tool access, unrestricted skill composition, direct execution, and delegation.",
       "mode": "primary",
+      "variant": "high",
       "prompt": "{file:./agents/godmode.md}",
       "permission": {
         "*": "allow"
