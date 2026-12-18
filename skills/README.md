@@ -57,6 +57,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 
 - [`breakdown-tasks`][decomposition] — decompose requests into cohesive,
   verifiable task packets.
+- [`commit-work`][commit-work] — commit scoped logical changes with structured
+  multi-line commit messages.
 - [`generic-analysis`][analysis] — produce evidence-calibrated analysis under
   `.analysis/`.
 - [`generic-audit`][generic-audit] — run independent read-only audits under
@@ -112,6 +114,7 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [markdown-writing]: ./markdown-writing-guide/SKILL.md
 [templates]: ./skill-template-library/SKILL.md
 [task-contract]: ./task-contract/SKILL.md
+[commit-work]: ./commit-work/SKILL.md
 [decomposition]: ./breakdown-tasks/SKILL.md
 [display]: ./display-tasks/SKILL.md
 [generic-audit]: ./generic-audit/SKILL.md
