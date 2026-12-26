@@ -238,5 +238,6 @@ to mount only your chosen directories:
 - **Stale symlinks after pulling updates:** If a skill is renamed or removed in
   this repository, prune broken symlinks in your target directory with
   `find "${TARGET_DIR}" -maxdepth 1 -xtype l -delete` (GNU `find`).
-- **Back to main setup:** Return to [`README.md`](README.md) for OpenCode
-  setup, agent roles, and repository validation commands.
+- **Back to main setup:** Return to [`README.md`](README.md) for the project
+  overview or [`SETUP.md`](SETUP.md) for full OpenCode installation and
+  validation instructions.

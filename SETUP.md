@@ -1,0 +1,162 @@
+# Setup Guide
+
+Complete installation, model configuration, optional local services, and
+verification steps for running this repository as your OpenCode configuration.
+If you only want to mount the portable skills into another coding harness
+(Antigravity CLI, GitHub Copilot CLI, Claude Code, Codex CLI, Gemini CLI, or
+Cursor), see [`LLM_HARNESS_INSTRUCTIONS.md`](LLM_HARNESS_INSTRUCTIONS.md)
+instead.
+
+## Prerequisites
+
+- [OpenCode](https://opencode.ai) authenticated with at least one model provider
+  (`opencode auth login` or provider API key environment variables)
+- Git
+- Optional, for script-backed skills (planning, proposals, audits, and skill
+  validation): [`uv`](https://docs.astral.sh/uv/) and [`bun`](https://bun.sh/)
+- Optional, for local worker models: [Ollama](https://ollama.com)
+- Optional, for local Playwright MCP: Node.js and `npm`
+
+Pure reference and language-guide skills require no extra runtimes.
+
+## Clone into the OpenCode Config Directory
+
+Clone directly into `~/.config/opencode` so agent prompts, JSON schemas, and
+helper script paths resolve without extra configuration:
+
+```sh
+git clone https://github.com/JustAnotherSoftwareDeveloper/opencode-scaffolding.git ~/.config/opencode
+```
+
+If you clone the repository somewhere else, export the three script-root
+override variables so script-backed skills can locate the centralized helper
+workspaces:
+
+```sh
+export OPENCODE_SCRIPTS_PYTHON="/path/to/repo/scripts/python"
+export OPENCODE_SCRIPTS_NODE="/path/to/repo/scripts/node"
+export OPENCODE_SCRIPTS_SHELL="/path/to/repo/scripts/shell"
+```
+
+See [`scripts/README.md`](scripts/README.md) for the full three-tier override
+precedence (`env-var` > project-local `.opencode/scripts/<runtime>` >
+`~/.config/opencode/scripts/<runtime>`).
+
+## Configure Model Environment Variables
+
+`opencode.json` does not hardcode personal model selections. Instead, it uses
+OpenCode's `{env:VARIABLE_NAME}` substitution syntax so you can plug in whatever
+providers and models you have access to.
+
+1. Copy [`.env.example`](.env.example) to `.env` (gitignored):
+
+```sh
+cp ~/.config/opencode/.env.example ~/.config/opencode/.env
+```
+
+2. Edit `~/.config/opencode/.env` with `provider/model-id` values supported by
+   your OpenCode providers:
+
+- `OPENCODE_MODEL` — Default model inherited by `simple`, `delegator`,
+  `skill-manager`, and `godmode`.
+- `OPENCODE_ORCHESTRATOR_MODEL` — Supervisory model for `orchestrator`.
+- `OPENCODE_DECOMPOSER_MODEL` — Task-breakdown model for `decomposer`.
+- `OPENCODE_PLANNER_MODEL` — Reasoning model for `planner`.
+- `OPENCODE_WORKER_MODEL` — Execution model for `worker` (commonly a faster or
+  lower-cost coding model, or a local Ollama profile like `ollama/qwen`).
+- `OPENCODE_MODEL_VARIANT` — Optional reasoning effort variant (such as `high`
+  or `medium`). Leave empty (`""`) if your chosen models do not support
+  reasoning variants.
+
+3. Export the variables in your shell profile (`~/.bashrc`, `~/.zshrc`, etc.)
+   so they are present whenever you launch OpenCode:
+
+```sh
+set -a && source ~/.config/opencode/.env && set +a
+```
+
+### Important OpenCode Variable Behavior
+
+- **Unset variables expand to empty strings:** OpenCode replaces any unset
+  `{env:VAR}` placeholder with `""`. Export every `OPENCODE_*_MODEL` variable
+  before starting OpenCode.
+- **Managed background service:** If you run OpenCode as a background service,
+  it does not automatically inherit interactive shell variables. Set each key on
+  the service directly and restart:
+
+```sh
+opencode service set env OPENCODE_MODEL "anthropic/claude-sonnet-4-5"
+opencode service set env OPENCODE_ORCHESTRATOR_MODEL "anthropic/claude-sonnet-4-5"
+opencode service set env OPENCODE_DECOMPOSER_MODEL "anthropic/claude-sonnet-4-5"
+opencode service set env OPENCODE_PLANNER_MODEL "openai/gpt-5.4"
+opencode service set env OPENCODE_WORKER_MODEL "openrouter/deepseek/deepseek-chat"
+opencode service set env OPENCODE_MODEL_VARIANT ""
+opencode service restart
+```
+
+- **Machine-local overrides without editing `opencode.json`:** OpenCode merges
+  configuration layers in precedence order. Point `OPENCODE_CONFIG` at a local
+  override JSON file (or pass inline JSON via `OPENCODE_CONFIG_CONTENT`) to
+  override models, providers, or MCP servers on one machine while keeping the
+  repo clean.
+
+## Install Script Toolchains
+
+Python helper CLIs under `scripts/python/` are managed by `uv` and create their
+virtual environment automatically on first `uv run`. For the Bun/TypeScript
+Markdown linter under `scripts/node/`, install dependencies once:
+
+```sh
+bun install --cwd ~/.config/opencode/scripts/node
+```
+
+If you plan to run the shell verification gate (`make check-shell`), install
+`shellcheck`, `shfmt`, `bats`, and `bashcov`.
+
+## Optional Local Ollama Worker Models
+
+`opencode.json` preconfigures an `ollama` provider pointing at
+`http://localhost:11434/v1` with tuned context windows and sampling options for
+local worker profiles (`qwen`, `laguna`, `mellum2-thinking`, `mellum2-instruct`,
+and `granite`).
+
+To build those profiles from the included Modelfiles:
+
+```sh
+~/.config/opencode/modelfiles/install-all.sh
+```
+
+Then route `worker` tasks to a local model by setting:
+
+```sh
+export OPENCODE_WORKER_MODEL="ollama/qwen"
+```
+
+## Optional MCP Servers
+
+`opencode.json` configures three remote MCP servers (`context7`, `deepwiki`,
+`exa`) and two optional local servers (`playwright`, `serena`) resolved relative
+to `{env:HOME}/.config/opencode`:
+
+- **Playwright MCP:** Install root Node dependencies with
+  `npm install --prefix ~/.config/opencode` (and install Chromium browsers if
+  needed).
+- **Serena MCP:** Install the `serena` binary under
+  `~/.config/opencode/.tools/bin/serena`.
+- **Disabling unused servers:** Create a local override file pointed to by
+  `OPENCODE_CONFIG` and set `"enabled": false` under `mcp.servers.<name>`.
+
+## Verify Your Installation
+
+Run the repository quality gates from `~/.config/opencode` to verify skill
+metadata, Markdown linting, and helper scripts:
+
+```sh
+make validate-skill-meta                 # Validate SKILL.md frontmatter across all 56 skills
+make check-skill SKILL=skills/<name>     # Validate one skill workspace and lint its Markdown
+make lint-md MD=README.md                # Lint a single Markdown file
+make check-scripts                       # Run Python, Bun/Node, and Shell checks and 100% unit tests
+```
+
+Return to [`README.md`](README.md) for the architecture overview, agent guide,
+and skill library summary.
