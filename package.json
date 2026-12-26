@@ -1,4 +1,6 @@
 {
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@opencode-ai/plugin": "1.17.20"
   },
