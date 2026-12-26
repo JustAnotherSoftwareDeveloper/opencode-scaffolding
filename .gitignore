@@ -68,3 +68,4 @@ coverage
 .tools/
 .cache
 .research
+service.json
