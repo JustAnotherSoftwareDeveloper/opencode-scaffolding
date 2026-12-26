@@ -47,12 +47,16 @@ Palantir Java Format**.
   convergence/duplicate-class enforcement, SLF4J exclusion hygiene, and SBOM/CVE audits.
 - [Compiler And Null Safety](reference/compiler-and-null-safety.md) — Strict `javac`
   (`<release>`, `-Xlint:all`, `-Werror`, `-parameters`), JSpecify 1.0 + Error Prone +
-  NullAway (`JSpecifyMode=true`, `OnlyNullMarked=true`, `.mvn/jvm.config` `--add-exports`,
-  Gradle `net.ltgt.errorprone` parity), and incremental brownfield `@NullMarked` ratcheting.
-- [Formatting And Static Analysis](reference/formatting-and-static-analysis.md) — Spotless
-  + Palantir Java Format (`spotless-maven-plugin` & Gradle parity, `ratchetFrom`,
-  `google-java-format` brownfield variant), Checkstyle structural rules (never fighting
-  the formatter), SpotBugs/PMD signal-vs-noise, and OpenRewrite automated migrations.
+  NullAway (`JSpecifyMode=true`, `OnlyNullMarked=true`, `.mvn/jvm.config` `--add-exports`),
+  Picnic `error-prone-support` (`error-prone-contrib` + `refaster-runner` auto-patching),
+  Gradle `net.ltgt.errorprone` / Palantir `gradle-baseline` parity, and incremental
+  brownfield `@NullMarked` ratcheting.
+- [Formatting And Static Analysis](reference/formatting-and-static-analysis.md) —
+  Three-layer Ruff-equivalent Java quality pipeline: Spotless + Palantir Java Format
+  (`ratchetFrom`, `google-java-format` brownfield variant), compile-time Error Prone +
+  Picnic Refaster, non-formatting Checkstyle structural rules, curated PMD 7 (Java 25
+  native) / SpotBugs + FindSecBugs / Semgrep, and OpenRewrite (`rewrite-static-analysis`
+  + Picnic Refaster bridge) automated migrations.
 - [Builds And Packaging](reference/builds-and-packaging.md) — Publishable library JARs
   (reproducible `outputTimestamp`, `Automatic-Module-Name`/`module-info.java`, multi-release
   JARs, `sources`/`javadoc` JARs, Maven 4 Consumer POM / `flatten-maven-plugin` / Gradle

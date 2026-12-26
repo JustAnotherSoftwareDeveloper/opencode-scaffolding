@@ -101,3 +101,49 @@ authoring and code review.
   Boot 4, or `Thread.sleep(2000)` in async tests.
 - **Replace with:** Verified fakes for unit tests, `@MockitoBean` only when necessary,
   Testcontainers 2.0 + `datasource-proxy` for DB/Hibernate, and Awaitility / fixed `Clock`.
+
+## 15. Comparing Boxed Primitives With `==` Or Ignoring `Math.abs(MIN_VALUE)`
+
+- **Reject:** `if (order.customerId() == request.customerId())` on `Long`/`Integer`
+  wrappers (passes for `-128..127`, fails in production) or `Math.abs(hash) % buckets`
+  (returns negative index on `Integer.MIN_VALUE`).
+- **Replace with:** `Objects.equals(a, b)` / primitives, and `Math.floorMod(hash, buckets)`
+  or `Math.absExact(...)`.
+
+## 16. `java.net.URL` In `Map`/`Set` Or `equals()`
+
+- **Reject:** Storing `java.net.URL` as a `HashMap`/`HashSet` key or calling
+  `urlA.equals(urlB)` (triggers blocking DNS lookups; `new URL(String)` deprecated since
+  Java 20).
+- **Replace with:** `java.net.URI` for parsing, storage, and structural equality.
+
+## 17. Hot-Path `String.matches`/`split` And Unescaped Regexes
+
+- **Reject:** Calling `value.matches("^[A-Z0-9-]+$")` inside a loop (recompiles the regex
+  every iteration), `line.split(",")` when trailing empty fields matter, or interpolating
+  user input directly into a regex.
+- **Replace with:** A `private static final Pattern` constant, `line.split(",", -1)`, and
+  `Pattern.quote(...)` / `Matcher.quoteReplacement(...)`.
+
+## 18. Loading Classpath Resources Via `new File("src/main/resources/...")`
+
+- **Reject:** `Files.readString(Path.of("src/main/resources/schema.sql"))` (passes in an
+  IDE checkout, throws `NoSuchFileException` inside packaged JARs and containers).
+- **Replace with:** `MyClass.class.getResourceAsStream("/schema.sql")` inside
+  `try-with-resources`.
+
+## 19. `Arrays.asList(primitiveArray)` And `Collections.unmodifiableList` Aliasing
+
+- **Reject:** `Arrays.asList(intArray)` (returns a 1-element `List<int[]>`) or returning
+  `Collections.unmodifiableList(internalMutableList)` while still mutating the backing
+  list.
+- **Replace with:** `Arrays.stream(intArray).boxed().toList()` and true immutable snapshots
+  via `List.copyOf(...)`.
+
+## 20. Swallowed `ExecutorService.submit()` Exceptions And Weak `Random`
+
+- **Reject:** Calling `executor.submit(() -> work())` without checking the returned
+  `Future` (silently drops uncaught exceptions), or generating tokens/API keys with
+  `new Random()` / `ThreadLocalRandom`.
+- **Replace with:** Observe the `Future` (or catch/report inside the task), and use
+  `SecureRandom` for all security-sensitive randomness.

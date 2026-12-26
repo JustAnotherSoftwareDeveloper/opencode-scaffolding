@@ -16,11 +16,12 @@ Turn `javac` into a strict static verification gate using `--release`, `-Xlint:a
   (suppress `-processing` only when annotation processors do not claim every annotation,
   and `-serial` when non-`Serializable` classes inherit `Serializable` framework types).
 
-## JSpecify 1.0 + Error Prone + NullAway (Maven Blueprint)
+## JSpecify 1.0 + Error Prone + NullAway + Picnic Support (Maven Blueprint)
 
-NullAway runs inside `javac` as an Error Prone plugin with near-zero compile-time
-overhead. `JSpecifyMode=true` requires a modern JDK toolchain (**JDK 22+ / Java 25 LTS**
-recommended for full generic type-use nullness support).
+NullAway and **Picnic `error-prone-support`** run inside `javac` as Error Prone plugins
+with low compile-time overhead, giving Java its closest equivalent to a compile-time
+`ruff check --fix` loop. `JSpecifyMode=true` and Error Prone 2.36+ require a modern JDK
+toolchain (**JDK 21+ / Java 25 LTS** recommended for full generic type-use nullness).
 
 1. Add `org.jspecify:jspecify` (`compile` scope) in `<dependencies>`.
 2. Add JDK compiler module exports to **`.mvn/jvm.config`** (required on JDK 17+ so Error
@@ -37,7 +38,8 @@ recommended for full generic type-use nullness support).
    --add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
    --add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED
    ```
-3. Wire `maven-compiler-plugin` with `error_prone_core` and `nullaway` in
+3. Wire `maven-compiler-plugin` with `error_prone_core`, `nullaway`, and (recommended for
+   broad idiomatic coverage) Picnic `error-prone-contrib` + `refaster-runner` in
    `<annotationProcessorPaths>`:
    ```xml
    <plugin>
@@ -50,11 +52,15 @@ recommended for full generic type-use nullness support).
          <arg>-Xlint:all,-processing,-serial</arg>
          <arg>-Werror</arg>
          <arg>-XDcompilePolicy=simple</arg>
+         <arg>--should-stop=ifError=FLOW</arg>
+         <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
          <arg>-Xplugin:ErrorProne -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=com.acme -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepOpt:NullAway:AcknowledgeRestrictiveAnnotations=true</arg>
        </compilerArgs>
        <annotationProcessorPaths>
          <path><groupId>com.google.errorprone</groupId><artifactId>error_prone_core</artifactId><version>${error-prone.version}</version></path>
          <path><groupId>com.uber.nullaway</groupId><artifactId>nullaway</artifactId><version>${nullaway.version}</version></path>
+         <path><groupId>tech.picnic.error-prone-support</groupId><artifactId>error-prone-contrib</artifactId><version>${error-prone-support.version}</version></path>
+         <path><groupId>tech.picnic.error-prone-support</groupId><artifactId>refaster-runner</artifactId><version>${error-prone-support.version}</version></path>
        </annotationProcessorPaths>
      </configuration>
    </plugin>
@@ -64,8 +70,15 @@ recommended for full generic type-use nullness support).
   classpath annotation-processor discovery; if the project also uses MapStruct,
   `picocli-codegen`, or JPA metamodel generation, list those processors in
   `<annotationProcessorPaths>` too.
-- **Gradle 9 parity:** Apply `net.ltgt.errorprone`, add `errorprone(...)` dependencies for
-  `error_prone_core` and `nullaway`, and configure `options.errorprone.option(...)` inside
+- **In-place Refaster auto-patching:** Picnic's `refaster-runner` ships hundreds of
+  idiomatic Java rewrite templates (Streams, `Optional`, `java.time`, SLF4J, AssertJ,
+  JUnit, collections). Apply safe mechanical rewrites in place via Error Prone's patcher
+  flags (`-XepPatchChecks:Refaster -XepPatchLocation:IN_PLACE`) in a dedicated profile,
+  then inspect the diff and run `./mvnw spotless:apply verify`.
+- **Gradle 9 parity:** Apply `net.ltgt.errorprone` (or Palantir's `gradle-baseline`
+  `com.palantir.baseline-error-prone` in organizations already standardized on it), add
+  `errorprone(...)` dependencies for `error_prone_core`, `nullaway`, and Picnic
+  `error-prone-support`, and configure `options.errorprone.option(...)` inside
   `tasks.withType<JavaCompile>().configureEach`.
 
 ## Incremental Brownfield Rollout (`OnlyNullMarked=true`)

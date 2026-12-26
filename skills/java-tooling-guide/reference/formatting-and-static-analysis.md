@@ -1,8 +1,30 @@
 # Formatting And Static Analysis
 
-Enforce zero-bikeshedding formatting mechanically via **Spotless + Palantir Java Format**,
-reserve Checkstyle for structural rules that never conflict with the formatter, and use
-**OpenRewrite** for deterministic ecosystem upgrades.
+Java has no single all-in-one binary like Ruff or Biome. Match their fast, auto-fixable
+feedback loop with a **three-layer quality pipeline** ordered from cheapest to deepest:
+deterministic formatting via **Spotless**, compile-time bug/idiom checking via **Error
+Prone + NullAway + Picnic `error-prone-support`**, and targeted structural or security
+gates via **Checkstyle**, **PMD 7**, **SpotBugs**, **Semgrep**, and **OpenRewrite**.
+
+## Three-Layer Ruff-Equivalent Pipeline
+
+Run the cheapest mechanical gates first and reserve deeper analysis for compilation and
+CI verification:
+
+- **Layer 1 — Deterministic Formatter (`ruff format` equivalent):** Spotless with
+  **Palantir Java Format** (greenfield) or `google-java-format` (brownfield) handles
+  whitespace, wrapping, unused-import removal, and annotation formatting in seconds.
+- **Layer 2 — Compile-Time Linter & Auto-Fixer (`ruff check --fix` equivalent):**
+  `javac -Xlint:all -Werror` + **Error Prone** + **NullAway** + **Picnic
+  `error-prone-support`** (`error-prone-contrib` + `refaster-runner`) catches real bug
+  patterns (`StringCaseLocaleUsage`, `FutureReturnValueIgnored`, `EqualsHashCode`,
+  `MustBeClosedChecker`, null dereferences) and enforces idiomatic Stream/Optional/
+  AssertJ/SLF4J rewrites during compilation (see
+  [Compiler And Null Safety](compiler-and-null-safety.md)).
+- **Layer 3 — Structural, Smell, & Security Gates:** Non-formatting **Checkstyle** for
+  banned imports and Javadoc contracts, optional curated **PMD 7** (native Java 25
+  grammar) or **SpotBugs + FindSecBugs** for bytecode security/concurrency defects, and
+  **Semgrep** for fast PR-scoped Spring/Jakarta security checks.
 
 ## Spotless + Palantir Java Format (Greenfield Default)
 
@@ -42,28 +64,31 @@ Default greenfield Java projects to **Spotless** (`spotless-maven-plugin` or
   current so they parse Java 21–25 syntax (record patterns, unnamed `_`, `///` Markdown
   Javadoc) cleanly without corrupting `///` comment continuity.
 
-## Checkstyle, SpotBugs, And PMD (Signal vs. Noise)
+## Checkstyle, PMD 7, SpotBugs, And Semgrep (Signal vs. Noise)
 
-- **Checkstyle:** Never duplicate whitespace, indentation, or line-wrapping checks in
-  Checkstyle when Spotless is active — they fight each other constantly. Restrict
-  Checkstyle to semantic/structural rules the formatter cannot enforce:
+- **Checkstyle (strictly non-formatting):** Exclude whitespace, indentation, and
+  line-wrapping rules from Checkstyle whenever Spotless is active so the two tools never
+  fight. Restrict Checkstyle to structural and ban rules the formatter cannot enforce:
   - `AvoidStarImport` (bans wildcard imports)
-  - `IllegalImport` / `IllegalInstantiation` (bans `java.util.Date`, `sun.*`, `Optional`
-    abuse)
+  - `IllegalImport` / `IllegalInstantiation` (bans `java.util.Date`, `sun.*`, JUnit 4
+    `org.junit.*` in JUnit 5/6 repos, and legacy `javax.annotation.*` in JSpecify repos)
   - `JavadocStyle` / `MissingJavadocType` on public library APIs
   - Naming conventions and `OneTopLevelClass`
-- **Error Prone first, SpotBugs/PMD selectively:** Error Prone runs inside `javac` with
-  minimal false positives and catches real bugs (`StringCaseLocaleUsage` for the Turkish-I
-  bug, `FutureReturnValueIgnored`, `EqualsHashCode`, `MustBeClosedChecker`). Add
-  **SpotBugs** (with FindSecBugs) or **PMD** only with a curated, low-noise ruleset —
-  default all-rules PMD configurations generate high noise and encourage `@SuppressWarnings`
-  fatigue.
+- **PMD 7 (Java 25 native) & CPD:** PMD 7 parses modern Java 25 syntax natively and
+  provides Copy/Paste Detection (CPD) with SARIF output. Enable only a curated, low-noise
+  ruleset (error-prone, best-practices, multithreading) — default all-rules PMD configs
+  create high noise and `@SuppressWarnings` fatigue.
+- **SpotBugs + FindSecBugs:** Runs post-compile on bytecode (`.class` files) to detect
+  concurrency hazards and entry-level security flaws (SQL/command injection, weak crypto,
+  deserialization sinks) that source-only tools miss.
+- **Semgrep (PR-scoped SAST):** Use Semgrep in CI (`semgrep scan`) when you want fast,
+  diff-scoped security and Spring/Jakarta framework rules without full-repo build weight.
 
-## OpenRewrite Automated Upgrades
+## OpenRewrite Automated Upgrades And `rewrite-static-analysis`
 
 For mechanical codebase-wide upgrades (Java 8 → 17/21/25, `javax` → `jakarta`, JUnit 4 →
-5/6, Spring Boot 3 → 4, Jackson 2 → 3), prefer **OpenRewrite** Lossless Semantic Tree
-(LST) recipes over regex scripts or manual search-and-replace:
+5/6, Spring Boot 3 → 4, Jackson 2 → 3) and fleet-wide static-analysis remediation, use
+**OpenRewrite** Lossless Semantic Tree (LST) recipes instead of regex scripts:
 
 ```bash
 ./mvnw -U org.openrewrite.maven:rewrite-maven-plugin:dryRun \
@@ -71,6 +96,10 @@ For mechanical codebase-wide upgrades (Java 8 → 17/21/25, `javax` → `jakarta
   -Drewrite.activeRecipes=org.openrewrite.java.migrate.UpgradeToJava25
 ```
 
-Always start with `dryRun`, inspect the generated patch (`target/rewrite/rewrite.patch`),
-apply in a dedicated commit separate from feature changes, and re-run `./mvnw spotless:apply
-verify`.
+- **Static analysis & Picnic Refaster bridge:** Combine
+  `org.openrewrite.recipe:rewrite-static-analysis` with Picnic's Refaster recipes inside
+  OpenRewrite to apply idiomatic cleanup across multi-module repositories in a single
+  mechanical PR without hand-editing hundreds of files.
+- **Safe rollout workflow:** Always start with `dryRun`, inspect `target/rewrite/rewrite.patch`,
+  apply in a dedicated commit separate from feature work, and re-run
+  `./mvnw spotless:apply verify`.

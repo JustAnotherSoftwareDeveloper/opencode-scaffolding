@@ -33,8 +33,10 @@ boundaries.
 ## Sealed Hierarchies And Exhaustive `switch`
 
 Model finite domain states and outcomes as a `sealed interface` with nested `record`
-variants. Process them with pattern-matching `switch` expressions **without a `default`
-branch** so the compiler flags every call site when a new variant is added:
+variants. Process them with arrow-syntax (`->`) pattern-matching `switch` expressions
+**without a `default` branch** so `javac` flags every call site when a new variant is
+added (this intentionally overrides Google Style's mandatory `default:` rule for
+closed `sealed` and `enum` domains):
 
 ```java
 public sealed interface PaymentOutcome {
@@ -49,6 +51,24 @@ String summary = switch (outcome) {
     case PaymentOutcome.PendingRetry(var at) -> "retry:" + at;
 };
 ```
+
+- **Prefer arrow `->` switches over colon `:` fall-through:** Arrow syntax eliminates
+  accidental fall-through bugs and scopes pattern variables cleanly to each branch.
+- **Handle `null` explicitly in pattern switches (Java 21+):** When switching over a
+  `@Nullable` reference, add `case null -> ...` (or `case null, default -> ...`) directly
+  inside the `switch` instead of an outer `if (x == null)` wrapper.
+- **Order guarded `when` cases from specific to general:** Place guarded patterns
+  (`case Declined(var code) when "EXPIRED".equals(code) -> ...`) before the unguarded
+  catch-all `case Declined(var code) -> ...` so `javac` dominance checks pass cleanly.
+
+## Compact vs. Canonical Record Constructors
+
+- Prefer a **compact constructor** (`public Invoice { ... }`) for normalizing inputs,
+  defensive copying, and validating invariants — it avoids repeating the component list
+  and automatically assigns every component at the end of the block.
+- Use a **canonical constructor** only when you need parameter annotations or distinct
+  parameter handling that compact syntax cannot express, and keep secondary overloaded
+  constructors delegating to `this(...)`.
 
 ## Enums, `EnumSet`, And `EnumMap`
 
@@ -71,7 +91,7 @@ absence to callers:
   (lazy supplier for non-trivial defaults), or `.map(...)`/`.flatMap(...)`.
 - For primitive streams/returns, use `OptionalInt`, `OptionalLong`, or `OptionalDouble`.
 
-## Money, Time, And `Locale.ROOT`
+## Money And Time
 
 - **Money:** Use `BigDecimal` (or integer minor units + `Currency`) — never `float` or
   `double`. Always construct from `String` (`new BigDecimal("19.99")`) or
@@ -80,14 +100,12 @@ absence to callers:
   compare numeric equality with `a.compareTo(b) == 0` because `BigDecimal.equals` treats
   `1.0` and `1.00` as unequal.
 - **Time:** Use `java.time` (`Instant` for timestamps, `ZonedDateTime`/`OffsetDateTime`
-  for zoned instants, `LocalDate` for calendar dates, `Duration`/`Period` for spans).
-  Inject `java.time.Clock` into services instead of calling `Instant.now()` directly. Ban
-  legacy `java.util.Date`, `Calendar`, and non-thread-safe `SimpleDateFormat`.
-- **Locale-independent casing and formatting (`Locale.ROOT`):** Always pass `Locale.ROOT`
-  to `String.toLowerCase(Locale.ROOT)`, `toUpperCase(Locale.ROOT)`, and
-  `String.format(Locale.ROOT, ...)` for machine-facing strings (protocol keys, HTTP
-  headers, enum lookups, SQL identifiers). No-arg casing uses the JVM default locale and
-  breaks under Turkish (`tr_TR`) locales (`"TITLE".toLowerCase()` → `"tıtle"`).
+  for zoned instants, `LocalDate` for calendar dates, `Duration`/`Period` for spans,
+  `ZoneId` over ambiguous 3-letter `TimeZone` IDs). Inject `java.time.Clock` into services
+  instead of calling `Instant.now()` directly. Ban legacy `java.util.Date`, `Calendar`,
+  `TimeZone`, and non-thread-safe `SimpleDateFormat`.
+- For locale-independent casing (`Locale.ROOT`), regexes, and numeric/wrapper traps, see
+  [Primitives, Strings, And Stdlib Traps](primitives-strings-and-stdlib-traps.md).
 
 ## Boundary Validation And Jackson 3 vs. 2 DTOs
 

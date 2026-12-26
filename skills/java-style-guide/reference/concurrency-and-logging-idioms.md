@@ -14,8 +14,13 @@ emit structured, secret-free SLF4J 2.x logs once at the right boundary.
   always clear it in a `finally` block (`CURRENT.remove()`) to prevent cross-request data
   bleed on pooled platform threads and memory retention on virtual threads.
 
-## `synchronized`, `ReentrantLock`, And Collections
+## Safe Publication, `synchronized`, And Concurrent Collections
 
+- **Publish shared state safely:** Initialize shared immutable fields as `final` so the
+  Java Memory Model guarantees safe publication across threads. When lazy initialization
+  is required, prefer an initialization-on-demand holder class or `AtomicReference`; if
+  using double-checked locking, the field **must** be `volatile` (non-volatile DCL exposes
+  partially constructed objects).
 - **JDK 21 vs. JDK 24/25 (`JEP 491`) threshold:** On Java 24/25 LTS, blocking inside a
   `synchronized` monitor unmounts virtual threads cleanly without pinning carrier threads.
   On Java 21 LTS, prefer `ReentrantLock` around any critical section that performs I/O or
@@ -24,11 +29,22 @@ emit structured, secret-free SLF4J 2.x logs once at the right boundary.
   updates (`map.put(...)` / `map.computeIfAbsent(...)` on another key) inside
   `computeIfAbsent`/`compute` — it holds bucket locks and can deadlock on the same bucket
   hash. Reject `Collections.synchronizedMap` and legacy `Hashtable`/`Vector`.
+- **`ExecutorService` shutdown and `Future` exception hygiene:**
+  - On Java 19+, wrap scoped executors in `try-with-resources` (`ExecutorService.close()`
+    performs graceful shutdown and awaits completion). On Java 17, call `shutdown()`,
+    `awaitTermination(...)`, and `shutdownNow()` on timeout while preserving interrupt
+    status.
+  - Always observe the `Future<?>` returned by `executor.submit(...)` (or handle failures
+    inside the task). Unchecked `submit()` silently swallows thrown exceptions inside the
+    discarded `Future` (caught by Error Prone's `FutureReturnValueIgnored`).
 - **`CompletableFuture` executor traps:** Never run blocking I/O inside
   `CompletableFuture.supplyAsync(fn)` without an explicit executor — it defaults to
   `ForkJoinPool.commonPool()`, starving CPU-bound parallel work across the entire JVM.
   Pass a dedicated virtual-thread or bounded executor (`Executors.newVirtualThreadPerTaskExecutor()`
   for I/O with a `Semaphore` bound) and always attach timeouts (`.orTimeout(...)`).
+- **Preview-API discipline (`StructuredTaskScope`):** `StructuredTaskScope` remains a
+  preview API through Java 25 (`JEP 505`). Use standard `ExecutorService` / virtual
+  threads unless the project explicitly enables `--enable-preview`.
 - **Immutability first:** Share immutable `record`s across threads instead of coordinating
   mutable state; when mutable counters or flags are needed, use `AtomicLong`/`LongAdder`/
   `AtomicReference` rather than raw `volatile` check-then-act races.

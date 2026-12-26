@@ -16,8 +16,12 @@ close every OS/JDBC/stream resource deterministically.
   never declare `throws Exception` on production methods.
 - **Sealed `Result` ADTs vs. exceptions:** For high-frequency expected domain outcomes
   (declined payments, validation failures, partial batch results), return a `sealed
-  interface` outcome (`Settled | Declined | PendingRetry`) instead of using exceptions for
-  control flow.
+  interface` outcome (`Settled | Declined | PendingRetry`) instead of throwing exceptions
+  for control flow (exception instantiation pays full stack-trace capture cost).
+- **Use multi-catch and keep `finally` clean:** Collapse identical handlers with
+  multi-catch (`catch (IOException | SQLException ex)`). Never `return` or `throw` from
+  inside a `finally` block — doing so silently discards any exception thrown by the `try`
+  block.
 
 ## Preserving Causes And `InterruptedException`
 
@@ -57,6 +61,15 @@ close every OS/JDBC/stream resource deterministically.
       return entries.filter(Files::isRegularFile).toList();
   }
   ```
+- **Bounded stream reads (`readNBytes` / `transferTo`):** Never assume a single
+  `InputStream.read(byte[])` call fills the buffer — network and compressed streams
+  legitimately return partial reads. Use `readNBytes(maxBytes)` (with a size cap on
+  untrusted inputs to prevent OOM instead of unbounded `readAllBytes()`) or
+  `inputStream.transferTo(outputStream)`.
+- **Load classpath resources via `ClassLoader`, never `src/main/resources`:** Always read
+  bundled templates, schemas, or SQL files with `MyClass.class.getResourceAsStream("/templates/invoice.sql")`
+  (inside `try-with-resources`, checking for `null`). Hardcoding `Path.of("src/main/resources/...")`
+  works in an IDE and crashes in packaged JARs and containers.
 - **Explicit UTF-8 on `java.nio.file.Path`/`Files`:** Prefer `Path.of(...)` and `Files`
   over legacy `java.io.File`, and pass `StandardCharsets.UTF_8` explicitly when writing
   portable libraries (even though Java 18+ defaulted charset to UTF-8 via `JEP 400`).
