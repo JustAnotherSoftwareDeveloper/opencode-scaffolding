@@ -19,7 +19,7 @@ Decompose one user request into a canonical, repository-grounded `.tasks/<timest
    - Run `collect-skills --class planning` and `collect-skills --class documentation`; load `task-contract` and every materially relevant `class: planning` skill via the `skill` tool.
    - Inspect the real repository (and any referenced `.plans/.../tasks.json` or `PROPOSAL.md`) with `read`, `glob`, and `grep` so file paths, conventions, tests, and `contracts` reflect actual codebase state.
    - Design cohesive, verifiable task slices per `task-contract` with explicit `planningContext` (`planningSkills`, `assumptions`, `sharedContracts`), per-task `contracts`, runnable `verification`, and `dependencies` handoffs.
-   - Collect `operation` skills via `collect-skills --class operation` and assign exactly one `class: operation` owner plus zero to two `class: documentation` skills per task.
+   - Collect `operation` skills via `collect-skills --class operation` and assign exactly one `class: operation` owner plus zero to three `class: documentation` skills per task.
    - Publish atomically via `init-task-packet` from the workspace root and validate via `validate-task-structure`.
 4. Return the hybrid report defined by `~/.config/opencode/schemas/worker-result.schema.json`:
    - One fenced `json` block conforming strictly to the schema (`skillsLoaded.owner: "breakdown-tasks"`, `skillsLoaded.planning` listing every loaded planning skill, `skillsLoaded.documentation` listing `"task-contract"` and any other loaded documentation skills, and `fileChanges` recording the created `.tasks/*.json` file).

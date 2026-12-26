@@ -268,9 +268,14 @@ def test_structural_helpers_and_auto_fix_cover_normalization(
     )
     assert len(errors) == 4
     skills = canonical_packet["tasks"][0]["skills"]
-    skills[:] = ["python", "", "python", "testing", "linting", "extra"]
+    skills[:] = ["python", "", "python", "testing", "linting", "docs", "extra"]
     assert auto_fix(canonical_packet["tasks"]) is True
-    assert skills != canonical_packet["tasks"][0]["skills"]
+    assert canonical_packet["tasks"][0]["skills"] == [
+        "python",
+        "testing",
+        "linting",
+        "docs",
+    ]
 
 
 @pytest.mark.unit
@@ -284,6 +289,8 @@ def test_auto_fix_api_persists_only_a_repaired_canonical_root(
         "python",
         "testing",
         "linting",
+        "docs",
+        "extra",
     ]
     state_file = tmp_path / "repairable.json"
     state_file.write_text(json.dumps(canonical_packet), encoding="utf-8")
@@ -295,6 +302,7 @@ def test_auto_fix_api_persists_only_a_repaired_canonical_root(
         "python",
         "testing",
         "linting",
+        "docs",
     ]
 
 

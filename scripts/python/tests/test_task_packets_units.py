@@ -145,9 +145,9 @@ def test_validate_and_autofix_edge_paths(tmp_path: Path) -> None:
         auto_fix_task_structure(bad_task_item, loose_schema)["valid"] is False
     )
 
-    # Repairable skills (>3, dup, empty) fixed cleanly & written atomically
+    # Repairable skills (>4, dup, empty) fixed cleanly & written atomically
     repairable = _packet()
-    repairable["tasks"][0]["skills"] = ["a", "", "a", "b", "c", "d"]
+    repairable["tasks"][0]["skills"] = ["a", "", "a", "b", "c", "d", "e"]
     rep_file = tmp_path / "repair.json"
     rep_file.write_text(json.dumps(repairable), encoding="utf-8")
     res = auto_fix_task_structure(rep_file, schema)
@@ -156,6 +156,7 @@ def test_validate_and_autofix_edge_paths(tmp_path: Path) -> None:
         "a",
         "b",
         "c",
+        "d",
     ]
 
     # Repairable skills becomes empty -> schema error after auto_fix

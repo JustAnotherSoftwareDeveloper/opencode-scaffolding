@@ -11,7 +11,7 @@
 ## Asymmetric Loading And Non-Transitivity
 
 - **Worker task budget:** An ordinary canonical task assigns **1 `operation` owner** plus
-  **0–2 `documentation` skills** as passive context. Workers may also load materially
+  **0–3 `documentation` skills** as passive context. Workers may also load materially
   relevant passive `documentation` or `planning` skills when justified and reported.
 - **Planning separation:** Planning skills guide decomposition, proposals, and plan
   authoring; they never execute work or transfer write authority.

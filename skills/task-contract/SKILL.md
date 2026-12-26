@@ -26,5 +26,5 @@ Shared semantic companion to `~/.config/opencode/schemas/task-packet.schema.json
 
 - [Slicing and Granularity](reference/slicing-and-granularity.md) — Cohesive vertical slices, local verification ownership, concrete split triggers, and worked code and non-code examples.
 - [Contracts and Handoffs](reference/contracts-and-handoffs.md) — Authoring `planningContext`, per-task `contracts`, explicit non-goals, `dependencies` handoffs, and write-target discipline.
-- [Skill Assignment](reference/skill-assignment.md) — Assigning one `class: operation` owner plus zero to two `class: documentation` skills from exact collector winners.
+- [Skill Assignment](reference/skill-assignment.md) — Assigning one `class: operation` owner plus zero to three `class: documentation` skills from exact collector winners.
 - [Traceability](reference/traceability.md) — Preserving `Source-derived:`, `Proposal-derived:`, `Assumption:`, `Evidence Gap:`, and `Open Question:` context across stages.

@@ -26,12 +26,12 @@ def normalized(path: Path) -> str:
 
 
 def test_shared_assignment_requires_one_operation_plus_optional_docs() -> None:
-    """Verify task-contract and breakdown enforce one op and 0-2 docs."""
+    """Verify task-contract and breakdown enforce one op and 0-3 docs."""
     assignment = normalized(ASSIGNMENT)
     workflow = normalized(WORKFLOW)
 
     assert "exactly one `class: operation` owner" in assignment
-    assert "zero to two `class: documentation` skills" in assignment
+    assert "zero to three `class: documentation` skills" in assignment
     assert "never assign two operation skills" in assignment
     assert "generic-executor" in assignment
     assert "never score, rank" in assignment
@@ -40,7 +40,7 @@ def test_shared_assignment_requires_one_operation_plus_optional_docs() -> None:
     assert "task-contract -> reference/skill-assignment.md" in workflow
     assert "exactly one `class: operation` owner" in workflow
     assert (
-        "zero to two materially relevant `class: documentation` skills"
+        "zero to three materially relevant `class: documentation` skills"
         in workflow
     )
     assert "never in any task's `skills` array" in workflow
@@ -52,7 +52,7 @@ def test_plan_writer_uses_same_assignment_composition() -> None:
 
     assert "task-contract -> reference/skill-assignment.md" in text
     assert "exactly one `class: operation` owner" in text
-    assert "zero to two `class: documentation` skills" in text
+    assert "zero to three `class: documentation` skills" in text
 
 
 def test_worker_cannot_silently_acquire_second_operation_owner() -> None:
@@ -65,14 +65,14 @@ def test_worker_cannot_silently_acquire_second_operation_owner() -> None:
     assert "single assigned `operation` owner" in worker
 
     assert "exactly one `class: operation` owner" in delegation
-    assert "zero to two passive `class: documentation` skills" in delegation
+    assert "zero to three passive `class: documentation` skills" in delegation
     assert "second `operation` owner" in delegation
 
 
-def test_schema_keeps_compatible_flat_one_to_three_skill_representation() -> (
+def test_schema_keeps_compatible_flat_one_to_four_skill_representation() -> (
     None
 ):
-    """Verify the schema retains its 1..3 unique string skills array."""
+    """Verify the schema retains its 1..4 unique string skills array."""
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     skills = schema["definitions"]["TaskPacket"]["properties"]["skills"]
 
@@ -80,4 +80,4 @@ def test_schema_keeps_compatible_flat_one_to_three_skill_representation() -> (
     assert skills["items"] == {"type": "string", "minLength": 1}
     assert skills["uniqueItems"] is True
     assert skills["minItems"] == 1
-    assert skills["maxItems"] == 3
+    assert skills["maxItems"] == 4

@@ -27,7 +27,7 @@ Every packet provides these sections: `PURPOSE`, `DETAILS`, `CONTRACTS` (optiona
 
 1. Read `~/.config/opencode/schemas/worker-result.schema.json`. It is the sole authority for your report metadata schema and status invariants.
 2. Validate the packet sections and sentinels. Block before side effects if required fields are missing.
-3. Load every skill listed in `SKILLS` via the `skill` tool as your first task actions. Confirm the first/owning skill is the assigned `operation` owner and do not execute task work until required loads succeed.
+3. Load every skill listed in `SKILLS` via the `skill` tool as your first task actions (batch multiple `skill` loads together in one turn when possible, and open 1-hop `reference/*.md` files selectively on demand rather than reading an entire guide's reference directory). Confirm the first/owning skill is the assigned `operation` owner and do not execute task work until required loads succeed.
 4. Read the listed `FILES TO READ`, then inspect only the additional repository context needed for accuracy.
 5. Execute the task following `EXECUTION INSTRUCTIONS`, honoring all `CONTRACTS` and `DETAILS` constraints.
 6. Run every check in `VERIFICATION` (plus any directly exposed checks). If a check fails due to your changes, diagnose and fix within scope, then re-run until checks pass or a real blocker stops progress.

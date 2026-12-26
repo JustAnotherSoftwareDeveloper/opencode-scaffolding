@@ -5,6 +5,8 @@ from __future__ import annotations
 from .autofix import auto_fix, auto_fix_task_structure
 from .initialize import initialize_task_packet
 from .models import (
+    MAX_DOCUMENTATION_SKILLS,
+    MAX_TASK_SKILLS,
     InvalidTaskPacketError,
     RenderValidationError,
     TaskPacketSchemaError,
@@ -18,6 +20,8 @@ from .validate import (
 )
 
 __all__ = [
+    "MAX_DOCUMENTATION_SKILLS",
+    "MAX_TASK_SKILLS",
     "InvalidTaskPacketError",
     "RenderValidationError",
     "TaskPacketSchemaError",

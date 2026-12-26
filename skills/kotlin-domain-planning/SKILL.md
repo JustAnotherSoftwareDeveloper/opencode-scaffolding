@@ -33,8 +33,8 @@ OpenCode repo helper scripts under `scripts/` (`skill-script-*-writer`) are out 
 
 ## Branch Selection And 8-Skill Family Map
 
-Assign every Kotlin execution slice to **strictly 1 operational owner plus 1–2 passive
-documentation guides** (obeying the 0–2 documentation cap in `task-contract`):
+Assign every Kotlin execution slice to **strictly 1 operational owner plus 1–3 passive
+documentation guides** (obeying the 0–3 documentation cap in `task-contract`):
 
 - **Enterprise JVM Operational Owner — `enterprise-kotlin-writer` (`operation`):** Owns
   user Kotlin JVM services, Clikt CLIs, workers, Docker builds, Maven Central libraries,

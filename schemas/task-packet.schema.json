@@ -121,7 +121,7 @@
           "uniqueItems": true
         },
         "skills": {
-          "description": "One class: operation owner followed by zero to two class: documentation skills. Each name must match an exact collector-winning skill.",
+          "description": "One class: operation owner followed by zero to three class: documentation skills. Each name must match an exact collector-winning skill.",
           "type": "array",
           "items": {
             "type": "string",
@@ -129,7 +129,7 @@
           },
           "uniqueItems": true,
           "minItems": 1,
-          "maxItems": 3
+          "maxItems": 4
         },
         "executionInstructions": {
           "description": "Ordered, sequential steps for executing the task.",

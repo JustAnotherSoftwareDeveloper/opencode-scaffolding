@@ -10,6 +10,7 @@ import jsonschema
 
 from lib.shared.files import atomic_write_text
 
+from .models import MAX_TASK_SKILLS
 from .validate import format_root_errors, root_schema_errors, validate
 
 
@@ -17,7 +18,8 @@ def auto_fix(tasks: list[dict[str, Any]]) -> bool:
     """Fix purely structural ``skills`` array defects in *tasks* in place.
 
     Repairs empty strings, duplicate entries (keeping first occurrence), and
-    lists longer than 3 items. Does not invent or remove unknown skill names.
+    lists longer than ``MAX_TASK_SKILLS`` items. Does not invent or remove
+    unknown skill names.
     """
     changed = False
     for task in tasks:
@@ -30,7 +32,7 @@ def auto_fix(tasks: list[dict[str, Any]]) -> bool:
             if skill != "" and skill not in seen:
                 seen.add(skill)
                 deduped.append(skill)
-        normalized = deduped[:3]
+        normalized = deduped[:MAX_TASK_SKILLS]
         if normalized != skills:
             task["skills"] = normalized
             changed = True

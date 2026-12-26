@@ -35,7 +35,7 @@ Map one selected canonical task into these nine sections, using `None` for expli
 
 - Populate `## CONTRACTS` from the task's `contracts`, plus any relevant `planningContext.sharedContracts` and predecessor `## Deliverable` handoffs (`None` if none apply).
 - Treat `FILES TO READ` as minimum starting context and `FILES TO WRITE` as strong suggestions allowing minor, reconciled purpose-preserving adjustments.
-- Require `SKILLS` to contain exactly one `class: operation` owner plus zero to two passive `class: documentation` skills. Never silently substitute or add a second `operation` owner.
+- Require `SKILLS` to contain exactly one `class: operation` owner plus zero to three passive `class: documentation` skills. Never silently substitute or add a second `operation` owner.
 - Minor path or read clarifications may be applied in the transient dispatch packet without editing `.tasks/*.json`. After dispatch, `PURPOSE`, `DETAILS`, `CONTRACTS`, `EXECUTION INSTRUCTIONS`, `VERIFICATION`, `EXPECTED OUTPUT`, and the assigned `operation` owner are authoritative.
 
 ## Dispatch & Retry Boundary

@@ -51,8 +51,8 @@ When authoring an `operation` or `delegated` skill, write for the `worker` runti
 - **Output alignment:** Keep `Expected Output` concise and compatible with
   `schemas/worker-result.schema.json`. Avoid multi-matrix reporting ceremonies that compete
   with doing the actual task.
-- **Respect the 2-doc budget:** Ordinary worker tasks receive 1 operation plus 0–2
-  documentation skills. Avoid multi-skill ping-pong chains that require loading 4+ skills
+- **Respect the 3-doc budget:** Ordinary worker tasks receive 1 operation plus 0–3
+  documentation skills. Avoid multi-skill ping-pong chains that require loading 5+ skills
   to complete routine work.
 
 ## Use Positive Framing And Semantic Prose

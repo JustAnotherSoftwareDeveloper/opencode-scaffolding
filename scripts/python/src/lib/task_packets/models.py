@@ -1,6 +1,9 @@
-"""Domain exceptions for canonical task-packet operations."""
+"""Domain constants and exceptions for canonical task-packet operations."""
 
 from __future__ import annotations
+
+MAX_DOCUMENTATION_SKILLS = 3
+MAX_TASK_SKILLS = 1 + MAX_DOCUMENTATION_SKILLS
 
 
 class InvalidTaskPacketError(ValueError):

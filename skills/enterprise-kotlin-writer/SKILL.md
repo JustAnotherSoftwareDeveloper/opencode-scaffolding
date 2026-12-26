@@ -37,8 +37,8 @@ are out of scope.
 ## Passive Guides By Domain
 
 This skill stays intentionally thin; deep standards live in four orthogonal passive
-documentation guides. Use the 1–2 guides assigned in the task packet (respecting the
-0–2 documentation budget), or load an additional guide selectively via the `skill` tool
+documentation guides. Use the 1–3 guides assigned in the task packet (respecting the
+0–3 documentation budget), or load an additional guide selectively via the `skill` tool
 only when execution genuinely requires it (and record it in `skillsLoaded.documentation`):
 
 - **`kotlin-style-guide`:** Code-level craft — visibility, `data class`/sealed ADTs/value

@@ -49,7 +49,7 @@ Read and normalize `REQUEST` (or `PURPOSE` and `DETAILS`), `REFERENCED FILES`, a
    uv run --project ~/.config/opencode/scripts/python collect-skills --class operation
    ```
 
-   Block on non-zero exit. Using the `operation` collector output and the `documentation` collector output from step 1, follow `task-contract -> reference/skill-assignment.md` to populate each task's flat `skills` array with exactly one `class: operation` owner plus zero to two materially relevant `class: documentation` skills.
+   Block on non-zero exit. Using the `operation` collector output and the `documentation` collector output from step 1, follow `task-contract -> reference/skill-assignment.md` to populate each task's flat `skills` array with exactly one `class: operation` owner plus zero to three materially relevant `class: documentation` skills.
 
 5. **Publish atomically.** Write the complete canonical root JSON to a temporary file via `mktemp "${TMPDIR:-/tmp}/opencode-breakdown.XXXXXX.json"` and publish from the workspace root:
 
@@ -72,7 +72,7 @@ Read and normalize `REQUEST` (or `PURPOSE` and `DETAILS`), `REFERENCED FILES`, a
    ```
 
    - Exit `0` without `"fixed": true` → done.
-   - Exit `0` with `"fixed": true` → reread `$PUBLISHED_PATH`, confirm each task still has one `operation` owner plus zero to two `documentation` skills, and re-run validation to confirm clean exit.
+   - Exit `0` with `"fixed": true` → reread `$PUBLISHED_PATH`, confirm each task still has one `operation` owner plus zero to three `documentation` skills, and re-run validation to confirm clean exit.
    - Exit `1` or `2` → diagnose the structural error, fix the JSON, and re-validate (block if unrecoverable).
 
 ## Output Contract

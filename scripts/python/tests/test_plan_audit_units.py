@@ -347,6 +347,50 @@ def test_skill_checks_and_in_process_collector(tmp_path: Path) -> None:
         "SKILL-COMPOSITION",
     } <= criteria
 
+    # Verify 1 operation + 3 documentation skills passes, while 5 skills fails
+    full_col = _collector_with_skills(
+        tmp_path,
+        entries=[
+            ("generic-executor", "operation"),
+            ("doc-one", "documentation"),
+            ("doc-two", "documentation"),
+            ("doc-three", "documentation"),
+            ("doc-four", "documentation"),
+        ],
+    )
+    ok_four = _packet(
+        tasks=[
+            {
+                "skills": [
+                    "generic-executor",
+                    "doc-one",
+                    "doc-two",
+                    "doc-three",
+                ]
+            }
+        ]
+    )
+    assert check_skills(ok_four, full_col).status == "PASS"
+
+    too_many = _packet(
+        tasks=[
+            {
+                "skills": [
+                    "generic-executor",
+                    "doc-one",
+                    "doc-two",
+                    "doc-three",
+                    "doc-four",
+                ]
+            }
+        ]
+    )
+    too_many_res = check_skills(too_many, full_col)
+    assert too_many_res.status == "FAIL"
+    assert any(
+        d.criterion == "SKILL-CARDINALITY" for d in too_many_res.diagnostics
+    )
+
     # Real in-process run_fresh_collector success & failure
     proj = tmp_path / "real-proj"
     skill_md = proj / ".opencode" / "skills" / "demo-op" / "SKILL.md"

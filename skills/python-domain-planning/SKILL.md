@@ -30,9 +30,9 @@ contract and belong to `skill-script-python-writer`, not to this family.
 
 ## Python Skill Family Map
 
-Assign user Python execution tasks to one operational owner plus the **1–2 passive
+Assign user Python execution tasks to one operational owner plus the **1–3 passive
 documentation guides** that match the slice's abstraction level (staying within
-`task-contract`'s 0–2 documentation cap):
+`task-contract`'s 0–3 documentation cap):
 
 - **`enterprise-python-writer` (`operation`):** Sole operational owner for user Python
   projects — handles greenfield setup, production code, tests, quality gates, dependency

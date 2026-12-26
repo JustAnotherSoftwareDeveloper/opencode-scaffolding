@@ -34,9 +34,9 @@ not to this family.
 
 ## TypeScript Skill Family Map
 
-Assign user TypeScript execution tasks to one operational owner plus the **1–2 passive
+Assign user TypeScript execution tasks to one operational owner plus the **1–3 passive
 documentation guides** matching the slice's abstraction level (within `task-contract`'s
-0–2 documentation cap):
+0–3 documentation cap):
 
 - **`enterprise-typescript-writer` (`operation`):** Sole operational owner for user
   TypeScript projects — handles greenfield setup, production code, tests, quality gates,

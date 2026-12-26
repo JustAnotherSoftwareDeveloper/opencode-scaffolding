@@ -8,6 +8,10 @@ from typing import Any
 
 from lib.shared.files import sha256_json
 from lib.skill_catalog import CatalogDiscoveryError, collect_skills
+from lib.task_packets.models import (
+    MAX_DOCUMENTATION_SKILLS,
+    MAX_TASK_SKILLS,
+)
 
 from .models import (
     COLLECTOR_COMMAND,
@@ -97,14 +101,16 @@ def check_skills(
         if not isinstance(task, Mapping):
             continue
         skills = task.get("skills", [])
-        if not isinstance(skills, list) or not (1 <= len(skills) <= 3):
+        if not isinstance(skills, list) or not (
+            1 <= len(skills) <= MAX_TASK_SKILLS
+        ):
             diagnostics.append(
                 make_diagnostic(
                     "SA",
                     "FAIL",
                     "SKILL-CARDINALITY",
                     f"tasks[{idx}].skills",
-                    "1 to 3 unique skill names",
+                    f"1 to {MAX_TASK_SKILLS} unique skill names",
                     str(skills),
                     "task violates skill cardinality bounds",
                 )
@@ -185,14 +191,15 @@ def check_skills(
                     )
                 )
 
-        if op_count != 1 or doc_count > 2:
+        if op_count != 1 or doc_count > MAX_DOCUMENTATION_SKILLS:
             diagnostics.append(
                 make_diagnostic(
                     "SA",
                     "FAIL",
                     "SKILL-COMPOSITION",
                     f"tasks[{idx}].skills",
-                    "1 operation owner + 0..2 documentation skills",
+                    f"1 operation owner + 0..{MAX_DOCUMENTATION_SKILLS} "
+                    "documentation skills",
                     f"{op_count} operation, {doc_count} documentation",
                     "task violates single-operation ownership rule",
                 )

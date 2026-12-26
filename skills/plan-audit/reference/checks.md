@@ -36,8 +36,8 @@ Hunt for concrete planning failures that regexes miss:
 
 ### Deterministic (`plan-audit`)
 - Fresh `collect-skills --class operation --class documentation` runs cleanly (fail-closed `BLOCKED` on failure or malformed output).
-- Every task lists 1–3 unique skill names, all exact winners in the fresh collector array whose `SKILL.md` files exist and match `name` and `class`.
-- Exact class composition: **exactly one** `class: operation` owner plus **zero to two** `class: documentation` skills. Zero owners, multiple owners, or any `planning` / `inline` / `delegated` skill fails.
+- Every task lists 1–4 unique skill names, all exact winners in the fresh collector array whose `SKILL.md` files exist and match `name` and `class`.
+- Exact class composition: **exactly one** `class: operation` owner plus **zero to three** `class: documentation` skills. Zero owners, multiple owners, or any `planning` / `inline` / `delegated` skill fails.
 
 ### Semantic (Agent Review per `task-contract`)
 - **Wrong operation owner:** Using `generic-executor` when a specialized operation skill clearly owns the workflow (e.g., `proposal`, `skill-factory`, `enterprise-python-writer`), or assigning a specialized skill whose contract does not match the task's actual outcome.

@@ -49,7 +49,7 @@ A `.plans/` workspace is a reviewable planning artifact, not an execution trigge
    uv run --project ~/.config/opencode/scripts/python collect-skills --class operation
    ```
 
-   Block on non-zero exit. Using the `operation` output and the `documentation` output from step 2, apply `task-contract -> reference/skill-assignment.md` to assign each task exactly one `class: operation` owner plus zero to two `class: documentation` skills. Inspect a candidate's `SKILL.md` only when collector metadata is insufficient to confirm fit; do not load every assigned documentation skill during planning.
+   Block on non-zero exit. Using the `operation` output and the `documentation` output from step 2, apply `task-contract -> reference/skill-assignment.md` to assign each task exactly one `class: operation` owner plus zero to three `class: documentation` skills. Inspect a candidate's `SKILL.md` only when collector metadata is insufficient to confirm fit; do not load every assigned documentation skill during planning.
 6. **Publish `tasks.json` atomically and validate.** Follow [Scripts](reference/scripts.md): write the draft to a temp file, publish to `$PLAN_DIR/tasks.json` via `init-task-packet --output-file`, remove the temp draft, and run `validate-task-structure --state-file "$PLAN_DIR/tasks.json" --schema ~/.config/opencode/schemas/task-packet.schema.json --auto-fix` until exit `0` without `"fixed": true`.
 7. **Render `tasks.md` and sanity-check.** Run `render-task-markdown --input "$PLAN_DIR/tasks.json" --output "$PLAN_DIR/tasks.md"` (without `--overwrite`). Confirm every task `taskId`, `purpose`, and `dependencies` edge in `tasks.md` matches `tasks.json` in order and all copied sources remain intact.
 

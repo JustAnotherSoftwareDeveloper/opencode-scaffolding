@@ -52,7 +52,7 @@ only if declared and already loaded).
      where a feature threshold (`Python 3.12+`) belongs.
    - **Worker compatibility:** For `operation`/`delegated` skills, flag false-block traps
      (*"ask before editing"*, *"obtain separate authorization to read docs"*), excessive
-     reporting ceremonies, or cross-skill ping-pong exceeding the worker's 2-doc budget.
+     reporting ceremonies, or cross-skill ping-pong exceeding the worker's 3-doc budget.
    - **Actionability:** Flag missing concrete gotchas, missing contrastive examples, or
      stacked negative rules that should be positive directives.
 5. Separate deterministic `check-skill` results from human/review judgment.

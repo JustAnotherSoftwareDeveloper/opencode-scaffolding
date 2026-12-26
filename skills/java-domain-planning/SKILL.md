@@ -33,9 +33,9 @@ under `scripts/` belong to `skill-script-*-writer`.
 
 ## Java Skill Family Map
 
-Assign user Java execution tasks to one operational owner plus the **1–2 passive
+Assign user Java execution tasks to one operational owner plus the **1–3 passive
 documentation guides** matching the slice's abstraction level (within `task-contract`'s
-0–2 documentation cap):
+0–3 documentation cap):
 
 - **`enterprise-java-writer` (`operation`):** Sole operational owner for user Java
   projects — handles greenfield setup, production code, tests, quality gates, Maven/Gradle

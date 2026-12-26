@@ -276,5 +276,5 @@ class TestSchemaStructuralInvariants:
         assert set(task_def["properties"]) == expected
         assert task_def.get("additionalProperties") is False
         assert task_def["properties"]["executionInstructions"]["maxItems"] == 10
-        assert task_def["properties"]["skills"]["maxItems"] == 3
+        assert task_def["properties"]["skills"]["maxItems"] == 4
         assert "maxItems" not in schema_dict["properties"]["tasks"]
