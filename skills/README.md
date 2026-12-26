@@ -31,6 +31,9 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`linux-cli-conventions`][linux-cli] — passive reference for GNU/Linux CLI tools,
   shell/pipeline semantics, permissions, `apt`/Flatpak, systemd, GPU/drivers, networking,
   and containers.
+- [`github-conventions`][github-conventions] — passive reference for GitHub CLI (`gh`),
+  repository visibility and plan tiers, default Personal Use Only license templating,
+  SSH remotes and commit signing, rulesets, pull requests, releases, and Actions.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
   and snippets.
 - [`task-contract`][task-contract] — shared semantics for cohesive task slicing,
@@ -105,6 +108,8 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   verifiable task packets.
 - [`commit-work`][commit-work] — commit scoped logical changes with structured
   multi-line commit messages.
+- [`setup-github-repo`][setup-github-repo] — initialize local Git repos and provision,
+  wire over SSH, and harden GitHub remotes via `gh` CLI.
 - [`generic-analysis`][analysis] — produce evidence-calibrated analysis under
   `.analysis/`.
 - [`generic-audit`][generic-audit] — run independent read-only audits under
@@ -166,10 +171,12 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [authoring]: ./skill-authoring-guide/SKILL.md
 [command-writer]: ./command-writer/SKILL.md
 [linux-cli]: ./linux-cli-conventions/SKILL.md
+[github-conventions]: ./github-conventions/SKILL.md
 [markdown-writing]: ./markdown-writing-guide/SKILL.md
 [templates]: ./skill-template-library/SKILL.md
 [task-contract]: ./task-contract/SKILL.md
 [commit-work]: ./commit-work/SKILL.md
+[setup-github-repo]: ./setup-github-repo/SKILL.md
 [decomposition]: ./breakdown-tasks/SKILL.md
 [display]: ./display-tasks/SKILL.md
 [generic-audit]: ./generic-audit/SKILL.md
