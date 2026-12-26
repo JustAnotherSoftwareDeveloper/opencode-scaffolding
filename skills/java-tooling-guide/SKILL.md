@@ -16,7 +16,7 @@ selection:
     - "code-level Java idioms, records, JSpecify syntax, or unit-test craft (use java-style-guide)"
     - "high-level Spring Boot, Hibernate, CLI, runtime, or Docker architecture (use java-architecture-guide)"
     - "high-level JUnit 6, Spring TestContext caching, Testcontainers, WireMock, or JaCoCo setup (use java-testing-guide)"
-    - "Kotlin, Scala, Groovy application authoring, or Android development"
+    - "Kotlin or Android build tooling (use kotlin-tooling-guide), or Scala/Groovy builds"
   supports: [enterprise-java-writer]
 class: documentation
 ---

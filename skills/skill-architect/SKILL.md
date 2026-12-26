@@ -54,8 +54,8 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
   `scripts/python/src/lib/skill_metadata/skill-selection.schema.json`.
 
 External user applications, libraries, and services belong to `enterprise-python-writer`,
-`enterprise-typescript-writer`, `enterprise-java-writer`, or `generic-executor` — never
-to `skill-script-*-writer`.
+`enterprise-typescript-writer`, `enterprise-java-writer`, `enterprise-kotlin-writer`,
+`android-kotlin-writer`, or `generic-executor` — never to `skill-script-*-writer`.
 
 ## Reference Files
 

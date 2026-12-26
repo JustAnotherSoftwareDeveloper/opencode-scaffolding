@@ -16,7 +16,7 @@ selection:
     - "code-level AssertJ, exception checks, or single-test craft (use java-style-guide)"
     - "Maven, Gradle, Error Prone, Spotless, or library packaging config (use java-tooling-guide)"
     - "high-level production Spring Boot, Hibernate, CLI, or Docker architecture (use java-architecture-guide)"
-    - "Kotlin, Scala, Groovy application authoring, or Android development"
+    - "Kotlin or Android test suites (use kotlin-testing-guide), or Scala/Groovy testing"
   supports: [enterprise-java-writer]
 class: documentation
 ---

@@ -14,7 +14,7 @@ selection:
     - "a request plans, decomposes, or architects work in a Java project"
   not_for:
     - "editing Java files, running Maven or Gradle commands, or writing OpenCode repo scripts"
-    - "Kotlin, Scala, Groovy application authoring, or Android application development"
+    - "Kotlin or Android planning (use kotlin-domain-planning), or Scala/Groovy application planning"
   supports: [breakdown-tasks, plan-writer, proposal]
 class: planning
 ---

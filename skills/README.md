@@ -17,6 +17,10 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   workflow router mapping project setup, CLI, Spring Boot/Hibernate service/Docker,
   feature, legacy upgrade, test, tooling, and library packaging workflows to slices and
   guides.
+- [`kotlin-domain-planning`][kotlin-planning] — multi-branch Kotlin workflow router
+  mapping Enterprise JVM Kotlin (Ktor 3/Exposed 1.x/Spring Boot 4/Clikt 5) and Android
+  Kotlin (AGP 9.0+/Compose/Navigation 3/Hilt/Room) plus full-stack Kotlin monorepos to
+  slices and guides.
 
 ## Documentation References
 
@@ -73,6 +77,27 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   `MockMvcTester`/`RestTestClient`/`@MockitoBean`, Testcontainers 2.0 + Hibernate N+1
   (`datasource-proxy`), WireMock 3, ArchUnit `FreezingArchRule`, PITest, JMH, and
   multi-module JaCoCo coverage.
+- [`kotlin-style-guide`][kotlin-style] — shared Kotlin 2.x/K2 code craft across
+  Enterprise JVM and Android: visibility, sealed ADTs/value classes, nullability and
+  context parameters, `CancellationException` safety, coroutines/Flow, KDoc, code-level
+  test craft, JVM/JPA interop, Compose style, and anti-LLM-slop patterns.
+- [`kotlin-enterprise-architecture-guide`][kotlin-enterprise-architecture] — high-level
+  Enterprise JVM Kotlin architecture: modular monoliths, Clikt 5.x CLIs, Ktor 3.x and
+  Spring Boot 4 APIs, Exposed 1.x and Hibernate 7/Flyway persistence, workers,
+  Coroutines vs. Virtual Threads, OTel/`MDCContext`, OWASP/Docker, and migrations.
+- [`kotlin-android-architecture-guide`][kotlin-android-architecture] — high-level
+  Android Kotlin architecture: *Now in Android* modularization, Jetpack Compose
+  UDF/`ViewModel`/`StateFlow`, Navigation 3 adaptive layouts, Hilt/Metro/Koin DI,
+  offline-first Room and DataStore, networking, WorkManager, security, and Baseline
+  Profiles.
+- [`kotlin-tooling-guide`][kotlin-tooling] — shared and branched Kotlin toolchain:
+  Gradle 9 Kotlin DSL, K2 compiler/ABI safety, `ktfmt`/`ktlint`/`detekt`/Kover, Maven
+  brownfield parity, Maven Central publishing, and Android AGP 9.0+/KSP2/R8/release
+  tooling.
+- [`kotlin-testing-guide`][kotlin-testing] — shared and branched Kotlin test suite
+  architecture: JUnit 5/Kotest 6, `kotlinx-coroutines-test` and Turbine, Kover/Konsist,
+  Ktor/Spring/Testcontainers/WireMock/PITest/JMH, and Android Robolectric, Compose UI,
+  Screenshot, GMD, and Macrobenchmark testing.
 
 ## Operations
 
@@ -100,6 +125,12 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`enterprise-java-writer`][enterprise-java] — thin unified operational owner for
   Java-only Maven and Gradle applications, services, CLIs, libraries, legacy upgrades,
   tests, tooling, Dockerfiles, and Maven Central packaging.
+- [`enterprise-kotlin-writer`][enterprise-kotlin] — thin unified operational owner for
+  Enterprise JVM Kotlin services, CLIs, workers, pure JVM libraries, upgrades, tests,
+  tooling, Dockerfiles, and Maven Central packaging.
+- [`android-kotlin-writer`][android-kotlin] — thin unified operational owner for modern
+  Kotlin Android applications and AAR libraries across AGP 9.0+/KSP2, Compose,
+  Navigation 3, Hilt/Room/WorkManager, R8/Baseline Profiles, and Android test suites.
 
 ## Inline Checklists
 
@@ -174,3 +205,11 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [java-architecture]: ./java-architecture-guide/SKILL.md
 [java-tooling]: ./java-tooling-guide/SKILL.md
 [java-testing]: ./java-testing-guide/SKILL.md
+[kotlin-planning]: ./kotlin-domain-planning/SKILL.md
+[enterprise-kotlin]: ./enterprise-kotlin-writer/SKILL.md
+[android-kotlin]: ./android-kotlin-writer/SKILL.md
+[kotlin-style]: ./kotlin-style-guide/SKILL.md
+[kotlin-enterprise-architecture]: ./kotlin-enterprise-architecture-guide/SKILL.md
+[kotlin-android-architecture]: ./kotlin-android-architecture-guide/SKILL.md
+[kotlin-tooling]: ./kotlin-tooling-guide/SKILL.md
+[kotlin-testing]: ./kotlin-testing-guide/SKILL.md

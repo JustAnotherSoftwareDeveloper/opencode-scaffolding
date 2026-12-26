@@ -16,7 +16,7 @@ selection:
     - "code-level Java syntax, records, JSpecify, Streams, Javadoc, or unit-test craft (use java-style-guide)"
     - "Maven, Gradle, Error Prone, Spotless, packaging, or Maven Central publishing commands (use java-tooling-guide)"
     - "high-level JUnit 6, Spring TestContext caching, Testcontainers, WireMock, or JaCoCo setup (use java-testing-guide)"
-    - "Kotlin, Scala, Groovy application authoring, or Android development"
+    - "Kotlin JVM/Android architecture (use kotlin-*-architecture-guide), or Scala/Groovy apps"
   supports: [enterprise-java-writer]
 class: documentation
 ---

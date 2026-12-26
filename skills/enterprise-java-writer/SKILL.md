@@ -14,7 +14,7 @@ selection:
     - "a request builds, edits, tests, lints, upgrades, manages dependencies for, containerizes, or packages a user Java project"
   not_for:
     - "planning or decomposing a Java project without edits (use java-domain-planning)"
-    - "Kotlin, Scala, or Groovy application authoring, or Android application development"
+    - "Kotlin JVM (use enterprise-kotlin-writer), Android Kotlin (use android-kotlin-writer), or Scala/Groovy apps"
     - "creating or editing OpenCode repository helper scripts under scripts/ (use skill-script-*-writer)"
 class: operation
 ---

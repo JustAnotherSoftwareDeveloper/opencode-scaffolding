@@ -16,7 +16,7 @@ selection:
     - "configuring Maven, Gradle, Spotless, Error Prone, CI, or library builds (use java-tooling-guide)"
     - "high-level Spring Boot, Hibernate, CLI, runtime, or Docker architecture (use java-architecture-guide)"
     - "high-level test layers, Spring TestContext caching, Testcontainers, or JaCoCo setup (use java-testing-guide)"
-    - "Kotlin, Scala, Groovy application authoring, or Android development"
+    - "Kotlin or Android code style (use kotlin-style-guide), or Scala/Groovy application authoring"
   supports: [enterprise-java-writer]
 class: documentation
 ---
