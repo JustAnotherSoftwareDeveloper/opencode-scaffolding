@@ -16,6 +16,7 @@ selection:
   not_for:
     - staging and committing routine changes in an already-configured repository (use commit-work)
     - scaffolding language project manifests or source code (use enterprise-*-writer or android-kotlin-writer)
+    - standalone README or guide overhauls without repo setup (use generic-executor with repo-docs-guide)
     - ad-hoc pull requests, releases, or repository audits (use generic-executor or generic-audit with github-conventions)
 class: operation
 ---
@@ -23,14 +24,21 @@ class: operation
 # Setup GitHub Repository
 
 Initialize a local Git repository (or prepare an existing unlinked one), apply local
-hygiene and licensing before the first commit, provision and wire an SSH GitHub remote
-via `gh`, and apply baseline repository settings and optional rulesets.
+hygiene, documentation, and licensing before the first commit, provision and wire an SSH
+GitHub remote via `gh`, and apply baseline repository settings and optional rulesets.
 
 ## Required Loads
 
 - `github-conventions` — required; owns visibility and plan-tier rules, SSH remote and
-  signing standards, `gh repo edit` and `gh api` ruleset patterns, and the default
-  Personal Use Only license template. Read the targeted references below as needed.
+  signing standards, `gh repo edit` and `gh api` ruleset patterns, community health file
+  paths/templates, and the default Personal Use Only license template.
+- `repo-docs-guide` — conditional; load when authoring a new `README.md` or
+  substantively revising or splitting repository guides (skip when preserving existing
+  brownfield documentation unchanged; in canonical worker packets, use it when declared
+  and loaded).
+- `markdown-writing-guide` — conditional; load alongside `repo-docs-guide` when
+  authoring or revising substantive prose (`markdown-writing-guide -> reference/writing-quality.md`;
+  in canonical worker packets, use it when declared and loaded).
 
 ## Normalize Input
 
@@ -49,6 +57,15 @@ Resolve inputs from the request or delegation packet without creating separate m
   UTC year, target holder (org name if under an org, else `git config user.name`), and
   `git config user.email`. Fetch an explicit OSS license via `gh repo license view` only
   when requested.
+- **Documentation scope:** Preserve an existing brownfield `README.md` unless authoring
+  or updating it is requested. For private greenfield day-1 repos, author a concise,
+  verified `README.md` alongside `LICENSE` with zero empty community-health stubs. For
+  `--public` or general-consumption repos, split supplementary guides (`SETUP.md`,
+  `INSTALL.md`, `CONTRIBUTING.md`, `docs/`) when quickstart complexity warrants and
+  render applicable community health `.tmpl` scaffolds from `github-conventions` unless
+  account `.github` defaults already cover them. Leave `AGENTS.md` strictly opt-in
+  (create only when explicitly requested or when concrete non-obvious repo agent rules
+  exist).
 - **Optional hardening:** Description, homepage, `.gitignore` stack template, merge
   strategy overrides, or an explicit `~DEFAULT_BRANCH` ruleset request.
 
@@ -70,13 +87,20 @@ Return `BLOCKED:` before mutating local Git state or creating a remote when:
    remote—run `gh auth status --active` (never `--json` for pass/fail gating, and never
    abort mid-refresh) plus `gh config get git_protocol` following
    `github-conventions -> reference/auth-ssh-and-remotes.md`.
-2. **Prepare local hygiene and license before staging.** Create or preserve root
-   `.gitignore` (merging `gh repo gitignore view <Template>` when a stack is known with
-   universal `.env*`, `*.pem`, `*.key`, OS, and build ignores), `.gitattributes`
-   (`* text=auto eol=lf` plus binary rules), `README.md` (if absent and creating a
-   greenfield repo), and `LICENSE` per
-   `github-conventions -> reference/visibility-and-licensing.md`. Confirm zero unresolved
-   template markers remain in `LICENSE`.
+2. **Prepare local hygiene, repository docs, and license before staging.** Create or
+   preserve root `.gitignore` (merging `gh repo gitignore view <Template>` when a stack
+   is known with universal `.env*`, `*.pem`, `*.key`, OS, and build ignores),
+   `.gitattributes` (`* text=auto eol=lf` plus binary rules), and `LICENSE` per
+   `github-conventions -> reference/visibility-and-licensing.md`. When creating or
+   revising `README.md` (and any needed supplementary guides), follow
+   `repo-docs-guide -> reference/readme-storefront-and-anti-slop.md`,
+   `repo-docs-guide -> reference/supplementary-guides-and-splitting.md`, and
+   `markdown-writing-guide -> reference/writing-quality.md`; keep `AGENTS.md` opt-in.
+   When `--public` or community health files are requested, follow
+   `github-conventions -> reference/community-health-and-docs-ci.md` and render any
+   needed `.tmpl` scaffolds under `.github/`. Confirm zero unresolved template markers
+   remain in `LICENSE` or any rendered template, and verify every command, path, and
+   relative link cited in authored docs against the local repository.
 3. **Audit candidate files before the initial commit.** Inspect files to be tracked for
    `.env` files, private keys (`*.pem`, `*.key`), hardcoded tokens, large unwanted
    binaries, and nested `.git/` subdirectories (accidental gitlinks). Stop with
@@ -126,8 +150,12 @@ Return `BLOCKED:` before mutating local Git state or creating a remote when:
 ## Self-Validation
 
 - Local repository uses `main` (unless brownfield branch preserved), has `.gitignore`,
-  `.gitattributes`, and rendered `LICENSE` with zero placeholder markers, and passed the
-  pre-commit secret and nested-`.git` check.
+  `.gitattributes`, and rendered `LICENSE` (plus any rendered `.github/` community
+  health templates) with zero placeholder markers, and passed the pre-commit secret and
+  nested-`.git` check.
+- Any authored or updated `README.md` or supplementary guide cites only locally verified
+  commands and file paths, uses working relative links, avoids LLM-slop filler, and
+  passes the repository's configured Markdown linter when one exists.
 - Remote `origin` (when requested) uses SSH (`git@github.com:OWNER/REPO.git`), matches
   the requested visibility (`--private` by default), and has verified post-create
   settings with any plan-gated skips clearly reported.
@@ -136,5 +164,6 @@ Return `BLOCKED:` before mutating local Git state or creating a remote when:
 
 Return a concise summary (or canonical `schemas/worker-result.schema.json` envelope +
 `## Deliverable` when invoked in `worker`) listing repository path, default branch,
-license applied, remote SSH URL and visibility, `gh repo edit` / ruleset settings
-applied or plan-skipped, and verification command outputs.
+license applied, docs authored or preserved (including any rendered `.github/`
+templates), remote SSH URL and visibility, `gh repo edit` / ruleset settings applied or
+plan-skipped, and verification command outputs.

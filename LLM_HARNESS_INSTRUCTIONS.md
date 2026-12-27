@@ -7,11 +7,11 @@ directory format with YAML frontmatter and progressive disclosure.
 
 ## Portable vs OpenCode-Only Skills
 
-Of the 56 skills in `skills/`, **50 are portable** across any client that reads
+Of the 57 skills in `skills/`, **51 are portable** across any client that reads
 `SKILL.md` directories. They cover enterprise language guides and writers
 (Python, TypeScript, Java, and Kotlin), research/analysis/proposal/plan/audit
-workflows, Git and GitHub workflows, Linux CLI conventions, Markdown writing,
-and skill authoring.
+workflows, Git and GitHub workflows, repository documentation craft, Linux CLI
+conventions, Markdown writing, and skill authoring.
 
 Exclude these **6 OpenCode-only orchestration skills** when wiring `skills/`
 into another harness. They depend on OpenCode's `orchestrator`, `delegator`,
@@ -58,7 +58,7 @@ exclusions, so no symlinks are required.
 
 ### Global Antigravity Configuration
 
-Add or merge `~/.gemini/config/skills.json` to expose all 50 portable skills
+Add or merge `~/.gemini/config/skills.json` to expose all 51 portable skills
 across every workspace:
 
 ```json
@@ -178,7 +178,7 @@ can point at the same filtered symlinks.
 
 ## Selective Installation by Domain
 
-If you want only one language stack or workflow family instead of all 50
+If you want only one language stack or workflow family instead of all 51
 portable skills, install just the folders you need:
 
 - **Python stack:** `enterprise-python-writer`, `python-domain-planning`,
@@ -199,7 +199,8 @@ portable skills, install just the folders you need:
   `task-contract`, `generic-research`, `generic-analysis`, `generic-audit`,
   `proposal`, `plan-writer`, `plan-audit`, `markdown-writing-guide`
 - **Git and Linux operations:** `commit-work`, `setup-github-repo`,
-  `github-conventions`, `linux-cli-conventions`, `generic-executor`
+  `github-conventions`, `repo-docs-guide`, `linux-cli-conventions`,
+  `generic-executor`
 
 In Antigravity CLI, replace `"exclude"` with `"include_only"` in `skills.json`
 to mount only your chosen directories:

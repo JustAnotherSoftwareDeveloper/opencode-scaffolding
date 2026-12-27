@@ -152,7 +152,7 @@ Run the repository quality gates from `~/.config/opencode` to verify skill
 metadata, Markdown linting, and helper scripts:
 
 ```sh
-make validate-skill-meta                 # Validate SKILL.md frontmatter across all 56 skills
+make validate-skill-meta                 # Validate SKILL.md frontmatter across all 57 skills
 make check-skill SKILL=skills/<name>     # Validate one skill workspace and lint its Markdown
 make lint-md MD=README.md                # Lint a single Markdown file
 make check-scripts                       # Run Python, Bun/Node, and Shell checks and 100% unit tests

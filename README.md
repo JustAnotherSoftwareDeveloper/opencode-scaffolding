@@ -1,10 +1,10 @@
 # opencode-scaffolding
 
 An [OpenCode](https://opencode.ai) configuration, multi-agent workflow setup,
-and 56-skill engineering library backed by deterministic validation scripts and
+and 57-skill engineering library backed by deterministic validation scripts and
 JSON Schemas.
 
-Use the whole repository as your `~/.config/opencode` directory, or plug the 50
+Use the whole repository as your `~/.config/opencode` directory, or plug the 51
 portable `SKILL.md` skills into Antigravity CLI, GitHub Copilot CLI, Claude
 Code, OpenAI Codex CLI, Gemini CLI, or Cursor.
 
@@ -94,7 +94,7 @@ subagents:
 
 ## What is in the skill library
 
-The 56 skills under `skills/` are organized so an agent loads only what applies
+The 57 skills under `skills/` are organized so an agent loads only what applies
 to the task at hand instead of carrying every guide in context:
 
 - **Enterprise language stacks (Python, TypeScript, Java, Kotlin JVM, and
@@ -107,7 +107,8 @@ to the task at hand instead of carrying every guide in context:
   and independent read-only audits (`.audit/`).
 - **Everyday engineering and operations:** Scoped multi-line Git commits
   (`commit-work`), GitHub repository provisioning and hardening via `gh`
-  (`setup-github-repo`, `github-conventions`), GNU/Linux CLI semantics
+  (`setup-github-repo`, `github-conventions`), repository README and
+  supplementary guide craft (`repo-docs-guide`), GNU/Linux CLI semantics
   (`linux-cli-conventions`), technical prose editing (`markdown-writing-guide`),
   and general bounded execution (`generic-executor`).
 - **Skill and script authoring:** Architecture rules, templates, conformance
@@ -143,7 +144,7 @@ invocation patterns.
 ## Using the skills in other harnesses
 
 You do not need OpenCode to use the engineering guides and operational
-workflows. Fifty of the 56 skills follow the portable `SKILL.md` layout
+workflows. Fifty-one of the 57 skills follow the portable `SKILL.md` layout
 (everything except the 6 OpenCode-only orchestration checklists) and work in:
 
 - **Antigravity CLI (`agy`)** via declarative `~/.gemini/config/skills.json` or
@@ -176,9 +177,9 @@ verification commands.
 ├── opencode.json               # Env-driven models, agent permissions, Ollama & MCP config
 ├── .env.example                # Template for model and script-root environment variables
 ├── SETUP.md                    # Full OpenCode installation, config, Ollama, and MCP guide
-├── LLM_HARNESS_INSTRUCTIONS.md # Mounting the 50 portable skills into other CLI harnesses
+├── LLM_HARNESS_INSTRUCTIONS.md # Mounting the 51 portable skills into other CLI harnesses
 ├── agents/                     # Primary agent and subagent prompts
-├── skills/                     # 56 SKILL.md workspaces (index in skills/README.md)
+├── skills/                     # 57 SKILL.md workspaces (index in skills/README.md)
 ├── scripts/                    # Centralized Python, Bun/TS, and Bash CLIs (scripts/README.md)
 ├── schemas/                    # JSON Schemas for task packets and worker reports
 ├── modelfiles/                 # Optional Ollama Modelfiles for local worker execution

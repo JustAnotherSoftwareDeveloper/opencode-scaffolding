@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a reproducible bug in <<PROJECT_NAME>>
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Concise description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Minimal commands, config, or snippet needed to reproduce the issue.
+      placeholder: |
+        1. Run ...
+        2. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `<<VERSION_COMMAND>>` or git commit SHA.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, and relevant runtime versions (for example, Linux x86_64, <<RUNTIME_EXAMPLE>>).
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      description: Paste relevant terminal output (redact tokens or secrets first).
+      render: shell
+    validations:
+      required: false

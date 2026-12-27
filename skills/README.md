@@ -28,12 +28,17 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   authoring rules, selection profiles, progressive disclosure, and maintenance.
 - [`markdown-writing-guide`][markdown-writing] — guidance for authoring and
   revising Markdown prose.
+- [`repo-docs-guide`][repo-docs-guide] — passive reference for repository `README.md`
+  storefront craft, anti-LLM-slop rules, progressive-disclosure splitting (`SETUP.md`,
+  `INSTALL.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, Diátaxis `docs/`),
+  and opt-in `AGENTS.md` separation.
 - [`linux-cli-conventions`][linux-cli] — passive reference for GNU/Linux CLI tools,
   shell/pipeline semantics, permissions, `apt`/Flatpak, systemd, GPU/drivers, networking,
   and containers.
 - [`github-conventions`][github-conventions] — passive reference for GitHub CLI (`gh`),
-  repository visibility and plan tiers, default Personal Use Only license templating,
-  SSH remotes and commit signing, rulesets, pull requests, releases, and Actions.
+  repository visibility and plan tiers, default Personal Use Only license and community
+  health templates, `.github/` file precedence, SSH remotes and commit signing, rulesets,
+  pull requests, releases, Docs-as-Code CI, and Actions.
 - [`skill-template-library`][templates] — canonical profiles, templates, schemas,
   and snippets.
 - [`task-contract`][task-contract] — shared semantics for cohesive task slicing,
@@ -173,6 +178,7 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [linux-cli]: ./linux-cli-conventions/SKILL.md
 [github-conventions]: ./github-conventions/SKILL.md
 [markdown-writing]: ./markdown-writing-guide/SKILL.md
+[repo-docs-guide]: ./repo-docs-guide/SKILL.md
 [templates]: ./skill-template-library/SKILL.md
 [task-contract]: ./task-contract/SKILL.md
 [commit-work]: ./commit-work/SKILL.md
