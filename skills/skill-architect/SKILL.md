@@ -55,7 +55,8 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
 
 External user applications, libraries, and services belong to `enterprise-python-writer`,
 `enterprise-typescript-writer`, `enterprise-java-writer`, `enterprise-kotlin-writer`,
-`android-kotlin-writer`, or `generic-executor` — never to `skill-script-*-writer`.
+`android-kotlin-writer`, `enterprise-go-writer`, `cloud-native-go-writer`, or
+`generic-executor` — never to `skill-script-*-writer`.
 
 ## Reference Files
 

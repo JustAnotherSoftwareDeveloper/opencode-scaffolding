@@ -21,6 +21,10 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   mapping Enterprise JVM Kotlin (Ktor 3/Exposed 1.x/Spring Boot 4/Clikt 5) and Android
   Kotlin (AGP 9.0+/Compose/Navigation 3/Hilt/Room) plus full-stack Kotlin monorepos to
   slices and guides.
+- [`go-domain-planning`][go-planning] — multi-branch Go workflow router mapping
+  Enterprise Go (`chi/v5`, ConnectRPC v2, `pgx/v5`/`sqlc`/`goose`, Cobra v1.10+) and
+  Cloud-Native Go (Kubebuilder v4, `controller-runtime`, network daemons/proxies,
+  runtime/GC tuning) plus multi-binary `cmd/` monorepos to slices and guides.
 
 ## Documentation References
 
@@ -106,6 +110,29 @@ Browse these broad work-area groups to find a likely skill. When one matches you
   architecture: JUnit 5/Kotest 6, `kotlinx-coroutines-test` and Turbine, Kover/Konsist,
   Ktor/Spring/Testcontainers/WireMock/PITest/JMH, and Android Robolectric, Compose UI,
   Screenshot, GMD, and Macrobenchmark testing.
+- [`go-style-guide`][go-style] — shared Go 1.24–1.27 code craft across Enterprise and
+  Cloud-Native Go: Google/Uber/Effective Go canon, visibility, interfaces/generics,
+  `encoding/json/v2`, errors/`os.Root`, goroutine lifecycles, `slices`/`maps`/`iter`,
+  `log/slog`/GoDoc, code-level test craft, anti-LLM-slop, and systems style deltas.
+- [`go-enterprise-architecture-guide`][go-enterprise-architecture] — high-level
+  Enterprise Go architecture: `cmd/`/`internal/` layout, Cobra v1.10+ CLIs (`koanf` v2,
+  Bubble Tea v2), `chi/v5` HTTP and ConnectRPC v2 APIs, `pgx/v5`/`sqlc`/`goose`
+  persistence, workers, graceful shutdown, `slog`/OTel, OWASP/`os.Root`, and libraries.
+- [`go-cloud-native-architecture-guide`][go-cloud-native-architecture] — high-level
+  Cloud-Native and Systems Go architecture: Kubebuilder v4/`controller-runtime`
+  operators, CRDs/CEL/webhooks, reverse proxies and network daemons,
+  TLS/mTLS/ACME/SPIFFE, OS daemon reloads, Go 1.25–1.27 runtime/GC tuning,
+  `pprof`/`FlightRecorder`, host agents/`cgo`/eBPF boundaries, and cloud-native topology.
+- [`go-tooling-guide`][go-tooling] — shared and branched Go toolchain: `go.mod` `tool`
+  directives and workspaces, `golangci-lint` v2, `go vet`/`go fix`/`govulncheck`, CI and
+  dependency governance, cross-compilation/GoReleaser v2/SLSA, static Dockerfiles and
+  `ko`, module releases, codegen drift checks, and Kubebuilder/Kustomize packaging.
+- [`go-testing-guide`][go-testing] — shared and branched Go 1.24–1.27 test suite
+  architecture: test layers, `-race` and `testing/synctest`, `b.Loop()` benchmarks and
+  fuzzing, fixtures/golden files, coverage gates,
+  `chi`/ConnectRPC/`testcontainers-go`/Cobra tests, stdlib `envtest`/`kind` (with
+  Ginkgo/Gomega parity), network chaos/TLS, and `goleak`/`goroutineleak`/`FlightRecorder`
+  checks.
 
 ## Operations
 
@@ -141,6 +168,13 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 - [`android-kotlin-writer`][android-kotlin] — thin unified operational owner for modern
   Kotlin Android applications and AAR libraries across AGP 9.0+/KSP2, Compose,
   Navigation 3, Hilt/Room/WorkManager, R8/Baseline Profiles, and Android test suites.
+- [`enterprise-go-writer`][enterprise-go] — thin unified operational owner for Enterprise
+  Go backend services, cross-platform CLIs/dev tools, background workers, reusable Go
+  libraries, upgrades, tests, tooling, Dockerfiles, and GoReleaser packaging.
+- [`cloud-native-go-writer`][cloud-native-go] — thin unified operational owner for Go
+  Kubernetes operators, controllers, CRDs/webhooks, network daemons, reverse proxies,
+  TLS/mTLS services, host agents, container runtime/GC tuning, and `ko`/operator
+  packaging.
 
 ## Inline Checklists
 
@@ -226,3 +260,11 @@ Browse these broad work-area groups to find a likely skill. When one matches you
 [kotlin-android-architecture]: ./kotlin-android-architecture-guide/SKILL.md
 [kotlin-tooling]: ./kotlin-tooling-guide/SKILL.md
 [kotlin-testing]: ./kotlin-testing-guide/SKILL.md
+[go-planning]: ./go-domain-planning/SKILL.md
+[enterprise-go]: ./enterprise-go-writer/SKILL.md
+[cloud-native-go]: ./cloud-native-go-writer/SKILL.md
+[go-style]: ./go-style-guide/SKILL.md
+[go-enterprise-architecture]: ./go-enterprise-architecture-guide/SKILL.md
+[go-cloud-native-architecture]: ./go-cloud-native-architecture-guide/SKILL.md
+[go-tooling]: ./go-tooling-guide/SKILL.md
+[go-testing]: ./go-testing-guide/SKILL.md

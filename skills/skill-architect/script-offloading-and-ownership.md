@@ -134,9 +134,9 @@ hierarchy — if a task needs multi-file libraries or rich parsing, escalate to 
 - **Hard boundary vs. user codebases:** `skill-script-*-writer` owns only OpenCode's
   centralized automation under `scripts/{python,node,shell}/`. External user projects
   belong to `enterprise-python-writer`, `enterprise-typescript-writer`,
-  `enterprise-java-writer`, `enterprise-kotlin-writer`, `android-kotlin-writer`, or
-  `generic-executor` — never carry repo-script workspace contracts into external
-  codebases.
+  `enterprise-java-writer`, `enterprise-kotlin-writer`, `android-kotlin-writer`,
+  `enterprise-go-writer`, `cloud-native-go-writer`, or `generic-executor` — never carry
+  repo-script workspace contracts into external codebases.
 
 ## Verification Evidence Required To Close Script Tasks
 
