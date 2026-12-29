@@ -119,18 +119,34 @@ def require_tools(*names: str) -> None:
         )
 
 
-def path_without(*names: str) -> str:
-    """Return PATH with each named executable's directory removed."""
-    removed = {
-        os.path.abspath(str(Path(found).parent))
-        for name in names
-        if (found := shutil.which(name)) is not None
-    }
-    entries = [
-        entry
-        for entry in os.environ.get("PATH", "").split(os.pathsep)
-        if entry and os.path.abspath(entry) not in removed
-    ]
+def path_without(*names: str, root: Path) -> str:
+    """Return PATH with named executables hidden, even when sharing /usr/bin."""
+    excluded = set(names)
+    entries: list[str] = []
+    seen_realdirs: set[str] = set()
+    shim_index = 0
+    for raw_entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not raw_entry:
+            continue
+        real_dir = os.path.realpath(raw_entry)
+        if real_dir in seen_realdirs or not os.path.isdir(real_dir):
+            continue
+        seen_realdirs.add(real_dir)
+        if not any(
+            os.path.exists(os.path.join(real_dir, name)) for name in excluded
+        ):
+            entries.append(raw_entry)
+            continue
+        shim_dir = root / f"filtered-path-{shim_index}"
+        shim_index += 1
+        shim_dir.mkdir(parents=True, exist_ok=True)
+        for item in os.scandir(real_dir):
+            if item.name in excluded:
+                continue
+            target = shim_dir / item.name
+            if not target.exists() and not target.is_symlink():
+                target.symlink_to(item.path)
+        entries.append(str(shim_dir))
     return os.pathsep.join(entries)
 
 
@@ -302,7 +318,7 @@ def test_literal_dollar_is_rejected_before_children(
         checkout,
         "check-skill",
         "SKILL=skills/$bad",
-        path=path_without("uv", "bun"),
+        path=path_without("uv", "bun", root=checkout.parent),
     )
     assert result.returncode != 0, result.output
     assert "unsupported literal: dollar sign" in result.output
@@ -319,7 +335,7 @@ def test_unavailable_bun_fails_closed(checkout: Path) -> None:
         checkout,
         "check-skill",
         "SKILL=skills/demo",
-        path=path_without("bun"),
+        path=path_without("bun", root=checkout.parent),
     )
     assert result.returncode != 0, result.output
     assert "bun: not found" in result.output
@@ -334,7 +350,7 @@ def test_unavailable_uv_fails_closed(checkout: Path) -> None:
         checkout,
         "check-skill",
         "SKILL=skills/demo",
-        path=path_without("uv"),
+        path=path_without("uv", root=checkout.parent),
     )
     assert result.returncode != 0, result.output
     assert "uv: not found" in result.output
