@@ -1,4 +1,4 @@
-.PHONY: help run-tool-versions lint format format-check test coverage check clean deps-check
+.PHONY: help run-tool-versions run-sync-service-env lint format format-check test coverage check clean deps-check
 
 SCRIPT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 SHELL_FILES := $(sort $(wildcard $(SCRIPT_DIR)src/*.sh $(SCRIPT_DIR)lib/shared/*.sh $(SCRIPT_DIR)lib/*/*.sh))
@@ -14,19 +14,23 @@ BATS_FILE_SYS    := /usr/lib/bats/bats-file
 
 help:
 	@printf '%s\n' 'Available targets:'
-	@printf '%s\n' '  help               Show this help message'
-	@printf '%s\n' '  run-tool-versions  Detect CLI tool versions and report as JSON'
-	@printf '%s\n' '  lint               Run shellcheck on src/ and lib/'
-	@printf '%s\n' '  format             Run shfmt -w on src/ and lib/'
-	@printf '%s\n' '  format-check       Run shfmt -d on src/ and lib/'
-	@printf '%s\n' '  test               Run Bats tests under tests/'
-	@printf '%s\n' '  coverage           Run Bats under bashcov enforcing 100% line coverage'
-	@printf '%s\n' '  check              Run lint + format-check + test + coverage'
-	@printf '%s\n' '  clean              Remove tmp/ and coverage/ artifacts'
-	@printf '%s\n' '  deps-check         Verify shellcheck, shfmt, bats, bashcov, and Bats helpers'
+	@printf '%s\n' '  help                  Show this help message'
+	@printf '%s\n' '  run-tool-versions     Detect CLI tool versions and report as JSON'
+	@printf '%s\n' '  run-sync-service-env  Sync .env model/variant variables into the OpenCode service'
+	@printf '%s\n' '  lint                  Run shellcheck on src/ and lib/'
+	@printf '%s\n' '  format                Run shfmt -w on src/ and lib/'
+	@printf '%s\n' '  format-check          Run shfmt -d on src/ and lib/'
+	@printf '%s\n' '  test                  Run Bats tests under tests/'
+	@printf '%s\n' '  coverage              Run Bats under bashcov enforcing 100% line coverage'
+	@printf '%s\n' '  check                 Run lint + format-check + test + coverage'
+	@printf '%s\n' '  clean                 Remove tmp/ and coverage/ artifacts'
+	@printf '%s\n' '  deps-check            Verify shellcheck, shfmt, bats, bashcov, and Bats helpers'
 
 run-tool-versions:
 	@bash "$(SCRIPT_DIR)src/tool-versions.sh"
+
+run-sync-service-env:
+	@bash "$(SCRIPT_DIR)src/sync-service-env.sh"
 
 lint:
 ifndef SHELLCHECK

@@ -162,7 +162,8 @@ path overrides.
 ```sh
 git clone https://github.com/JustAnotherSoftwareDeveloper/opencode-scaffolding.git ~/.config/opencode
 cp ~/.config/opencode/.env.example ~/.config/opencode/.env
-# Edit ~/.config/opencode/.env with your provider/model IDs, then source it in your shell profile
+# Edit ~/.config/opencode/.env with your provider/model IDs and optional variants
+make -C ~/.config/opencode sync-service-env
 ```
 
 See [`SETUP.md`](SETUP.md) for full configuration instructions, environment

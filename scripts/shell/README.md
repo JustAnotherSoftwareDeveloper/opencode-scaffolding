@@ -8,6 +8,7 @@ Last-resort, `Makefile`-driven, macOS Bash 3.2-compatible helper scripts for Ope
 scripts/shell/
   Makefile                    # Shell-only targets (run-<name>, lint, format, test, 100% coverage, check)
   src/
+    sync-service-env.sh       # Sync .env into the OpenCode background service (<= 150 lines)
     tool-versions.sh          # Thin CLI entry point (set -euo pipefail, <= 150 lines)
   lib/
     shared/
@@ -17,6 +18,7 @@ scripts/shell/
   tests/
     setup.bash                # Unified Bats setup (/usr/lib/bats/* + BATS_TEST_TMPDIR)
     common.bats               # Unit tests for lib/shared/common.sh
+    sync-service-env.bats     # Unit + CLI tests for sync-service-env.sh
     tool-versions.bats        # Unit + CLI tests for tool-versions.sh
 ```
 
@@ -25,5 +27,6 @@ scripts/shell/
 ```sh
 make -C scripts/shell deps-check
 make -C scripts/shell check
+make -C scripts/shell run-sync-service-env
 make -C scripts/shell run-tool-versions
 ```

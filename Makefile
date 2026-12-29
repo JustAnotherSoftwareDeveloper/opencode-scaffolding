@@ -5,7 +5,7 @@
 #   - `check-python`, `check-node`, `check-shell`, `check-scripts` run runtime quality gates.
 
 .DEFAULT_GOAL := help
-.PHONY: help check-skill lint-md validate-skill-meta check-python check-node check-shell check-scripts
+.PHONY: help sync-service-env check-skill lint-md validate-skill-meta check-python check-node check-shell check-scripts
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 PYTHON_PROJECT := $(ROOT)/scripts/python
@@ -39,6 +39,7 @@ endif
 help:
 	@printf '%s\n' 'Available targets:'
 	@printf '%s\n' '  help                 Show this help message (default)'
+	@printf '%s\n' '  sync-service-env     Sync .env into the OpenCode background service and restart it'
 	@printf '%s\n' '  check-skill          Validate one skill workspace and lint its selected Markdown'
 	@printf '%s\n' '                       make -C <root> check-skill SKILL=<skill-path> [REQUIRE=<a:b>]'
 	@printf '%s\n' '  lint-md              Lint one Markdown file with the generic profile'
@@ -48,6 +49,9 @@ help:
 	@printf '%s\n' '  check-node           Run typecheck, biome, 100% unit coverage, and tests in scripts/node'
 	@printf '%s\n' '  check-shell          Run shellcheck, shfmt, bats, and 100% bashcov in scripts/shell'
 	@printf '%s\n' '  check-scripts        Run check-python, check-node, and check-shell'
+
+sync-service-env:
+	@bash "$(SHELL_PROJECT)/src/sync-service-env.sh"
 
 check-skill:
 	@set -eu; \

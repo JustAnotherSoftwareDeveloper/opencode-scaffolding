@@ -57,19 +57,40 @@ cp ~/.config/opencode/.env.example ~/.config/opencode/.env
 2. Edit `~/.config/opencode/.env` with `provider/model-id` values supported by
    your OpenCode providers:
 
-- `OPENCODE_MODEL` — Default model inherited by `simple`, `delegator`,
+- `OPENCODE_MODEL` — Default model for `simple`, `delegator`,
   `skill-manager`, and `godmode`.
 - `OPENCODE_ORCHESTRATOR_MODEL` — Supervisory model for `orchestrator`.
 - `OPENCODE_DECOMPOSER_MODEL` — Task-breakdown model for `decomposer`.
 - `OPENCODE_PLANNER_MODEL` — Reasoning model for `planner`.
 - `OPENCODE_WORKER_MODEL` — Execution model for `worker` (commonly a faster or
   lower-cost coding model, or a local Ollama profile like `ollama/qwen`).
-- `OPENCODE_MODEL_VARIANT` — Optional reasoning effort variant (such as `high`
-  or `medium`). Leave empty (`""`) if your chosen models do not support
-  reasoning variants.
+- `OPENCODE_ORCHESTRATOR_MODEL_VARIANT`, `OPENCODE_DECOMPOSER_MODEL_VARIANT`,
+  and `OPENCODE_WORKER_MODEL_VARIANT` — Optional role-specific reasoning effort
+  variants (such as `low`, `high`, or `max`). Leave empty (`""`) to use each
+  model's catalog default.
+- `OPENCODE_MODEL_VARIANT` — Optional shared reasoning effort variant for
+  `planner`, `simple`, `delegator`, `skill-manager`, and `godmode`. Leave empty
+  (`""`) to use the catalog default.
 
-3. Export the variables in your shell profile (`~/.bashrc`, `~/.zshrc`, etc.)
-   so they are present whenever you launch OpenCode:
+3. Sync `.env` into the OpenCode background service and restart it:
+
+```sh
+make -C ~/.config/opencode sync-service-env
+```
+
+Or run the script directly (supports `--dry-run`, `--no-restart`, and
+`--env-file <path>`):
+
+```sh
+~/.config/opencode/scripts/shell/src/sync-service-env.sh
+```
+
+Re-run this command whenever you edit `~/.config/opencode/.env`, then verify
+the resolved models and variants with `opencode debug agents`.
+
+4. *(Optional)* If you also launch OpenCode with `--standalone` or use
+   `OPENCODE_SCRIPTS_*` overrides from your shell, source `.env` in your shell
+   profile (`~/.bashrc`, `~/.zshrc`, etc.):
 
 ```sh
 set -a && source ~/.config/opencode/.env && set +a
@@ -77,23 +98,16 @@ set -a && source ~/.config/opencode/.env && set +a
 
 ### Important OpenCode Variable Behavior
 
+- **Managed background service does not inherit shell variables:** By default
+  OpenCode connects to its background service (`opencode serve --service`),
+  which ignores variables exported only in `~/.bashrc` or `~/.zshrc`. Always
+  run `make -C ~/.config/opencode sync-service-env` after editing `.env`; the
+  script calls `opencode service set env` for non-empty values, unsets empty
+  values with `opencode service unset env`, and restarts the service.
 - **Unset variables expand to empty strings:** OpenCode replaces any unset
-  `{env:VAR}` placeholder with `""`. Export every `OPENCODE_*_MODEL` variable
-  before starting OpenCode.
-- **Managed background service:** If you run OpenCode as a background service,
-  it does not automatically inherit interactive shell variables. Set each key on
-  the service directly and restart:
-
-```sh
-opencode service set env OPENCODE_MODEL "anthropic/claude-sonnet-4-5"
-opencode service set env OPENCODE_ORCHESTRATOR_MODEL "anthropic/claude-sonnet-4-5"
-opencode service set env OPENCODE_DECOMPOSER_MODEL "anthropic/claude-sonnet-4-5"
-opencode service set env OPENCODE_PLANNER_MODEL "openai/gpt-5.4"
-opencode service set env OPENCODE_WORKER_MODEL "openrouter/deepseek/deepseek-chat"
-opencode service set env OPENCODE_MODEL_VARIANT ""
-opencode service restart
-```
-
+  `{env:VAR}` placeholder with `""` and drops empty agent model/variant fields.
+  Start a fresh session after syncing, because existing sessions retain their
+  previously selected model and variant.
 - **Machine-local overrides without editing `opencode.json`:** OpenCode merges
   configuration layers in precedence order. Point `OPENCODE_CONFIG` at a local
   override JSON file (or pass inline JSON via `OPENCODE_CONFIG_CONTENT`) to
