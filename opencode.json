@@ -91,7 +91,7 @@
       "description": "Supervises decomposition via decomposer, reviews plans and worker reports with read-only repository context, and dispatches workers serially.",
       "mode": "primary",
       "model": "{env:OPENCODE_ORCHESTRATOR_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
+      "variant": "{env:OPENCODE_ORCHESTRATOR_MODEL_VARIANT}",
       "prompt": "{file:./agents/orchestrator.md}",
       "permission": {
         "*": "deny",
@@ -137,7 +137,7 @@
       "mode": "subagent",
       "hidden": true,
       "model": "{env:OPENCODE_DECOMPOSER_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
+      "variant": "{env:OPENCODE_DECOMPOSER_MODEL_VARIANT}",
       "steps": 40,
       "prompt": "{file:./agents/decomposer.md}",
       "permission": {
@@ -229,6 +229,7 @@
       "description": "Execution-first subagent for one delegated task packet.",
       "mode": "subagent",
       "model": "{env:OPENCODE_WORKER_MODEL}",
+      "variant": "{env:OPENCODE_WORKER_MODEL_VARIANT}",
       "steps": 40,
       "prompt": "{file:./agents/worker.md}",
       "permission": {
