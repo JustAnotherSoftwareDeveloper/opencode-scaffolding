@@ -86,6 +86,9 @@ def write_selected_paths(
 ) -> Path:
     """Atomically write the NUL-terminated selected-path stream to destination.
 
+    Propagates SelectionError if paths cannot be encoded into a valid non-empty
+    stream.
+
     Args:
         paths: Non-empty sequence of selected document paths.
         destination: Target file path whose parent directory must already exist.
@@ -94,7 +97,6 @@ def write_selected_paths(
         Destination Path written atomically via temporary sibling replacement.
 
     Raises:
-        SelectionError: If paths cannot be encoded into a valid non-empty stream.
         ProducerError: If atomic file replacement fails due to filesystem errors.
     """
     payload = encode_selected_paths(paths)
@@ -120,6 +122,10 @@ def run_adapter(
     consumers never receive partial results. Advisory warnings still pass and emit
     the complete path stream.
 
+    Propagates InvalidInputError if root, skill, workspace, or require_list is
+    invalid, SelectionError if no valid document selection can be formed, and
+    ProducerError if writing the selected-path stream fails.
+
     Args:
         root: Effective repository root directory acting as containment boundary.
         skill: Repo-relative or absolute skill directory or file inside one.
@@ -130,10 +136,7 @@ def run_adapter(
         AdapterResult containing the validated selection, diagnostics, and output path.
 
     Raises:
-        InvalidInputError: If root, skill, workspace, or require_list is invalid.
-        SelectionError: If no valid document selection can be formed.
         ValidationFailureError: If any canonical rule emits an error diagnostic.
-        ProducerError: If writing the selected-path stream fails.
     """
     effective_root = resolve_effective_root(root)
     skill_path = resolve_skill_path(effective_root, skill)

@@ -96,14 +96,14 @@ def _render_task_section(index: int, task: TaskItem) -> list[str]:
 def render_markdown_text(data: TaskPacket | Mapping[str, object]) -> str:
     """Render a validated canonical task packet as deterministic Markdown text.
 
+    Propagates RenderValidationError if data cannot be parsed into
+    TaskPacketDocument.
+
     Args:
         data: Immutable TaskPacket or canonical task-packet mapping.
 
     Returns:
         LF-terminated Markdown projection of the task plan.
-
-    Raises:
-        RenderValidationError: If data cannot be parsed into TaskPacketDocument.
     """
     doc = _coerce_packet(data)
     lines = ["# Task Plan", "", "## Summary", "", doc.summary]
@@ -131,6 +131,9 @@ def render_task_markdown(
 ) -> Path:
     """Validate a canonical task packet and write its Markdown projection.
 
+    Propagates TaskPacketSchemaError if the canonical task-packet schema cannot
+    be loaded, and OSError if writing the output file fails.
+
     Args:
         data: Immutable TaskPacket or canonical task-packet mapping to render.
         output_file: Destination `.md` file path.
@@ -141,11 +144,9 @@ def render_task_markdown(
         Destination Path written on disk.
 
     Raises:
-        TaskPacketSchemaError: If the canonical task-packet schema cannot be loaded.
         RenderValidationError: If data fails Draft-07 validation or output_file
             does not use a `.md` suffix.
         FileExistsError: If output_file already exists and overwrite is False.
-        OSError: If writing the output file fails.
     """
     schema = load_task_packet_schema(repo_root=repo_root)
     payload = task_packet_to_dict(data) if isinstance(data, TaskPacket) else data

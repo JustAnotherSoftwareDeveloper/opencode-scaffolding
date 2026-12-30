@@ -11,9 +11,11 @@ from cli.runtime import (
     CONTEXT_SETTINGS,
     ExitCode,
     OutputFormat,
+    emit_error_and_exit,
     format_json,
     interrupt_boundary,
 )
+from lib.fs import FileReadError, resolve_path
 from lib.skill_metadata import serialize_validation_result, validate_skill_file
 
 if TYPE_CHECKING:
@@ -51,7 +53,11 @@ def run_validate_skill_meta(
     with interrupt_boundary():
         for path in skill_paths:
             if verbose:
-                click.echo(f"Validating: {path.resolve()}", err=True)
+                try:
+                    resolved_path = resolve_path(path)
+                except FileReadError as exc:
+                    emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
+                click.echo(f"Validating: {resolved_path}", err=True)
             result = validator(path)
             payloads.append(serialize_validation_result(result))
             if not result.valid:

@@ -146,15 +146,14 @@ def validate_draft7(
 ) -> tuple[SchemaIssue, ...]:
     """Validate an instance against a JSON Schema Draft-07 specification.
 
+    Propagates SchemaError if the schema is not a valid Draft-07 specification.
+
     Args:
         instance: JSON-compatible Python value to validate.
         schema: Parsed Draft-07 schema mapping.
 
     Returns:
         Deterministically sorted tuple of validation issues (empty when valid).
-
-    Raises:
-        SchemaError: If the schema is not a valid Draft-07 specification.
     """
     return validate_schema(instance, schema, draft=SchemaDraft.DRAFT7)
 
@@ -165,15 +164,14 @@ def validate_draft202012(
 ) -> tuple[SchemaIssue, ...]:
     """Validate an instance against a JSON Schema Draft-2020-12 specification.
 
+    Propagates SchemaError if the schema is not a valid Draft-2020-12 specification.
+
     Args:
         instance: JSON-compatible Python value to validate.
         schema: Parsed Draft-2020-12 schema mapping.
 
     Returns:
         Deterministically sorted tuple of validation issues (empty when valid).
-
-    Raises:
-        SchemaError: If the schema is not a valid Draft-2020-12 specification.
     """
     return validate_schema(instance, schema, draft=SchemaDraft.DRAFT202012)
 

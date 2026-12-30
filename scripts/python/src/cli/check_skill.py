@@ -10,6 +10,7 @@ import click
 from cli.runtime import (
     CONTEXT_SETTINGS,
     ExitCode,
+    NonEmptyPath,
     emit_error_and_exit,
     interrupt_boundary,
 )
@@ -36,9 +37,6 @@ _EPILOG = (
 def format_diagnostic(value: Diagnostic) -> str:
     """Format one diagnostic as a single human-readable stderr line.
 
-    Args:
-        value: Rule diagnostic emitted by the skill validator.
-
     Returns:
         Formatted diagnostic string (`path[:line]: RULE severity: message`).
     """
@@ -52,9 +50,7 @@ def run_check_skill(
     require_list: str | None,
     selected_paths: Path,
     *,
-    adapter: Callable[
-        [str | Path, str | Path, str | None, str | Path], AdapterResult
-    ] = run_adapter,
+    adapter: Callable[..., AdapterResult] = run_adapter,
 ) -> None:
     """Execute check-skill validation with shared error and interrupt mapping.
 
@@ -85,28 +81,33 @@ def run_check_skill(
 @click.command(name="check-skill", context_settings=CONTEXT_SETTINGS, epilog=_EPILOG)
 @click.option(
     "--root",
-    type=click.Path(file_okay=False, path_type=Path),
+    type=NonEmptyPath(
+        file_okay=False,
+        path_type=Path,
+        empty_message="effective root must not be empty",
+    ),
     required=True,
     help="Effective repository root used as the containment boundary.",
 )
 @click.option(
     "--skill",
-    type=click.Path(path_type=Path),
+    type=NonEmptyPath(path_type=Path, empty_message="skill path must not be empty"),
     required=True,
     help="Repo-relative or absolute skill workspace or file inside one.",
 )
 @click.option("--require-list", help="Colon-separated required disclosure details.")
 @click.option(
     "--selected-paths",
-    type=click.Path(dir_okay=False, path_type=Path),
+    type=NonEmptyPath(
+        dir_okay=False,
+        path_type=Path,
+        empty_message="selected-paths must not be empty",
+    ),
     required=True,
     help="Output file for the complete NUL-separated selected paths.",
 )
 def main(
-    root: Path,
-    skill: Path,
-    require_list: str | None,
-    selected_paths: Path,
+    root: Path, skill: Path, require_list: str | None, selected_paths: Path
 ) -> None:
     """Validate one skill workspace and write its selected document path stream."""
     run_check_skill(root, skill, require_list, selected_paths)

@@ -5,12 +5,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, NewType, assert_never
+from typing import TYPE_CHECKING, Final, assert_never
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-SkillName = NewType("SkillName", str)
+
+class SkillName(str):
+    """Validated canonical OpenCode skill identifier."""
+
+    __slots__ = ()
+
 
 TAG_GROUPS: Final[tuple[str, ...]] = (
     "actions",

@@ -19,7 +19,11 @@ _JSON_OBJECT_ADAPTER: Final[TypeAdapter[dict[str, object]]] = TypeAdapter(
 
 
 def _consume_string(text: str, start: int) -> tuple[str, int]:
-    """Consume a double-quoted JSON string literal while preserving escapes."""
+    """Consume a double-quoted JSON string literal while preserving escapes.
+
+    Returns:
+        Pair of the consumed literal slice and the next scan index.
+    """
     idx = start + 1
     length = len(text)
     while idx < length:
@@ -34,7 +38,14 @@ def _consume_string(text: str, start: int) -> tuple[str, int]:
 
 
 def _consume_slash(text: str, idx: int) -> tuple[str, int]:
-    """Strip a `//` or `/* ... */` comment starting at idx, or keep `/`."""
+    """Strip a `//` or `/* ... */` comment starting at idx, or keep `/`.
+
+    Returns:
+        Pair of the replacement text preserving line breaks and the next scan index.
+
+    Raises:
+        ValueError: If a block comment is unterminated.
+    """
     if idx + 1 >= len(text):
         return "/", idx + 1
     nxt = text[idx + 1]
@@ -59,15 +70,13 @@ def strip_jsonc(text: str) -> str:
 
     Performs comment stripping and trailing-comma removal in a single O(N) pass while
     preserving line breaks so downstream `json.loads` errors report accurate lines.
+    Propagates ValueError if text contains an unterminated block comment.
 
     Args:
         text: Raw JSON or JSONC document text.
 
     Returns:
         Strict JSON string with comments and trailing commas removed.
-
-    Raises:
-        ValueError: If text contains an unterminated block comment.
     """
     out: list[str] = []
     idx = 0

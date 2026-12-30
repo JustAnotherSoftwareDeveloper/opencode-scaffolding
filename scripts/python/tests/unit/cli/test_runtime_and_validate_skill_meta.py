@@ -12,6 +12,7 @@ from cli import validate_skill_meta
 from cli.runtime import (
     CONTEXT_SETTINGS,
     ExitCode,
+    NonEmptyPath,
     OutputFormat,
     emit_error_and_exit,
     format_error,
@@ -143,6 +144,45 @@ def test_validate_skill_meta_runner_single_and_multi_json(
     assert parsed[0]["valid"] is True
     assert parsed[1]["valid"] is False
     assert len(parsed[1]["errors"]) >= 1
+
+
+def test_non_empty_path_rejects_blank_and_converts_valid_values(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    param_type = NonEmptyPath(
+        file_okay=False,
+        path_type=Path,
+        empty_message="path must not be blank",
+    )
+    for blank in ("", "   "):
+        with pytest.raises(SystemExit) as exc_info:
+            param_type.convert(blank, None, None)
+        assert exc_info.value.code == int(ExitCode.USAGE)
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == "Error: path must not be blank\n"
+
+    assert param_type.convert("skills/demo", None, None) == Path("skills/demo")
+    assert param_type.convert(Path("skills/demo"), None, None) == Path("skills/demo")
+
+
+def test_validate_skill_meta_verbose_symlink_loop_exits_environment(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    loop_a = tmp_path / "loop_a"
+    loop_b = tmp_path / "loop_b"
+    loop_a.symlink_to(loop_b)
+    loop_b.symlink_to(loop_a)
+
+    with pytest.raises(SystemExit) as exc_info:
+        validate_skill_meta.run_validate_skill_meta(
+            skill_paths=(loop_a,), output_format="json", verbose=True
+        )
+    assert exc_info.value.code == int(ExitCode.ENVIRONMENT)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("Error: ")
 
 
 def test_validate_skill_meta_runner_text_and_interrupt(

@@ -142,9 +142,11 @@ class SkillIndex:
     def finalize(self) -> None:
         """Enforce collision-free winners and valid `supports` target references.
 
+        When a single equal-precedence collision or missing support target is the
+        sole failure, raises that specific SkillCollisionError or
+        UnresolvedSupportError subclass directly.
+
         Raises:
-            SkillCollisionError: When one equal-precedence collision is the sole error.
-            UnresolvedSupportError: When one missing support target is the sole error.
             CatalogDiscoveryError: When any recorded or aggregated discovery errors
                 exist.
         """

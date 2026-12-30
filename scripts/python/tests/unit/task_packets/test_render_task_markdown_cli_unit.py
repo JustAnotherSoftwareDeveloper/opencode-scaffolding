@@ -158,3 +158,21 @@ class TestRenderTaskMarkdownCliUnit:
             )
         assert int_exc.value.code == int(ExitCode.INTERRUPTED)
         assert "Error: interrupted" in capsys.readouterr().err
+
+        loop_a = workdir / "loop_a"
+        loop_b = workdir / "loop_b"
+        loop_a.symlink_to(loop_b)
+        loop_b.symlink_to(loop_a)
+
+        def _return_loop(*_args: object, **_kw: object) -> Path:
+            return loop_a
+
+        with pytest.raises(SystemExit) as loop_exc:
+            render_task_markdown.run_render_task_markdown(
+                valid_input,
+                workdir / "out.md",
+                False,
+                renderer=_return_loop,
+            )
+        assert loop_exc.value.code == int(ExitCode.ENVIRONMENT)
+        assert capsys.readouterr().err.startswith("Error: ")

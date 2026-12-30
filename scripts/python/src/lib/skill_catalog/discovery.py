@@ -81,6 +81,9 @@ def discover_all_skills(
 ) -> tuple[str, ...]:
     """Discover, validate, and finalize the offline OpenCode V2 skill inventory.
 
+    Propagates CatalogDiscoveryError if config loading, scanning, parsing, collision
+    checks, or `supports` resolution fails closed.
+
     Args:
         index: SkillIndex populated with discovered skills and validated at the end.
         project_root: Project directory root; defaults to the current working directory.
@@ -93,10 +96,6 @@ def discover_all_skills(
 
     Returns:
         Tuple of non-fatal diagnostics collected across planning and scanning.
-
-    Raises:
-        CatalogDiscoveryError: If config loading, scanning, parsing, collision checks,
-            or `supports` resolution fails closed.
     """
     resolved_project = project_root or Path.cwd()
     resolved_config = config_dir or Path.home() / ".config" / "opencode"
@@ -132,6 +131,9 @@ def collect_skills(
 ) -> CollectionOutput:
     """Discover, filter, and serialize the deduplicated OpenCode V2 skill catalog.
 
+    Propagates CatalogDiscoveryError if any discovery or finalization check fails
+    closed.
+
     Args:
         project_root: Project directory root; defaults to the current working directory.
         config_dir: Global OpenCode config directory; defaults to `~/.config/opencode`.
@@ -145,9 +147,6 @@ def collect_skills(
     Returns:
         Immutable CollectionOutput containing JSON text, skills, warnings, and
         diagnostics.
-
-    Raises:
-        CatalogDiscoveryError: If any discovery or finalization check fails closed.
     """
     index = SkillIndex()
     diagnostics = discover_all_skills(

@@ -102,7 +102,11 @@ class SkillMetadataDTO(BaseModel):
         return self
 
     def to_domain(self) -> SkillMetadata:
-        """Convert validated edge metadata into an immutable SkillMetadata entity."""
+        """Convert validated edge metadata into an immutable SkillMetadata entity.
+
+        Returns:
+            Normalized immutable SkillMetadata value object.
+        """
         return SkillMetadata(
             name=self.name,
             description=self.description,

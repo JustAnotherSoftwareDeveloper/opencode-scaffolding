@@ -204,3 +204,48 @@ class TestCheckSkillCliUnit:
             )
         assert int_exc.value.code == int(ExitCode.INTERRUPTED)
         assert "Error: interrupted" in capsys.readouterr().err
+
+    def test_empty_path_options_rejected_before_path_normalization(
+        self,
+        runner: CliRunner,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        repo = tmp_path / "repo"
+        _write_valid_skill(repo / "skills" / "clean")
+        monkeypatch.chdir(repo)
+
+        cases = [
+            (
+                "",
+                "skills/clean",
+                "out-empty-root.nul",
+                "effective root must not be empty",
+            ),
+            (
+                "   ",
+                "skills/clean",
+                "out-ws-root.nul",
+                "effective root must not be empty",
+            ),
+            (str(repo), "", "out-empty-skill.nul", "skill path must not be empty"),
+            (str(repo), "skills/clean", "", "selected-paths must not be empty"),
+        ]
+        for root_arg, skill_arg, out_arg, expected_msg in cases:
+            out_path = tmp_path / out_arg if out_arg else None
+            res = runner.invoke(
+                check_skill.main,
+                [
+                    "--root",
+                    root_arg,
+                    "--skill",
+                    skill_arg,
+                    "--selected-paths",
+                    str(out_path) if out_path is not None else "",
+                ],
+            )
+            assert res.exit_code == ExitCode.USAGE
+            assert res.stdout == ""
+            assert res.stderr == f"Error: {expected_msg}\n"
+            if out_path is not None:
+                assert not out_path.exists()

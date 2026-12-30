@@ -54,14 +54,14 @@ def _ancestors_from_resolved(resolved: Path) -> tuple[Path, ...]:
 def iter_ancestors_farthest_first(project_root: Path) -> tuple[Path, ...]:
     """Return resolved ancestors from filesystem root down to project_root.
 
+    Propagates SearchRootError if project_root cannot be resolved due to OS error
+    or symlink cycle.
+
     Args:
         project_root: Project directory whose ancestor chain should be enumerated.
 
     Returns:
         Tuple of resolved Paths ordered from filesystem root to project_root.
-
-    Raises:
-        SearchRootError: If project_root cannot be resolved due to OS error or cycle.
     """
     resolved = resolve_plan_dir(project_root, label="project root")
     return _ancestors_from_resolved(resolved)
@@ -168,6 +168,10 @@ def build_search_plan(
 ) -> SearchPlan:
     """Build the deduplicated OpenCode V2 skill discovery search plan.
 
+    Propagates SearchRootError if project_root, config_dir, or home_dir cannot be
+    resolved, and ConfigSourceError if an included OpenCode config file is
+    unreadable or invalid.
+
     Args:
         project_root: Project root directory to search upward from.
         config_dir: Global OpenCode configuration directory.
@@ -179,10 +183,6 @@ def build_search_plan(
 
     Returns:
         SearchPlan containing precedence-sorted SkillSource roots and diagnostics.
-
-    Raises:
-        SearchRootError: If project_root, config_dir, or home_dir cannot be resolved.
-        ConfigSourceError: If an included OpenCode config file is unreadable or invalid.
     """
     proj = resolve_plan_dir(project_root, label="project root")
     cfg = resolve_plan_dir(config_dir, label="config directory")

@@ -29,6 +29,8 @@ def initialize_task_packet(
 ) -> Path:
     """Validate a canonical task packet and atomically create its JSON file.
 
+    Propagates OSError if directory creation or atomic file creation fails.
+
     Args:
         packet: Candidate canonical task-packet object to validate and publish.
         output_dir: Directory where `<epoch-ms>-<slug>.json` is created when
@@ -45,7 +47,6 @@ def initialize_task_packet(
         TaskPacketSchemaError: If the canonical schema cannot be loaded.
         InvalidTaskPacketError: If packet fails canonical Draft-07 validation.
         FileExistsError: If the destination file already exists.
-        OSError: If directory creation or atomic file creation fails.
     """
     if output_file is not None and output_dir is not None:
         raise ValueError("specify either output_dir or output_file, not both")

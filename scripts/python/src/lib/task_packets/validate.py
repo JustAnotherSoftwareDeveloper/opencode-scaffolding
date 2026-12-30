@@ -31,15 +31,14 @@ def root_schema_errors(
 ) -> tuple[SchemaIssue, ...]:
     """Return deterministic Draft-07 schema validation issues for a task packet.
 
+    Propagates SchemaError if schema is not a valid Draft-07 specification.
+
     Args:
         packet: Candidate task-packet root value to validate.
         schema: Parsed Draft-07 JSON Schema mapping.
 
     Returns:
         Deterministically sorted tuple of SchemaIssue objects.
-
-    Raises:
-        SchemaError: If schema is not a valid Draft-07 specification.
     """
     return validate_draft7(packet, schema)
 
@@ -62,15 +61,14 @@ def validate_root(
 ) -> tuple[bool, list[str]]:
     """Validate a complete task-packet root against its canonical schema.
 
+    Propagates SchemaError if schema is not a valid Draft-07 specification.
+
     Args:
         packet: Candidate task-packet root value to validate.
         schema: Parsed Draft-07 JSON Schema mapping.
 
     Returns:
         Tuple of (is_valid, formatted_errors).
-
-    Raises:
-        SchemaError: If schema is not a valid Draft-07 specification.
     """
     issues = root_schema_errors(packet, schema)
     if issues:
@@ -201,15 +199,14 @@ def validate(
 ) -> tuple[bool, list[str]]:
     """Validate a complete canonical task packet against schema and invariants.
 
+    Propagates SchemaError if schema is not a valid Draft-07 specification.
+
     Args:
         packet: Candidate task-packet root value to validate.
         schema: Parsed Draft-07 JSON Schema mapping.
 
     Returns:
         Tuple of (is_valid, formatted_errors).
-
-    Raises:
-        SchemaError: If schema is not a valid Draft-07 specification.
     """
     root_valid, root_errors = validate_root(packet, schema)
     if not root_valid:

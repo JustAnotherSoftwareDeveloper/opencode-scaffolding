@@ -96,9 +96,12 @@ check-python-wheel:
 	@set -eu; \
 	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/opencode-check-wheel.XXXXXX"); \
 	trap 'rm -rf "$$tmp"' EXIT HUP INT TERM; \
+	py=$$(uv python find --directory "$(PYTHON_PROJECT)"); \
+	uv export --directory "$(PYTHON_PROJECT)" --frozen --no-dev --no-emit-project --no-hashes --output-file "$$tmp/requirements.txt" >/dev/null; \
 	uv build --directory "$(PYTHON_PROJECT)" --wheel --out-dir "$$tmp/dist"; \
-	uv venv "$$tmp/venv"; \
-	uv pip install --python "$$tmp/venv/bin/python" "$$tmp/dist"/*.whl; \
+	uv venv --python "$$py" "$$tmp/venv"; \
+	uv pip install --offline --python "$$tmp/venv/bin/python" --no-deps "$$tmp/dist"/*.whl && \
+	uv pip install --offline --python "$$tmp/venv/bin/python" --no-deps -r "$$tmp/requirements.txt"; \
 	( \
 		cd "$$tmp" && \
 		env -u OPENCODE_REPO_ROOT "$$tmp/venv/bin/python" -c 'import cli, lib, lib.skill_metadata, lib.task_packets; assert "site-packages" in str(lib.__file__) and "site-packages" in str(cli.__file__); tp = lib.task_packets.load_task_packet_schema(); sm = lib.skill_metadata.load_skill_metadata_schema(); assert isinstance(tp, dict) and tp.get("type") == "object"; assert isinstance(sm, dict) and sm.get("type") == "object"' && \

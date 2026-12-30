@@ -164,6 +164,11 @@ def audit_plan(
     Markdown reports atomically via exclusive file creation. Symlink cycles
     encountered during path resolution return a structured `BLOCKED` AuditResult.
 
+    Propagates AuditInputError when input directories are missing or the target
+    report already exists, AuditOutputBoundaryError when output_path escapes
+    repository `.audit/` or lies inside an audited directory, and AuditIOError if
+    snapshot hashing or report writing fails unexpectedly.
+
     Args:
         plan_dir: Plan snapshot directory containing `tasks.json`.
         proposal_dir: Authoritative proposal baseline directory containing
@@ -179,13 +184,6 @@ def audit_plan(
     Returns:
         Immutable AuditResult summarizing all checks, integrity findings,
         manifest entries, and optional rendered report Markdown.
-
-    Raises:
-        AuditInputError: If input directories are missing or the target report
-            file already exists.
-        AuditOutputBoundaryError: If output_path escapes repository `.audit/`
-            or lies inside either audited directory.
-        AuditIOError: If snapshot hashing or report writing fails unexpectedly.
     """
     active_clock: Clock = clock if clock is not None else SystemClock()
     resolved = _resolve_audit_inputs(

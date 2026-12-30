@@ -14,7 +14,7 @@ from cli.runtime import (
     emit_error_and_exit,
     interrupt_boundary,
 )
-from lib.fs import FileReadError, is_within, read_utf8_text
+from lib.fs import FileReadError, is_within, read_utf8_text, resolve_path
 from lib.task_packets import (
     InvalidTaskPacketError,
     RenderValidationError,
@@ -52,16 +52,17 @@ def run_render_task_markdown(
 ) -> None:
     """Validate and render a task packet JSON file to Markdown within CWD."""
     with interrupt_boundary():
-        # Resolve CWD symlinks so containment matches Click resolve_path=True.
-        resolved_cwd = Path.cwd().resolve()
-        if not is_within(output_file, resolved_cwd):
-            emit_error_and_exit(
-                "--output must be within the current working directory",
-                ExitCode.USAGE,
-            )
         try:
+            # Resolve CWD symlinks so containment matches Click resolve_path=True.
+            resolved_cwd = resolve_path(Path.cwd())
+            if not is_within(output_file, resolved_cwd):
+                emit_error_and_exit(
+                    "--output must be within the current working directory",
+                    ExitCode.USAGE,
+                )
             packet = _read_packet(input_file)
             result = renderer(packet, output_file, overwrite=overwrite)
+            relative_output = resolve_path(result).relative_to(resolved_cwd)
         except (OSError, FileReadError, TaskPacketSchemaError) as exc:
             emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
         except (
@@ -71,7 +72,7 @@ def run_render_task_markdown(
             InvalidTaskPacketError,
         ) as exc:
             emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
-    click.echo(str(result.resolve().relative_to(resolved_cwd)))
+    click.echo(str(relative_output))
 
 
 @click.command(

@@ -71,7 +71,8 @@ def find_repo_root(
 ) -> Path | None:
     """Locate the OpenCode repository root via env override or bounded upward walk.
 
-    Does not raise IndexError on shallow wheel installation paths.
+    Does not raise IndexError on shallow wheel installation paths. Propagates
+    TaskPacketSchemaError if OPENCODE_REPO_ROOT is set but cannot be resolved.
 
     Args:
         cwd: Optional working directory starting point (defaults to Path.cwd()).
@@ -81,9 +82,6 @@ def find_repo_root(
     Returns:
         Resolved repository root Path if found, or None when running outside a
         checkout without OPENCODE_REPO_ROOT set.
-
-    Raises:
-        TaskPacketSchemaError: If OPENCODE_REPO_ROOT is set but cannot be resolved.
     """
     env_root = _env_repo_root()
     if env_root is not None:

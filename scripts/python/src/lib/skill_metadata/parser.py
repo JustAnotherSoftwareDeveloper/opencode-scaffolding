@@ -30,7 +30,11 @@ def _require_string_mapping(data: object) -> tuple[Mapping[str, object] | None, 
 
 
 def _coerce_input(raw: Mapping[str, object]) -> dict[str, object]:
-    """Convert mapping and tuple inputs into plain containers for strict Pydantic."""
+    """Convert mapping and tuple inputs into plain containers for strict Pydantic.
+
+    Returns:
+        Nested dictionary with Mapping values copied to dicts and tuples to lists.
+    """
     result: dict[str, object] = {}
     for key, value in raw.items():
         if isinstance(value, Mapping):

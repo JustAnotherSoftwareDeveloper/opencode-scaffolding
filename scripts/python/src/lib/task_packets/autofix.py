@@ -115,18 +115,16 @@ def auto_fix_task_structure(
     Only structural skills errors (empty strings, duplicates, or excess items)
     are repaired; any other schema or graph defect leaves the file untouched.
 
+    Propagates FileReadError if state_path cannot be read as UTF-8,
+    json.JSONDecodeError if state_path is not valid JSON, SchemaError if schema
+    is not a valid Draft-07 specification, and OSError if atomic persistence fails.
+
     Args:
         state_path: Path to the canonical task-packet JSON state file.
         schema: Parsed Draft-07 JSON Schema mapping.
 
     Returns:
         Immutable AutoFixResult describing validity, mutation, and errors.
-
-    Raises:
-        FileReadError: If state_path cannot be read as UTF-8 text.
-        json.JSONDecodeError: If state_path does not contain valid JSON.
-        SchemaError: If schema is not a valid Draft-07 specification.
-        OSError: If atomically persisting the repaired state file fails.
     """
     target = Path(state_path)
     parsed: object = json.loads(read_utf8_text(target))

@@ -219,6 +219,9 @@ def discover_config_skill_sources(
 ) -> ConfigSourceDiscovery:
     """Load local skill roots declared in discovered `opencode.json(c)` files.
 
+    Propagates ConfigSourceError if a discovered config file cannot be read or is
+    invalid.
+
     Args:
         project_root: Resolved project root used to anchor relative config entries.
         config_dir: Resolved global OpenCode configuration directory.
@@ -228,9 +231,6 @@ def discover_config_skill_sources(
 
     Returns:
         ConfigSourceDiscovery containing extracted local roots and diagnostics.
-
-    Raises:
-        ConfigSourceError: If a discovered config file cannot be read or is invalid.
     """
     resolved_sources: list[ConfigSkillRoot] = []
     diagnostics: list[str] = []

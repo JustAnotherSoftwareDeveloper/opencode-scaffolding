@@ -28,7 +28,11 @@ class PlanningContextModel(BaseModel):
     shared_contracts: list[StrictStr] = Field(alias="sharedContracts")
 
     def to_domain(self) -> PlanningContext:
-        """Convert this boundary DTO into an immutable PlanningContext."""
+        """Convert this boundary DTO into an immutable PlanningContext.
+
+        Returns:
+            Immutable PlanningContext value object.
+        """
         return PlanningContext(
             planning_skills=tuple(self.planning_skills),
             assumptions=tuple(self.assumptions),
@@ -48,7 +52,11 @@ class ExecutionStepModel(BaseModel):
     verification: StrictStr | None = None
 
     def to_domain(self) -> TaskStep:
-        """Convert this boundary DTO into an immutable TaskStep."""
+        """Convert this boundary DTO into an immutable TaskStep.
+
+        Returns:
+            Immutable TaskStep value object.
+        """
         return TaskStep(
             step=self.step,
             action=self.action,
@@ -67,7 +75,11 @@ class TaskDependencyModel(BaseModel):
     handoff: StrictStr
 
     def to_domain(self) -> TaskDependency:
-        """Convert this boundary DTO into an immutable TaskDependency."""
+        """Convert this boundary DTO into an immutable TaskDependency.
+
+        Returns:
+            Immutable TaskDependency value object.
+        """
         return TaskDependency(task_id=self.task_id, handoff=self.handoff)
 
 
@@ -93,7 +105,11 @@ class TaskItemModel(BaseModel):
     dependencies: list[TaskDependencyModel]
 
     def to_domain(self) -> TaskItem:
-        """Convert this boundary DTO into an immutable TaskItem."""
+        """Convert this boundary DTO into an immutable TaskItem.
+
+        Returns:
+            Immutable TaskItem value object.
+        """
         return TaskItem(
             task_id=self.task_id,
             purpose=self.purpose,
@@ -124,7 +140,11 @@ class TaskPacketDocument(BaseModel):
     tasks: list[TaskItemModel]
 
     def to_domain(self) -> TaskPacket:
-        """Convert this boundary DTO into an immutable TaskPacket."""
+        """Convert this boundary DTO into an immutable TaskPacket.
+
+        Returns:
+            Immutable TaskPacket value object.
+        """
         return TaskPacket(
             summary=self.summary,
             slug=self.slug,

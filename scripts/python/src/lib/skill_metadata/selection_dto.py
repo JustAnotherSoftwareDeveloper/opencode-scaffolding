@@ -121,7 +121,11 @@ class SelectionTagsDTO(BaseModel):
         return self
 
     def to_domain(self) -> SelectionTags:
-        """Convert validated edge tags into an immutable SelectionTags value object."""
+        """Convert validated edge tags into an immutable SelectionTags value object.
+
+        Returns:
+            Normalized immutable SelectionTags value object.
+        """
         return SelectionTags(
             actions=tuple(self.actions or ()),
             inputs=tuple(self.inputs or ()),
@@ -168,7 +172,11 @@ class SelectionProfileDTO(BaseModel):
         return self
 
     def to_domain(self) -> SelectionProfile:
-        """Convert validated edge selection data into an immutable SelectionProfile."""
+        """Convert validated edge selection data into an immutable SelectionProfile.
+
+        Returns:
+            Normalized immutable SelectionProfile value object.
+        """
         return SelectionProfile(
             role=self.role,
             tags=self.tags.to_domain(),

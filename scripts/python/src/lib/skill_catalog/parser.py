@@ -34,15 +34,14 @@ _OBJECT_MAPPING_ADAPTER: Final[TypeAdapter[dict[object, object]]] = TypeAdapter(
 def extract_frontmatter(file_path: Path) -> dict[str, object] | None:
     """Read and parse the leading YAML frontmatter mapping from a skill file.
 
+    Propagates FileReadError if file_path cannot be read safely as UTF-8 and
+    FrontmatterError if the frontmatter block is malformed or exceeds limits.
+
     Args:
         file_path: Path to the UTF-8 Markdown skill file.
 
     Returns:
         String-keyed frontmatter dictionary, or None when no frontmatter header exists.
-
-    Raises:
-        FileReadError: If file_path cannot be read safely as UTF-8.
-        FrontmatterError: If the frontmatter block is malformed or exceeds limits.
     """
     result = parse_frontmatter(read_utf8_text(file_path))
     if result.data is None:

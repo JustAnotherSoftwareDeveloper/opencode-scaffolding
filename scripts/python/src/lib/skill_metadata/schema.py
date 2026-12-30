@@ -72,15 +72,14 @@ def validate_selection_schema(
 ) -> tuple[SchemaIssue, ...]:
     """Validate raw frontmatter data against the canonical Draft-2020-12 schema.
 
+    Propagates SchemaError if the schema cannot be loaded or is invalid.
+
     Args:
         data: Parsed YAML frontmatter mapping to validate.
         schema: Optional preloaded schema mapping; defaults to the packaged schema.
 
     Returns:
         Deterministically sorted tuple of SchemaIssue instances (empty when valid).
-
-    Raises:
-        SchemaError: If the schema cannot be loaded or is invalid.
     """
     effective_schema = schema if schema is not None else load_skill_metadata_schema()
     return validate_draft202012(data, effective_schema)

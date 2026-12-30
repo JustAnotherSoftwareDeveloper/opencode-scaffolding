@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from enum import IntEnum, StrEnum
-from typing import TYPE_CHECKING, Final, NoReturn
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, NoReturn, override
 
 import click
 
 if TYPE_CHECKING:
+    import os
     from collections.abc import Generator
 
 CONTEXT_SETTINGS: Final[dict[str, object]] = {
@@ -34,11 +36,40 @@ class OutputFormat(StrEnum):
     TEXT = "text"
 
 
-def format_error(detail: object) -> str:
-    """Format an error message with the canonical `Error:` stderr prefix.
+class NonEmptyPath(click.Path):
+    """Click Path type rejecting blank strings before Path normalization."""
 
-    Args:
-        detail: Exception or message describing the failure.
+    def __init__(
+        self,
+        *,
+        empty_message: str,
+        file_okay: bool = True,
+        dir_okay: bool = True,
+        path_type: type[Path] = Path,
+    ) -> None:
+        """Initialize path constraints and the empty-input error message."""
+        super().__init__(file_okay=file_okay, dir_okay=dir_okay, path_type=path_type)
+        self._empty_message = empty_message
+
+    @override
+    def convert(
+        self,
+        value: str | os.PathLike[str],
+        param: click.Parameter | None,
+        ctx: click.Context | None,
+    ) -> str | bytes | os.PathLike[str]:
+        """Reject empty or whitespace-only strings with ExitCode.USAGE.
+
+        Returns:
+            Converted path value from `click.Path.convert`.
+        """
+        if isinstance(value, str) and not value.strip():
+            emit_error_and_exit(self._empty_message, ExitCode.USAGE)
+        return super().convert(value, param, ctx)
+
+
+def format_error(detail: object) -> str:
+    """Format an error detail with the canonical `Error:` stderr prefix.
 
     Returns:
         Formatted error line beginning with `Error: `.
@@ -47,41 +78,20 @@ def format_error(detail: object) -> str:
 
 
 def format_json(
-    data: object,
-    *,
-    indent: int | None = None,
-    sort_keys: bool = False,
+    data: object, *, indent: int | None = None, sort_keys: bool = False
 ) -> str:
-    """Serialize a JSON-native payload strictly without silent type coercion.
-
-    Args:
-        data: JSON-serializable object to encode.
-        indent: Optional indentation level for pretty-printed JSON.
-        sort_keys: Whether to sort mapping keys alphabetically.
+    """Serialize a JSON-native payload strictly using UTF-8 characters.
 
     Returns:
-        Encoded JSON string using UTF-8 characters directly.
+        Encoded JSON string.
     """
-    return json.dumps(
-        data,
-        indent=indent,
-        sort_keys=sort_keys,
-        ensure_ascii=False,
-    )
+    return json.dumps(data, indent=indent, sort_keys=sort_keys, ensure_ascii=False)
 
 
 def emit_error_and_exit(
-    detail: object,
-    code: ExitCode,
-    *,
-    cause: BaseException | None = None,
+    detail: object, code: ExitCode, *, cause: BaseException | None = None
 ) -> NoReturn:
-    """Emit a formatted `Error:` line to stderr and exit with the given ExitCode.
-
-    Args:
-        detail: Exception or message to display on stderr.
-        code: Process exit status code to raise.
-        cause: Optional originating exception preserved in the traceback chain.
+    """Emit a formatted `Error:` line to stderr and exit with code.
 
     Raises:
         SystemExit: Always raised with the integer value of code.

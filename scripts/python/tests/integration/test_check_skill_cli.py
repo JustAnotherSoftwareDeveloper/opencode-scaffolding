@@ -243,3 +243,62 @@ def test_bug5_non_utf8_bug8_crlf_and_usage_or_producer_errors(
     )
     assert r_prod.exit_code == ExitCode.FAILURE
     assert "cannot write" in r_prod.stderr
+
+
+def test_empty_path_options_fail_closed_without_writing_selected_paths(
+    runner: CliRunner,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = tmp_path / "repo"
+    _write_skill_workspace(repo, "demo", body="\n1. Execute step.\n")
+    monkeypatch.chdir(repo)
+
+    empty_root_out = tmp_path / "should-not-exist-root.nul"
+    r_root = runner.invoke(
+        check_skill.main,
+        [
+            "--root",
+            "",
+            "--skill",
+            "skills/demo",
+            "--selected-paths",
+            str(empty_root_out),
+        ],
+    )
+    assert r_root.exit_code == ExitCode.USAGE
+    assert r_root.stdout == ""
+    assert r_root.stderr == "Error: effective root must not be empty\n"
+    assert not empty_root_out.exists()
+
+    empty_skill_out = tmp_path / "should-not-exist-skill.nul"
+    r_skill = runner.invoke(
+        check_skill.main,
+        [
+            "--root",
+            str(repo),
+            "--skill",
+            "",
+            "--selected-paths",
+            str(empty_skill_out),
+        ],
+    )
+    assert r_skill.exit_code == ExitCode.USAGE
+    assert r_skill.stdout == ""
+    assert r_skill.stderr == "Error: skill path must not be empty\n"
+    assert not empty_skill_out.exists()
+
+    r_selected = runner.invoke(
+        check_skill.main,
+        [
+            "--root",
+            str(repo),
+            "--skill",
+            "skills/demo",
+            "--selected-paths",
+            "",
+        ],
+    )
+    assert r_selected.exit_code == ExitCode.USAGE
+    assert r_selected.stdout == ""
+    assert r_selected.stderr == "Error: selected-paths must not be empty\n"
