@@ -34,7 +34,7 @@ and consult `python-style-guide -> reference/testing-best-practices.md`.
 - [Test Architecture And Layers](reference/test-architecture-and-layers.md) — Test
   pyramid/trophy boundaries (`tests/{unit,integration,contract,e2e}`), verified in-memory
   fakes vs. real infrastructure, anti-over-mocking rules, strict `pyproject.toml` pytest
-  config (`importmode = "importlib"`, `strict_markers`, `strict_config`, `xfail_strict`,
+  config (`--import-mode=importlib` in `addopts`, `strict_markers`, `strict_config`, `xfail_strict`,
   `filterwarnings = ["error"]`), and plugin discovery traps.
 - [Fixtures, Conftest, And Factories](reference/fixtures-conftest-and-factories.md) — Flat
   `conftest.py` hierarchies, narrowest fixture scope discipline, `autouse` boundaries,

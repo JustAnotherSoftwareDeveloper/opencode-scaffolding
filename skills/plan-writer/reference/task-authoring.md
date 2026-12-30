@@ -32,4 +32,4 @@ Translate into concrete packet fields:
 - **`purpose`:** *"Add atomic `--output-file` flag to `init-task-packet` with mutual-exclusion validation and unit tests."*
 - **`context`:** *"Proposal-derived: `PROPOSAL.md` §Implementation Details requires direct atomic output to `tasks.json` without a temp rename. Non-goal: do not alter default `.tasks/<epoch-ms>-<slug>.json` behavior when `--output-dir` is used."*
 - **`contracts`:** `["init-task-packet --output-file PATH writes atomically without overwriting existing files", "Combining --output-dir and --output-file exits 2 with a clear stderr message"]`
-- **`verification`:** `["uv run --directory scripts/python pytest tests/test_init_task_packet.py -q passes", "uv run --directory scripts/python ruff check src/cli/init_task_packet.py src/lib/task_packet/initialization.py exits 0"]`
+- **`verification`:** `["uv run --directory scripts/python pytest tests/integration/test_task_packets_clis.py -q passes", "uv run --directory scripts/python ruff check src/cli/init_task_packet.py src/lib/task_packets/initialize.py exits 0"]`

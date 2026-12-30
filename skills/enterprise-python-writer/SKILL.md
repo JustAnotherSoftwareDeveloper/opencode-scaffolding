@@ -26,8 +26,9 @@ or bugfix + tests, standalone test suite work, Ruff/Pyright/Mypy/CI configuratio
 dependency/lockfile updates, Dockerfiles, or wheel/sdist build verification) — no separate
 mode flag or cross-skill handoff is required.
 
-OpenCode's own maintenance utilities under `scripts/python/` remain owned by
-`skill-script-python-writer`.
+OpenCode's centralized helper scripts under `scripts/python/` are owned by
+`skill-script-python-writer`, the sibling Python-family operational branch sharing the
+four passive Python guides below.
 
 ## Passive Guides By Domain
 
@@ -76,12 +77,14 @@ Return `BLOCKED:` before side effects only for genuine blockers:
 3. **Honor brownfield conventions or apply greenfield defaults.** Preserve an existing
    project's package manager, layout, compatibility floor (`requires-python`), public
    API, and quality-tool configuration (including the Ruff config location) unless
-   refactoring or migration is explicitly in scope. For greenfield projects,
-   default to `uv`, a standalone `ruff.toml` (house convention; Google docstring
-   convention) instead of `[tool.ruff]` in `pyproject.toml`, `src/lib/<capability>/` +
-   `src/lib/shared/` + thin adapters (`src/cli/`, `src/api/`, `src/workers/`), or
-   `src/<pkg_name>/` with the identical internal capability structure for publishable
-   PyPI/index libraries.
+   refactoring or migration is explicitly in scope. For greenfield user projects, default
+   to `uv`, a standalone `ruff.toml` (house convention; Google docstring convention)
+   instead of `[tool.ruff]` in `pyproject.toml`, `src/lib/<capability>/` + minimal
+   `src/lib/shared/` (or named Layer 0 packages when strict acyclic separation is
+   enforced, as mandated with zero `shared/` grab-bag in `scripts/python/`; see
+   `python-architecture-guide -> reference/project-layout-and-composition.md`) + thin
+   adapters (`src/cli/`, `src/api/`, `src/workers/`), or `src/<pkg_name>/` with the
+   identical internal capability structure for publishable PyPI/index libraries.
 4. **Implement clean, bounded production and test changes.** Keep modules cohesive
    (~50–250 lines, split around ~300), enforce strict edge validation into immutable core
    models, wire dependencies via `Protocol` + constructor DI at one composition root, and

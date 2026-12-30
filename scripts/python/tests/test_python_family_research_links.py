@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FAMILY = (
     "python-domain-planning",
     "enterprise-python-writer",
+    "skill-script-python-writer",
     "python-style-guide",
     "python-architecture-guide",
     "python-tooling-guide",
@@ -145,7 +146,7 @@ def test_multiple_findings_report_each_line() -> None:
 
 def test_every_python_family_markdown_has_no_research_reference() -> None:
     """Scan every entrypoint and progressive disclosure, including new files."""
-    assert len(FAMILY) == 6
+    assert len(FAMILY) == 7
 
     documents: list[tuple[str, str]] = []
     for skill in FAMILY:

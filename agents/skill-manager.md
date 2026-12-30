@@ -31,6 +31,10 @@ Use these skills when materially relevant:
 - `skill-script-bash-writer` - Create, edit, and test Bash 3.2 scripts under `scripts/shell/` (last resort).
 - `skill-template-library` - Select skill templates, schemas, and snippets.
 
+When modifying `scripts/python/`, pair `skill-script-python-writer` with the relevant
+1–2 Python passive guides (`python-style-guide`, `python-architecture-guide`,
+`python-tooling-guide`, `python-testing-guide`).
+
 These skills are reusable guidance and workflows for this primary agent. They are not
 a canonical task assignment. Load and use as many materially relevant skills as the
 request needs, including multiple operation-class skills across one direct workflow.

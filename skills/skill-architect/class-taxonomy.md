@@ -15,7 +15,7 @@ separate modes.
 - **Delegation:** None.
 - **Steps:** Numbered execution steps in `SKILL.md`.
 - **Role:** `owner` (or `support`).
-- **Scripts:** Natural home for deterministic Python, Node/Bun, or Bash script calls.
+- **Scripts:** Natural home for deterministic Python, Bun/TypeScript, or Bash script calls.
 
 ## Delegated
 

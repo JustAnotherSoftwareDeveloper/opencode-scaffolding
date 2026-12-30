@@ -19,7 +19,7 @@ my-service/
 ├── src/
 │   ├── lib/                       # Pure, framework-agnostic domain & capability layer
 │   │   ├── __init__.py
-│   │   ├── shared/                # Domain-neutral primitives reused across capabilities
+│   │   ├── shared/                # Minimal domain-neutral primitives (greenfield user apps)
 │   │   │   ├── __init__.py        # Explicit __all__ facade
 │   │   │   ├── clock.py
 │   │   │   ├── files.py
@@ -50,6 +50,14 @@ my-service/
 Configure `hatchling` (`packages = ["src/lib", "src/api", "src/cli"]`) or native `uv_build`
 (`module-root = "src"`, `module-name = ["lib", "api", "cli"]`) so every top-level package
 under `src/` installs cleanly.
+
+### Domain-Neutral Primitives: `src/lib/shared/` vs. Named Layer 0 Packages
+
+Place domain-neutral primitives in a minimal `src/lib/shared/` package for greenfield
+user applications, or in named Layer 0 foundational packages (`lib.errors`, `lib.fs`,
+`lib.markdown`, `lib.json_schema`) when strict acyclic separation is enforced.
+Centralized `scripts/python/` enforces the named Layer 0 rule with zero `shared/`
+grab-bag.
 
 ### Exception For Publishable Libraries (PyPI / Internal Indexes)
 

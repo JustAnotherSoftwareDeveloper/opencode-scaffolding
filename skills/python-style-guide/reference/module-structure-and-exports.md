@@ -16,16 +16,21 @@ a grab-bag `utils.py`:
   `__init__.py` and declare `__all__`. External callers and sibling capabilities import
   from the package facade (`from lib.billing import Invoice, create_invoice`) instead of
   reaching into private submodules (`from lib.billing._internal import ...`).
-- **Promote shared primitives deliberately:** Move helpers to `shared/` only when they are
-  domain-neutral and reused across multiple capabilities (atomic file writes, path
-  containment, clock/ID helpers, canonical JSON formatting).
+- **Promote shared primitives deliberately:** Place domain-neutral helpers reused across
+  multiple capabilities (atomic file writes, path containment, clock/ID helpers, canonical
+  JSON formatting) in a minimal `src/lib/shared/` package for greenfield user
+  applications, or in the Layer 0 `lib.errors` module and named Layer 0 foundational
+  packages (`lib.fs`, `lib.markdown`, `lib.json_schema`) when strict acyclic separation is
+  enforced. Centralized `scripts/python/` enforces the named Layer 0 rule with zero
+  `shared/` grab-bag.
 
 ## Explicit Re-Exports Under PEP 561 (`py.typed`)
 
-Per the official Python typing specification, imported symbols inside a `py.typed` package
-are treated as **private by default** by Pyright and mypy (`--no-implicit-reexport`).
-Downstream typed callers fail with *"is not exported from module"* unless you re-export
-explicitly using one of two valid forms:
+Under **PEP 561**, `py.typed` is the typed-package marker. Per the official Python typing
+specification, imported symbols inside a `py.typed` package are treated as **private by
+default** by Pyright and mypy (`--no-implicit-reexport`). Downstream typed callers fail with
+*"is not exported from module"* unless you re-export explicitly using **PEP 484**
+redundant-alias re-exports (`from .mod import Sym as Sym`) or `__all__`:
 
 ```python
 # src/lib/billing/__init__.py
@@ -44,9 +49,9 @@ __all__ = [
 ]
 ```
 
-Redundant `as` aliases (`from .models import Invoice as Invoice`) satisfy Pyright, mypy,
-and Ruff `F401`, and pairing them with `__all__` keeps runtime `from pkg import *` and
-documentation generators aligned.
+PEP 484 redundant `as` aliases (`from .models import Invoice as Invoice`) satisfy Pyright,
+mypy, and Ruff `F401` under PEP 561 packages, and pairing them with `__all__` keeps
+runtime `from pkg import *` and documentation generators aligned.
 
 ## Import Hygiene And Submodule Shadowing
 

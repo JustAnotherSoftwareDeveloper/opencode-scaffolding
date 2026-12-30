@@ -33,4 +33,4 @@ A dependency expresses ordering and an explicit handoff: `{ "taskId": "<predeces
 - **Weak `contracts`:** `["Follow project conventions"]`
 - **Strong `contracts`:** `["init-task-packet --output-file PATH writes atomically without overwriting existing files and exits 2 if combined with --output-dir"]`
 - **Weak `verification`:** `["Run tests and check formatting"]`
-- **Strong `verification`:** `["uv run --directory scripts/python pytest tests/test_init_task_packet.py -q passes with 0 failures", "uv run --directory scripts/python ruff check src/cli/init_task_packet.py exits 0"]`
+- **Strong `verification`:** `["uv run --directory scripts/python pytest tests/integration/test_task_packets_clis.py -q passes with 0 failures", "uv run --directory scripts/python ruff check src/cli/init_task_packet.py exits 0"]`

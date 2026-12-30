@@ -13,9 +13,11 @@ frontmatter `name` field:
 - Optional supporting directories inside a skill: `reference/`, `templates/` (`.tmpl`
   non-executable templates only), `schemas/`, `snippets/`, `examples/`, `fixtures/`.
 
-Skill directories contain Markdown, metadata, schemas, and fixtures only. Never place
-executable script files (`.py`, `.ts`, `.js`, `.mjs`, `.cjs`, `.sh`, `.bash`, `.bats`)
-inside `skills/<name>/` or `skills/<name>/scripts/`.
+Skill directories contain Markdown, metadata, schemas, and fixtures only. Executable
+script files (`.py`, `.ts`, `.js`, `.mjs`, `.cjs`, `.sh`, `.bash`, `.bats`) belong
+exclusively under centralized `scripts/{python,node,shell}/`, never inside
+`skills/<name>/`, `skills/<name>/scripts/`, `agents/`, or ad-hoc repo directories (see
+[Script Offloading And Ownership](script-offloading-and-ownership.md)).
 
 ## Centralized Script Workspaces
 
@@ -26,7 +28,7 @@ stay unified:
 - **Python (default):** `scripts/python/` — `uv` + hatchling workspace with
   `src/{lib,cli}` (cohesive `src/lib/<capability>/__init__.py` packages, thin per-CLI
   `src/cli/<snake_name>.py`, and `src/cli/runtime.py`) and `tests/`.
-- **Bun + TypeScript (ecosystem-only):** `scripts/node/` — Bun + TypeScript workspace
+- **Bun/TypeScript (ecosystem-only):** `scripts/node/` — Bun/TypeScript workspace
   with `src/{lib,cli}` (`src/lib/<capability>/index.ts`, `src/lib/shared/index.ts`, thin
   per-CLI `src/cli/<kebab-name>.ts`) and `tests/`.
 - **Bash (last resort):** `scripts/shell/` — thin `Makefile`-driven macOS Bash 3.2

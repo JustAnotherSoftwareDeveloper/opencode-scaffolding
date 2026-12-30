@@ -8,7 +8,7 @@ selection:
     inputs: [Python architecture requirements, service or CLI design, container requirements]
     outputs: [enterprise Python architecture guidance]
     topics: [Python architecture, FastAPI, Click, Typer, SQLAlchemy, Alembic, Docker, OpenTelemetry, security]
-    environments: [Python application, Python service, Python CLI, Python library, Docker]
+    environments: [Python application, Python service, Python CLI, Python library, Docker, scripts/python]
     constraints: [passive reference, preserve existing brownfield architecture unless migrating]
   use_when:
     - "designing Python project structure, CLIs, web services, DB migrations, workers, observability, security, or Dockerfiles"
@@ -32,9 +32,10 @@ defaults for new projects and new capabilities.
 ## Reference Files
 
 - [Project Layout And Composition](reference/project-layout-and-composition.md) — Default
-  `src/lib/<capability>/` + `src/lib/shared/` + thin adapter layout, publishable library
-  `src/<pkg>/` namespacing, Cosmic Python (Domain, Service, Repository, Unit of Work),
-  explicit Composition Root (`bootstrap.py`), and `uv` workspace boundaries.
+  `src/lib/<capability>/` + `src/lib/shared/` (or named Layer 0 packages) + thin adapter
+  layout, publishable library `src/<pkg>/` namespacing, Cosmic Python (Domain, Service,
+  Repository, Unit of Work), explicit Composition Root (`bootstrap.py`), and `uv`
+  workspace boundaries.
 - [CLI Architecture](reference/cli-architecture.md) — Enterprise Click/Typer CLIs aligned
   with `clig.dev`: thin `src/cli/` adapters, `stdout` vs. `stderr` purity, `--output json`,
   `ExitCode(IntEnum)`, 4-tier config precedence, independent `isatty()` / `NO_COLOR`,

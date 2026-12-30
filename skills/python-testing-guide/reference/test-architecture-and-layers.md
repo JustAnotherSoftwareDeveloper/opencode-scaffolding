@@ -54,21 +54,20 @@ markers, stale `xfail`s, and hidden deprecation warnings:
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-# 1. Prevent sys.path mutation and checkout shadowing (requires installed src/ package)
-importmode = "importlib"
-# 2. Fail on unregistered @pytest.mark.* typos
+# 1. Fail on unregistered @pytest.mark.* typos
 strict_markers = true
-# 3. Fail on misspelled pytest config keys
+# 2. Fail on misspelled pytest config keys
 strict_config = true
-# 4. Fail when an @pytest.mark.xfail test unexpectedly passes (forces cleanup)
+# 3. Fail when an @pytest.mark.xfail test unexpectedly passes (forces cleanup)
 xfail_strict = true
-# 5. Elevate all warnings (including DeprecationWarning & RuntimeWarning) to errors
+# 4. Elevate all warnings (including DeprecationWarning & RuntimeWarning) to errors
 filterwarnings = [
     "error",
     # Narrow third-party exemptions only with exact message & class:
     # "ignore:...:DeprecationWarning:third_party_pkg.*",
 ]
-addopts = ["-ra", "--strict-markers", "--strict-config"]
+# 5. Prevent sys.path mutation and checkout shadowing (requires installed src/ package)
+addopts = ["-ra", "--import-mode=importlib", "--strict-markers", "--strict-config"]
 markers = [
     "unit: fast in-memory domain and service tests (no external I/O)",
     "integration: tests exercising real DB containers, HTTP seams, or subprocesses",
@@ -83,7 +82,7 @@ markers = [
   `pytest.ini`, `.pytest.ini`, `pyproject.toml` (only if `[tool.pytest.ini_options]`
   exists), `tox.ini`, or `setup.cfg`, ignoring all others. Keep pytest configuration in
   `pyproject.toml` exclusively.
-- **`importmode = "importlib"` vs. `prepend`:** Legacy `prepend` adds test directories to
+- **`--import-mode=importlib` (via `addopts`) vs. `prepend`:** Legacy `prepend` adds test directories to
   `sys.path`, causing filename collisions across `tests/unit/test_models.py` and
   `tests/integration/test_models.py` unless `__init__.py` exists everywhere. `importlib`
   eliminates `sys.path` pollution and works cleanly with `src/` layouts.

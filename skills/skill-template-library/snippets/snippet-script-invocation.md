@@ -22,8 +22,10 @@ uv run --directory ~/.config/opencode/scripts/python pytest -q
 
 - Thin per-CLI Click adapters live in `src/cli/` and are registered in `[project.scripts]`
   in `scripts/python/pyproject.toml`.
-- Shared, capability-oriented libraries live in `src/lib/<capability>/__init__.py` and
-  `src/lib/shared/__init__.py`; tests live in `tests/` (pytest, 100% unit test coverage).
+- Shared CLI transport lives in `src/cli/runtime.py`, and capability-oriented libraries
+  live in `src/lib/<capability>/__init__.py` (including named Layer 0 modules
+  `lib.errors`, `lib.fs`, `lib.markdown`, and `lib.json_schema`); tests live in `tests/`
+  (pytest, 100% unit test coverage).
 
 ## Bun + TypeScript (Ecosystem-Only)
 

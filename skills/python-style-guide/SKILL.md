@@ -41,8 +41,9 @@ When conventions disagree inside a target repository, resolve in this order:
 ## Reference Files
 
 - [Module Structure And Exports](reference/module-structure-and-exports.md) — Capability
-  package facades (`__init__.py` + `__all__`), small-file cohesion (~50–250 lines), PEP 561
-  explicit `as` re-exports, circular-import hygiene, and caller-visible naming stability.
+  package facades (`__init__.py` + `__all__`), small-file cohesion (~50–250 lines), PEP 484
+  explicit `as` re-exports for PEP 561 (`py.typed`) packages, circular-import hygiene, and
+  caller-visible naming stability.
 - [Data Modeling And Enums](reference/data-modeling-and-enums.md) — Frozen slotted
   dataclasses, `Enum`/`StrEnum`/`IntEnum`/`Flag`, discriminated unions, `TypedDict` with
   `ReadOnly`, the Boundary Pattern with Pydantic v2 (`model_validate_json`, `TypeAdapter`,

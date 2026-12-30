@@ -35,5 +35,5 @@
 Deterministic, repeatable mechanical steps belong in tested scripts under `scripts/`,
 not in fragile prose checklists. See
 [Script Offloading And Ownership](script-offloading-and-ownership.md) for offload
-criteria, the strict Python → Node → last-resort Bash escalation ladder, and task slicing
-rules.
+criteria, the strict Python → Bun/TypeScript → last-resort Bash escalation ladder, and task
+slicing rules.

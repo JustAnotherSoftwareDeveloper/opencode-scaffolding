@@ -17,9 +17,10 @@ whenever a request uses broad shorthand:
   (`python-testing-guide`). Split distinct seams into ordered slices rather than one giant
   monolith.
 - **"Add strict typing and make it pass":** Separate (1) configuring `pyright`/`mypy --strict`/
-  `ty` and Ruff `TC` rules in `pyproject.toml` (`python-tooling-guide`) from (2) annotating
-  and fixing source/tests (`python-style-guide`). On brownfield repos, plan path-scoped
-  ratcheting rather than boiling the ocean in one slice.
+  `ty` and Ruff `TC` rules in standalone `ruff.toml` (or existing `[tool.ruff]` in
+  `pyproject.toml`) (`python-tooling-guide`) from (2) annotating and fixing source/tests
+  (`python-style-guide`). On brownfield repos, plan path-scoped ratcheting rather than
+  boiling the ocean in one slice.
 - **"Migrate to `uv`":** Separate (1) replacing manifest/lockfile/CI commands (`pyproject.toml`,
   PEP 735 `[dependency-groups]`, `uv.lock`, GitHub Actions) (`python-tooling-guide`) from
   (2) switching build backend (`hatchling`/`uv_build`) or Dockerfiles (`python-architecture-guide`).
@@ -72,3 +73,45 @@ Populate `planningContext.sharedContracts` and per-task `contracts` with concret
 - **Runnable Verification Commands:** Exact repo-root commands (`uv run ruff format --check .`,
   `uv run ruff check .`, `uv run pyright` or `mypy`, `uv run pytest ...`, `uv lock --check`,
   `uv build` + clean-venv smoke test) with explicit pass criteria.
+
+## What `scripts/python/` Contracts Must Pin
+
+Apply after `skill-architect` selects Python (see `SKILL.md` authority split). Pin these
+workspace-specific contracts in `planningContext.sharedContracts` and per-task `contracts`:
+
+- **Runtime, Typing, And Toolchain Baselines:** `requires-python = ">=3.12"`, standalone
+  `ruff.toml`, strict `pyrightconfig.json` (`"typeCheckingMode": "strict"`,
+  `"include": ["src", "tests"]`), and `hatchling` build backend.
+- **Frozen CLI Contracts:** Exact kebab-case command name, arguments and options,
+  `stdout` machine-output format (and JSON schema if emitted) vs. `stderr` diagnostics,
+  and `ExitCode` mappings owned by `src/cli/runtime.py` (`OutputFormat`, error formatting,
+  exit status codes). State which existing flags, payloads, and packaged schema paths must
+  remain unchanged.
+- **Named Layer 0 And Acyclic Package Boundaries:** Which existing Layer 0 module and
+  packages (`lib.errors`, `lib.fs`, `lib.markdown`, `lib.json_schema`) and domain
+  capabilities under `scripts/python/src/lib/<capability>/` are reused or extended. Enforced
+  via `ruff.toml` `TID251` (`lib.shared`, `yaml.load`, `pkg_resources` bans) and
+  `tests/contract/test_architecture_boundaries.py` (full Layer 0–4 acyclic matrix,
+  `shared`/`utils`/`helpers`/`common` grab-bag ban, facade-only imports, and
+  `click`/`yaml`/`jsonschema` isolation). Use explicit PEP 484 `__init__.py` re-exports
+  (`from .mod import Sym as Sym` and `__all__`; `src/lib/py.typed` provides the PEP 561
+  marker), with zero `click` imports and zero `SystemExit()`/`print()` calls inside
+  `src/lib/`.
+- **Entry-Point Registration And Dependencies:** Exact `[project.scripts]` mapping in
+  `scripts/python/pyproject.toml` (`<kebab-name> = "cli.<snake_name>:main"`), fixed
+  `[tool.hatch.build.targets.wheel]` `packages = ["src/cli", "src/lib"]`, and explicit
+  authorization for any new third-party dependency beyond the current `pyproject.toml` set.
+- **Test Classification And 100% Unit Branch Coverage:** Every test carries exactly one
+  primary marker (`@pytest.mark.unit`, `@pytest.mark.integration`, or
+  `@pytest.mark.contract`) enforced by `scripts/python/tests/conftest.py`. Focused runs
+  pass `--no-cov`; the unit gate runs with `--import-mode=importlib` and enforces
+  `--cov-fail-under=100` branch coverage over `cli` and `lib`.
+- **Verification Commands (Repo Root):** Cite `make check-python` for full close-out or
+  the exact `--directory scripts/python` commands (`uv run --directory scripts/python ruff
+  format --check src tests`, `ruff check src tests`, `pyright`,
+  `COVERAGE_FILE=.coverage.unit uv run --directory scripts/python pytest -c pyproject.toml
+  -o addopts= --import-mode=importlib tests -m unit --cov=cli --cov=lib
+  --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100 -q`,
+  `pytest -q`, and `<kebab-name> --help` exiting `0`). Always use `--directory
+  scripts/python` rather than `--project scripts/python` for pytest so unrelated repo tests
+  are not collected.

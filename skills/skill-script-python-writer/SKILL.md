@@ -5,69 +5,56 @@ selection:
   role: owner
   tags:
     actions: [create Python script, edit Python script, refactor Python script, write Python script tests]
-    inputs: [Python script requirements, existing scripts/python script]
+    inputs: [Python script requirements, existing helper script]
     outputs: [cohesive Python capability library, thin Click CLI, 100% branch-covered pytest suite]
-    topics: [OpenCode skill scripts, Python CLI automation, scripts/python]
+    topics: [OpenCode skill scripts, Python CLI automation]
     environments: [scripts/python, uv, pytest]
-    constraints: [centralized scripts/python workspace, 100% unit branch coverage]
+    constraints: [centralized workspace, 100% unit branch coverage]
   use_when:
     - "a deterministic helper script or capability library under scripts/python/ must be created, edited, refactored, or tested"
   not_for:
     - "general user Python applications, libraries, or services outside scripts/python/ (use enterprise-python-writer)"
     - "scripts requiring Node/remark/TypeScript APIs (use skill-script-node-writer)"
+    - "pure multi-slice planning without code edits (use python-domain-planning)"
+    - "last-resort Bash 3.2 helpers under scripts/shell/ (use skill-script-bash-writer)"
 class: operation
 ---
 
 # Deterministic Python Script Implementation And Testing
 
 Build, edit, refactor, or test deterministic Python helper scripts and capability
-libraries under centralized `scripts/python/`. This skill extends the main Python skill
-family with OpenCode's centralized script workspace contracts; one owner delivers the
-`src/lib/` capability modules, thin `src/cli/` adapter, `pyproject.toml` registration,
-and 100% unit branch coverage end-to-end.
+libraries under centralized `scripts/python/`. This operational branch of the Python
+skill family owns OpenCode's workspace deltas; place all executable `.py` helper scripts
+exclusively in `scripts/python/`, never inside `skills/<name>/` or ad-hoc folders.
 
-All executable Python helper scripts live exclusively in centralized `scripts/python/` —
-never place `.py` scripts inside `skills/<name>/` or ad-hoc repo folders.
+## Guide Selection By Slice
 
-## Inherited Python Skill Family
+Load only the 1–2 passive Python guides matching the active slice (within the 0–3
+documentation budget). Never load all four guides at once.
 
-This skill stays intentionally thin and inherits all general Python engineering standards
-from the four orthogonal passive guides in the Python skill family. Load the guide(s)
-matching the slice via the `skill` tool rather than inventing local conventions:
+- **New capability (`src/lib/`):** `python-style-guide`, `python-architecture-guide`
+- **Thin CLI + `[project.scripts]`:** `python-architecture-guide`,
+  `python-tooling-guide` (swap in `python-testing-guide` for contract or integration
+  harnesses)
+- **Feature, bugfix, or refactor:** `python-style-guide` (add
+  `python-architecture-guide` when changing Layer 0 boundaries or CLI contracts)
+- **Schema or boundary hardening:** `python-architecture-guide`, `python-style-guide`
+  (or `python-testing-guide`, `python-style-guide` for test coverage)
+- **Tests and fixtures:** `python-testing-guide` (add `python-style-guide` or
+  `python-tooling-guide`)
+- **Tooling, packaging, or gates:** `python-tooling-guide` (add `python-style-guide`
+  when remediating lint or type findings)
 
-- **`python-style-guide`:** Code-level craft — module facades (`__init__.py` + PEP 561
-  `as` re-exports + `__all__`), frozen slotted dataclasses, Pydantic v2 edge validation,
-  `StrEnum`/`NewType`/discriminated unions, typed domain exceptions with `from exc`,
-  88-character Google-style docstrings (`D400`/`D401`/`D404`, no Sphinx reST markup),
-  sparse why-only comments, code-level pytest craft, and anti-LLM-slop rules.
-- **`python-architecture-guide`:** System architecture — cohesive `src/lib/<capability>/`
-  packages, thin `src/cli/` adapters, Hexagonal `Protocol` seams + constructor DI,
-  explicit composition root, stdout/stderr purity, `ExitCode(IntEnum)`, and OWASP/path
-  safety.
-- **`python-tooling-guide`:** Toolchain and packaging — `uv` lifecycle, standalone 88-char
-  `ruff.toml` with the full enterprise ruleset, strict `pyright`, `hatchling` wheel
-  packaging, `py.typed`, and clean-venv verification.
-- **`python-testing-guide`:** Test architecture — `tests/{unit,integration,contract,fakes}/`
-  layers, verified fakes over unowned-internal mocks, strict `pyproject.toml` pytest
-  config (`--import-mode=importlib`, `strict_markers`, `strict_config`, `xfail_strict`,
-  `filterwarnings = ["error"]`), and honest branch coverage (`branch = true`,
-  `exclude_also`).
-
-This skill owns only the workspace-specific deltas for `scripts/python/`.
+For multi-slice planning and contract pinning, see
+`python-domain-planning -> #quick-workflow-routing` and
+`python-domain-planning -> reference/workflow-routes.md`. Offload criteria and runtime
+escalation (Python vs. Bun/TypeScript vs. Bash) belong to `skill-architect`.
 
 ## Inputs And Blocked Conditions
 
-Infer create, edit, or test-only work from the request and repository state — do not
-require a separate mode flag. Establish:
-
-- **Target identity:** Kebab-case CLI entry point (e.g., `check-skill`) or existing
-  capability package under `scripts/python/src/lib/` or `src/cli/`.
-- **Requested behavior:** What the capability or CLI must compute, validate, transform,
-  or test, plus any frozen CLI/JSON/exit-code or schema contracts that must remain stable.
-- **I/O and dependencies:** Arguments, options, stdin/file inputs, stdout/stderr formats,
-  exit codes, and any dependency beyond the current `scripts/python/pyproject.toml` set.
-
-Return `BLOCKED:` only for genuinely missing required inputs or conflicts:
+Infer create, edit, or test-only work from the request and repository state. Establish
+the target CLI or `src/lib/` package, requested behavior and frozen contracts, and I/O
+or dependency needs. Return `BLOCKED:` only for genuinely missing inputs or conflicts:
 
 - `BLOCKED: Missing target identity — specify the CLI or library under scripts/python/.`
 - `BLOCKED: Missing requested behavior — specify the behavior or test change required.`
@@ -76,85 +63,62 @@ Return `BLOCKED:` only for genuinely missing required inputs or conflicts:
 
 ## Procedure
 
-1. **Audit existing `src/lib/` capabilities and frozen contracts first.** Inspect
-   `scripts/python/pyproject.toml`, `ruff.toml`, `pyrightconfig.json`, existing
-   foundational and domain packages under `src/lib/`, `src/cli/`, and `tests/`. Reuse
-   existing foundational packages (`lib.fs`, `lib.markdown`, `lib.json_schema`) and domain
-   capabilities instead of duplicating parsers or creating per-CLI silos. Preserve all
-   unrelated CLI flags, stdout payloads, exit codes, and packaged schema paths.
-2. **Design cohesive capability packages without a `shared/` grab-bag.** Organize code
-   into named foundational packages and cohesive domain packages under
-   `src/lib/<capability>/` with explicit PEP 561 `__init__.py` facades (`__all__`),
-   strict acyclic dependencies, and focused modules (~50–250 lines, split around ~300).
-   Keep CLI transport concerns (`ExitCode`, error formatting, JSON serialization) in
-   `src/cli/runtime.py` and one thin Click adapter per CLI in `src/cli/<snake_name>.py`
-   (≤ 80–120 lines). Consult
+1. **Audit existing capabilities and frozen contracts.** Inspect
+   `scripts/python/pyproject.toml`, `ruff.toml`, `pyrightconfig.json`, `src/cli/runtime.py`,
+   and existing `src/lib/` packages. Reuse `lib.fs`, `lib.markdown`, and `lib.json_schema`
+   instead of duplicating primitives; preserve unrelated flags, stdout shapes, exit codes,
+   and packaged schema paths.
+2. **Design cohesive capability packages and thin adapters.** Keep domain logic in
+   acyclic `src/lib/<capability>/` packages with explicit PEP 484 `__init__.py` facades
+   (no `shared/` grab-bag). Consult
    [Architecture And Libraries](reference/architecture-and-libraries.md) and
    [CLI Contract](reference/cli-contract.md).
-3. **Implement strictly typed, pure library modules and thin CLI adapters.** Apply
-   `python-style-guide` and `python-architecture-guide`: validate untrusted inputs at
-   boundaries (Pydantic v2 or explicit schema checks), pass frozen slotted dataclasses
-   and `StrEnum`s internally, keep `src/lib/` free of `click`, `SystemExit`, and
-   `print()`, inject clocks/I/O via `Protocol` where needed, and resolve packaged assets
-   via `importlib.resources` (or explicit root override).
+3. **Implement pure `src/lib/` modules and thin Click adapters.** Validate inputs at
+   boundaries, keep `src/lib/` free of `click`, `SystemExit`, and `print()`, and route
+   CLI exit codes, JSON encoding, and `OutputFormat` through `src/cli/runtime.py`.
 4. **Reconcile `pyproject.toml` registration.** Register every CLI under
    `[project.scripts]` as `<kebab-name> = "cli.<snake_name>:main"` and run
-   `uv sync --directory scripts/python`. `packages = ["src/cli", "src/lib"]` stays fixed
-   so new `src/lib/<capability>/` packages require no build-table edits. Do not add
-   unapproved third-party dependencies.
-5. **Write layered unit (100% branch coverage), contract, and integration tests.** Organize
-   tests under `tests/{unit,integration,contract,fakes,helpers}/` matching
-   `python-testing-guide`. Give every test exactly one primary classification marker
-   (`@pytest.mark.unit`, `@pytest.mark.integration`, or `@pytest.mark.contract`). Prefer
-   real pure-core calls, `tmp_path`, and verified fakes over mocking `Path`/`os` or
-   third-party internals. Consult
-   [Testing And Coverage](reference/testing-and-coverage.md).
-6. **Run the full verification ladder.** Execute from the repo root using `--directory`
-   (or `make check-python`):
+   `uv sync --directory scripts/python`. Keep `packages = ["src/cli", "src/lib"]` fixed.
+5. **Write layered tests at 100% unit branch coverage.** Organize suites under
+   `tests/{unit,integration,contract,fakes,helpers}/` with one classification marker per
+   test. Consult [Testing And Coverage](reference/testing-and-coverage.md).
+6. **Run the verification ladder.** Execute from the repository root (or run
+   `make check-python` plus `--help` for touched CLIs):
    - `uv run --directory scripts/python ruff format --check src tests`
    - `uv run --directory scripts/python ruff check src tests`
    - `uv run --directory scripts/python pyright`
    - `uv run --directory scripts/python pytest --no-cov <affected-test-files>`
-   - `COVERAGE_FILE=.coverage.unit uv run --directory scripts/python pytest -c pyproject.toml -o addopts= tests -m unit --cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100`
+   - Unit branch coverage gate: run the exact `COVERAGE_FILE=.coverage.unit` command in
+     [Testing And Coverage](reference/testing-and-coverage.md)
    - `uv run --directory scripts/python pytest -q`
-   - `uv run --directory scripts/python <script-name> --help` (for every touched CLI;
-     exits `0`)
-   Fix failures within scope. Report `PARTIAL` only if an external environment blocker or
-   pre-existing unrelated failure prevents a clean pass.
+   - `uv run --directory scripts/python <script-name> --help` (exits `0`)
 
 ## Gotchas
 
-- **No legacy `src/lib/shared/` grab-bag:** Promote cross-cutting technical primitives into
-  named foundational capabilities (`lib.fs`, `lib.markdown`, `lib.json_schema`) and keep
-  CLI transport (`ExitCode`, stderr formatting) in `src/cli/runtime.py`.
-- **No Sphinx/reST markup in docstrings:** Follow `python-style-guide -> reference/docstrings-and-comments.md`
-  strictly — 88-char Google docstrings (`D400`/`D401`/`D404`), plain names or single
-  backticks, attribute-style `@property` phrasing, and sparse why-only comments.
-- **Always use `--directory scripts/python` for pytest:** Running `uv run --project
-  scripts/python pytest` from the repo root can collect unrelated tests outside
-  `scripts/python/`.
-- **Mandatory single test classification:** `scripts/python/tests/conftest.py` enforces
-  that every test carries exactly one of `unit`, `integration`, or `contract`.
-- **Pass `--no-cov` on focused pytest runs:** Default `addopts` enforces a repo-wide
-  100% floor that fails single-file runs unless `--no-cov` is passed.
-- **Strict Pyright checks both `src` and `tests`:** Annotate test helpers cleanly, use
-  PEP 561 explicit `as` re-exports in every `src/lib/<capability>/__init__.py`, and never
-  suppress diagnostics with unchecked `Any` or unnecessary `# type: ignore`.
+- **Zero `src/lib/shared/` grab-bag:** Place domain-neutral primitives in Layer 0 module
+  `lib.errors` or packages (`lib.fs`, `lib.markdown`, `lib.json_schema`);
+  `tests/contract/test_architecture_boundaries.py` enforces banned names and Layer 0–4
+  rules, while `ruff.toml` (`TID251`) additionally bans `lib.shared`.
+- **Use `--directory scripts/python` for pytest:** Passing `--project scripts/python`
+  from the repo root can collect unrelated tests outside `scripts/python/`.
+- **Single test marker enforced:** `tests/conftest.py` fails collection if any test
+  lacks exactly one of `unit`, `integration`, or `contract`.
+- **Focused runs need `--no-cov`:** Default `addopts` enforces a repo-wide 100% floor.
+- **Keep `--import-mode=importlib` after `-o addopts=`:** Clearing `addopts` drops the
+  configured import mode unless passed explicitly (matching root `Makefile`).
 
 ## Expected Output
 
 Return the canonical worker result envelope (`schemas/worker-result.schema.json`) with a
-concise `## Deliverable` listing files created or edited under `scripts/python/`, any
-`pyproject.toml` registration or CLI contract changes, and the exact verification
-commands run with pass/fail results.
+concise `## Deliverable` listing edited `scripts/python/` paths, `pyproject.toml` or
+CLI contract changes, and exact verification commands with observed results.
 
 ## References
 
-- [Architecture And Libraries](reference/architecture-and-libraries.md) — Centralized
-  `src/{lib,cli}` topology, layered zero-`shared/` capability boundaries, deterministic
-  automation invariants, and workspace toolchain deltas.
-- [CLI Contract](reference/cli-contract.md) — Thin Click 8.4 adapter rules, `cli.runtime`
-  exit codes, stdout/stderr purity, and a compliant capability + CLI example.
+- [Architecture And Libraries](reference/architecture-and-libraries.md) — Workspace
+  `src/{lib,cli}` tree, acyclic Layer 0–4 boundaries, deterministic invariants, and
+  1-hop Python guide pointers.
+- [CLI Contract](reference/cli-contract.md) — Thin Click adapter rules, `cli.runtime`
+  exports, stdout/stderr purity, exit codes, and a compact idiomatic example.
 - [Testing And Coverage](reference/testing-and-coverage.md) — `conftest.py` marker
-  enforcement, layered `tests/` layout, Click 8.2+ `CliRunner` stream separation, and the
-  100% unit branch coverage gate.
+  enforcement, Click 8.2+ stream separation, and the 100% unit branch coverage command.

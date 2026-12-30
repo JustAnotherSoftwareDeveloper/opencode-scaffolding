@@ -38,9 +38,10 @@ with exact exit codes and compact stdout.
 Split reviews and pipelines into a **deterministic script front-end** plus a **focused
 LLM judgment pass**:
 
-- `check-skill` enforces mechanical rules (`FM-001` through `TABLE-001`) deterministically
-  in milliseconds so `skill-reviewer` spends its full context window on disclosure
-  judgment, trigger discrimination, and instruction clarity.
+- `check-skill` enforces mechanical rules (`FM-001` through `TABLE-001`, with `ROUTE-001`
+  warning-only unless listed in `REQUIRE`) deterministically in milliseconds so
+  `skill-reviewer` spends its full context window on disclosure judgment, trigger
+  discrimination, and instruction clarity.
 - `plan-audit` catches structural, manifest, schema, DAG, and traceability defects before
   the auditor evaluates architectural soundness.
 - `init-task-packet` and `validate-task-structure` enforce packet schemas atomically so
@@ -48,18 +49,17 @@ LLM judgment pass**:
 
 ## Strict Runtime Escalation Ladder
 
-Choose the lowest-risk runtime that satisfies the job. Do not pick a weaker runtime out
-of habit.
+Choose the lowest-risk runtime that satisfies the job.
 
-1. **Python (`skill-script-python-writer`) — Default for ~90% of scripts.**
+1. **Python (`skill-script-python-writer`) — Default runtime.**
    Use Python first for YAML, JSON, TOML, JSON Schema, filesystem traversal, atomic state
    files, text/regex transforms, and orchestrating external CLIs (`subprocess.run` with
    argv lists is safer, easier to quote, and easier to test than shell pipelines).
-2. **Bun + TypeScript (`skill-script-node-writer`) — Ecosystem-only.**
+2. **Bun/TypeScript (`skill-script-node-writer`) — Ecosystem-only.**
    Use Bun/TypeScript *only* when core logic depends on an npm/JS ecosystem library
    without a clean Python equivalent (such as `remark`/`mdast`/`unist`, the TypeScript
-   compiler API, or JS/TS AST parsers). Never choose Node/Bun for general JSON, file, or
-   CLI automation.
+   compiler API, or JS/TS AST parsers). Never choose Bun/TypeScript for general JSON, file,
+   or CLI automation.
 3. **Bash (`skill-script-bash-writer`) — Last resort only.**
    Use Bash *only* when Python and Bun/TypeScript genuinely cannot fit — thin `Makefile`
    or shell-hook glue, or bare-shell environment probes where `uv`/Python cannot be
@@ -67,7 +67,7 @@ of habit.
    write Bash; wrap them in Python unless bare-shell execution is required. Maintain
    macOS Bash 3.2 compatibility.
 
-## Centralized-Only Placement And Shared-By-Default Architecture
+## Centralized-Only Placement And Centralized-Library Architecture
 
 ### Centralized Package Roots Only (No Stray Scripts)
 
@@ -75,7 +75,7 @@ All executable helper scripts must live exclusively in one of the three centrali
 runtime workspaces:
 
 - `scripts/python/` (`uv` + hatchling package)
-- `scripts/node/` (Bun + TypeScript workspace)
+- `scripts/node/` (Bun/TypeScript workspace)
 - `scripts/shell/` (thin `Makefile`-driven Bash 3.2 workspace)
 
 **Forbidden:** Do not place executable `.py`, `.ts`, `.js`, `.mjs`, `.cjs`, `.sh`,
@@ -96,16 +96,15 @@ Python and Bun/TypeScript workspaces are engineered as extensible packages with 
 - **`src/lib/` — Expansive, cohesive capability layer:** Organized by reusable
   domain and technical capabilities (`src/lib/<capability>/__init__.py` with explicit
   `__all__` in Python; `src/lib/<capability>/index.ts` with explicit named re-exports in
-  Bun/TS). In Python, give cross-cutting primitives named foundational packages
+  Bun/TypeScript). In Python, give cross-cutting primitives named foundational packages
   (`lib.fs`, `lib.markdown`, `lib.json_schema`) instead of a catch-all `shared/`
-  grab-bag; in Bun/TS, keep `src/lib/shared/` strictly minimal. Do not mirror CLI names
-  1:1 into isolated per-CLI silos — extend or compose existing `src/lib/` capabilities
-  first so multiple CLIs share one tested source of truth.
+  grab-bag; in Bun/TypeScript, keep `src/lib/shared/` strictly minimal. Do not mirror CLI
+  names 1:1 into isolated per-CLI silos — extend or compose existing `src/lib/`
+  capabilities first so multiple CLIs share one tested source of truth.
 - **Small-file hygiene (no monoliths):** Keep capability and shared modules focused and
-  single-responsibility (~50–250 lines per file). Treat ~300 lines as a split trigger
-  before a module grows into a monolith — never ship 500–1,000+ line script files. Split
-  test files to mirror capability submodules rather than dumping everything into one
-  oversized test file.
+  single-responsibility (~50–250 lines per file). Treat ~300 lines as a split trigger so
+  modules stay well below monolith size. Split test files to mirror capability submodules
+  rather than dumping everything into one oversized test file.
 
 ### Thin Shell Model (`scripts/shell/`)
 
@@ -126,13 +125,22 @@ hierarchy — if a task needs multi-file libraries or rich parsing, escalate to 
      100% unit-coverage gate via `skill-script-<runtime>-writer`.
   2. Wire or update the consuming skill via `skill-factory` and verify with
      `make check-skill`.
-- **Passive language-domain delegation:** `skill-script-python-writer` extends the full
-  Python skill family (`python-style-guide`, `python-architecture-guide`,
-  `python-tooling-guide`, `python-testing-guide`), and `skill-script-node-writer` defers
-  general TypeScript/Bun conventions to `typescript-style-guide`,
-  `typescript-tooling-guide`, and `typescript-testing-guide`. Both own only OpenCode's
-  centralized workspace contracts. Workers or planners may attach references alongside
-  the script writer within the standard 0–3 documentation budget.
+- **Offload and escalation authority:** `skill-architect` retains ownership of
+  script-offloading criteria, centralized-only placement under `scripts/{python,node,shell}/`,
+  and the Python → Bun/TypeScript → Bash runtime escalation ladder. Once Python is selected,
+  `python-domain-planning` owns vertical slicing, contract pinning, and slice-to-guide
+  routing.
+- **Passive language-domain delegation:** `skill-script-python-writer` is the
+  centralized-script operational branch of the Python skill family (paired with
+  `enterprise-python-writer` for user projects) and owns only OpenCode's `scripts/python/`
+  workspace contracts. Route each Python script slice to **1–2 passive Python guides**
+  (`python-style-guide`, `python-architecture-guide`, `python-tooling-guide`,
+  `python-testing-guide`) via `python-domain-planning -> #quick-workflow-routing` and
+  `python-domain-planning -> reference/workflow-routes.md` rather than attaching all four
+  at once. `skill-script-node-writer` defers general TypeScript/Bun conventions to
+  `typescript-style-guide`, `typescript-tooling-guide`, and `typescript-testing-guide`
+  and owns only OpenCode's centralized `scripts/node/` workspace contracts. Keep attached
+  references within the standard 0–3 documentation budget.
 - **Hard boundary vs. user codebases:** `skill-script-*-writer` owns only OpenCode's
   centralized automation under `scripts/{python,node,shell}/`. External user projects
   belong to `enterprise-python-writer`, `enterprise-typescript-writer`,
@@ -143,15 +151,22 @@ hierarchy — if a task needs multi-file libraries or rich parsing, escalate to 
 ## Verification Evidence Required To Close Script Tasks
 
 All three runtimes require **100% unit test coverage** plus clean lint/type checks across
-both source and tests:
+both source and tests. Run the canonical root `Makefile` target for the affected runtime
+(or `make check-scripts` for all three) plus the registered CLI `--help`:
 
-- **Python (`scripts/python/`):** `uv run --directory scripts/python ruff format --check src tests`,
-  `ruff check src tests`, `pyright` (over `src` and `tests`), strict **100% unit
-  coverage** (`-m unit --cov=cli --cov=lib --cov-fail-under=100`), full `pytest -q`, and
-  registered CLI `--help`.
-- **Bun + TypeScript (`scripts/node/`):** `bun run --cwd scripts/node typecheck`
-  (`tsc --noEmit` over `src/` and `tests/`), `lint` (Biome over `src/` and `tests/`),
-  strict **100% unit coverage** (`test:unit:coverage`), full `test`, and registered CLI
-  `--help`.
-- **Bash (`scripts/shell/`):** `make -C scripts/shell check` (`shellcheck`, `shfmt -d`,
-  `bats` over unified `tests/`, and **100% `bashcov` line coverage**) and CLI `--help`.
+- **Python (`scripts/python/`):** `make check-python` — runs
+  `uv run --directory scripts/python ruff format --check src tests`,
+  `uv run --directory scripts/python ruff check src tests`,
+  `uv run --directory scripts/python pyright`, strict **100% unit branch coverage**
+  (`COVERAGE_FILE=.coverage.unit uv run --directory scripts/python pytest -c pyproject.toml -o addopts= --import-mode=importlib tests -m unit --cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100 -q`),
+  and full `uv run --directory scripts/python pytest -q`. Verify registered CLI `--help`;
+  see `skill-script-python-writer` for runtime specifics.
+- **Bun/TypeScript (`scripts/node/`):** `make check-node` — runs
+  `bun run --cwd scripts/node typecheck`, `bun run --cwd scripts/node lint`, strict
+  **100% unit coverage** (`bun run --cwd scripts/node test:unit:coverage`), and full
+  `bun run --cwd scripts/node test`. Verify registered CLI `--help`; see
+  `skill-script-node-writer` for runtime specifics.
+- **Bash (`scripts/shell/`):** `make check-shell` (delegates to
+  `make -C scripts/shell check`) — runs `shellcheck`, `shfmt -d`, `bats` over unified
+  `tests/`, and **100% `bashcov` line coverage**. Verify CLI `--help`; see
+  `skill-script-bash-writer` for runtime specifics.
