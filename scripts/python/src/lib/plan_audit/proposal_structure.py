@@ -2,24 +2,22 @@
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Final
 
 from lib.fs import FileBoundaryError, FileReadError, read_utf8_text
-from lib.markdown import (
-    FrontmatterError,
-    extract_headings,
-    extract_section_body,
-    parse_frontmatter,
-)
+from lib.markdown import FrontmatterError, extract_section_body, parse_frontmatter
 
-from .models import (
-    AuditStatus,
-    CheckFamily,
-    CheckResult,
-    FindingStatus,
-    make_diagnostic,
-    rollup_status,
+from .diagnostics import make_diagnostic, rollup_status
+from .models import AuditStatus, CheckFamily, CheckResult, FindingStatus
+from .proposal_dto import (
+    REQUIRED_FRONTMATTER,
+    VALID_READINESS,
+    validate_proposal_frontmatter_dto,
+)
+from .proposal_headings import (
+    REQUIRED_H2S,
+    check_proposal_headings,
+    extract_blocking_evidence_gaps,
 )
 from .proposal_sources import check_proposal_sources
 
@@ -28,139 +26,138 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from .models import AuditDiagnostic, ManifestEntry
+    from .proposal_dto import ProposalFrontmatterDTO
 
 PROPOSAL_CHECK_NAME: Final[str] = "Proposal baseline and source integrity"
 
-REQUIRED_FRONTMATTER: Final[tuple[str, ...]] = (
-    "title",
-    "slug",
-    "created",
-    "created-at",
-    "status",
-    "readiness",
-    "source-documents",
-)
-VALID_READINESS: Final[tuple[str, ...]] = (
-    "not-ready",
-    "review-ready",
-    "decision-ready",
-)
-REQUIRED_H2S: Final[tuple[str, ...]] = (
-    "Table of Contents",
-    "Recommendation",
-    "Technical Rationale",
-    "Questions",
-    "Options Considered",
-    "Implementation Details",
-    "Verification Criteria",
-    "Sources",
-)
-
-_BULLET_PREFIX: Final[re.Pattern[str]] = re.compile(r"^\s*[-*]\s*")
-_NON_BLOCKING_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"\b(?:does not|doesn't|not)\s+block\b.*\b(?:decision|readiness)\b"
-)
+__all__ = [
+    "PROPOSAL_CHECK_NAME",
+    "REQUIRED_FRONTMATTER",
+    "REQUIRED_H2S",
+    "VALID_READINESS",
+    "check_proposal",
+    "check_proposal_headings",
+    "extract_blocking_evidence_gaps",
+]
 
 
-def extract_blocking_evidence_gaps(questions_body: str) -> tuple[str, ...]:
-    """Extract blocking `Evidence Gap:` items from a proposal Questions section.
-
-    Ignores blank items, explicit `None` markers, and items annotated as
-    non-blocking for decision or readiness.
-
-    Args:
-        questions_body: Raw Markdown body of the `## Questions` section.
-
-    Returns:
-        Immutable tuple of blocking evidence-gap descriptions in document order.
-    """
-    gaps: list[str] = []
-    for line in questions_body.splitlines():
-        stripped = _BULLET_PREFIX.sub("", line).strip()
-        if not stripped.startswith("Evidence Gap:"):
-            continue
-        payload = stripped.removeprefix("Evidence Gap:").strip()
-        lowered = payload.lower()
-        if not payload or lowered in ("none", "none."):
-            continue
-        if _NON_BLOCKING_PATTERN.search(lowered) or "non-blocking" in lowered:
-            continue
-        gaps.append(payload)
-    return tuple(gaps)
-
-
-def check_proposal_headings(proposal_body: str) -> tuple[AuditDiagnostic, ...]:
-    """Validate canonical H2 uniqueness, presence, ordering, and optional placement.
-
-    Args:
-        proposal_body: PROPOSAL.md body text outside YAML frontmatter.
-
-    Returns:
-        Immutable tuple of heading-structure diagnostics.
-    """
-    diagnostics: list[AuditDiagnostic] = []
-    h2s = [heading.title for heading in extract_headings(proposal_body, level=2)]
-    seen: set[str] = set()
-    for heading in h2s:
-        if heading in seen:
-            diagnostics.append(
-                make_diagnostic(
-                    CheckFamily.PROPOSAL,
-                    FindingStatus.FAIL,
-                    "DUPLICATE-H2",
-                    f"PROPOSAL.md:## {heading}",
-                    "unique H2 headings",
-                    f"duplicate '{heading}'",
-                    "proposal structure is ambiguous",
-                )
-            )
-        seen.add(heading)
-
-    missing = [heading for heading in REQUIRED_H2S if heading not in h2s]
-    diagnostics.extend(
-        make_diagnostic(
-            CheckFamily.PROPOSAL,
-            FindingStatus.FAIL,
-            "H2-MISSING",
-            "PROPOSAL.md",
-            f"required H2 '## {heading}'",
-            "missing",
-            "proposal baseline is missing a required section",
+def _load_proposal_text(
+    proposal_dir: Path,
+) -> tuple[str | None, AuditDiagnostic | None, str | None]:
+    proposal_md = proposal_dir / "PROPOSAL.md"
+    if not proposal_md.is_file() or proposal_md.is_symlink():
+        return (
+            None,
+            make_diagnostic(
+                CheckFamily.PROPOSAL,
+                FindingStatus.BLOCKED,
+                "PROPOSAL-MISSING",
+                "PROPOSAL.md",
+                "regular PROPOSAL.md in proposalDir",
+                "missing or symlink",
+                "proposal baseline is unavailable",
+            ),
+            "PROPOSAL.md is missing from proposalDir",
         )
-        for heading in missing
-    )
-    if missing:
-        return tuple(diagnostics)
+    try:
+        return read_utf8_text(proposal_md, root=proposal_dir), None, None
+    except (FileReadError, FileBoundaryError, UnicodeDecodeError) as exc:
+        return (
+            None,
+            make_diagnostic(
+                CheckFamily.PROPOSAL,
+                FindingStatus.BLOCKED,
+                "PROPOSAL-UNREADABLE",
+                "PROPOSAL.md",
+                "readable UTF-8 PROPOSAL.md in proposalDir",
+                str(exc),
+                "proposal baseline cannot be read as UTF-8",
+            ),
+            "PROPOSAL.md cannot be read as UTF-8",
+        )
 
-    positions = [h2s.index(heading) for heading in REQUIRED_H2S]
-    if positions != sorted(positions):
+
+def _parse_frontmatter_section(
+    text: str,
+    diagnostics: list[AuditDiagnostic],
+) -> tuple[Mapping[str, object], ProposalFrontmatterDTO | None, str]:
+    try:
+        fm_result = parse_frontmatter(text)
+    except FrontmatterError as exc:
         diagnostics.append(
             make_diagnostic(
                 CheckFamily.PROPOSAL,
                 FindingStatus.FAIL,
-                "H2-ORDER",
+                "FRONTMATTER-INVALID",
                 "PROPOSAL.md",
-                " -> ".join(REQUIRED_H2S),
-                " -> ".join(h2s),
-                "proposal H2 sections are out of canonical order",
+                "valid YAML frontmatter mapping",
+                str(exc),
+                "proposal metadata cannot be verified",
             )
         )
-    q_idx = h2s.index("Questions")
-    opt_idx = h2s.index("Options Considered")
-    for idx, heading in enumerate(h2s):
-        if heading not in REQUIRED_H2S and not (q_idx < idx < opt_idx):
+        return {}, None, text
+    if fm_result.data is None:
+        diagnostics.append(
+            make_diagnostic(
+                CheckFamily.PROPOSAL,
+                FindingStatus.FAIL,
+                "FRONTMATTER-INVALID",
+                "PROPOSAL.md",
+                "valid YAML frontmatter mapping",
+                "missing opening --- frontmatter delimiter",
+                "proposal metadata cannot be verified",
+            )
+        )
+        return {}, None, fm_result.body
+    dto, dto_error = validate_proposal_frontmatter_dto(fm_result.data)
+    if dto_error is not None:
+        diagnostics.append(
+            make_diagnostic(
+                CheckFamily.PROPOSAL,
+                FindingStatus.FAIL,
+                "FRONTMATTER-INVALID",
+                "PROPOSAL.md",
+                "valid ProposalFrontmatterDTO",
+                dto_error,
+                "proposal metadata types failed validation",
+            )
+        )
+    return fm_result.data, dto, fm_result.body
+
+
+def _check_frontmatter_fields(
+    fm_data: Mapping[str, object],
+    dto: ProposalFrontmatterDTO | None,
+    diagnostics: list[AuditDiagnostic],
+) -> str:
+    for field_name in REQUIRED_FRONTMATTER:
+        val = fm_data.get(field_name)
+        if field_name not in fm_data or val is None or val == "" or val == []:
             diagnostics.append(
                 make_diagnostic(
                     CheckFamily.PROPOSAL,
                     FindingStatus.FAIL,
-                    "OPTIONAL-H2-ORDER",
-                    f"PROPOSAL.md:## {heading}",
-                    "between Questions and Options Considered",
-                    f"position {idx}",
-                    "optional H2 violates canonical proposal layout",
+                    "FRONTMATTER-MISSING",
+                    f"PROPOSAL.md:{field_name}",
+                    f"non-empty frontmatter field '{field_name}'",
+                    "missing or empty",
+                    "proposal metadata is incomplete",
                 )
             )
-    return tuple(diagnostics)
+    readiness = dto.readiness if dto is not None and dto.readiness is not None else ""
+    if readiness and readiness not in VALID_READINESS:
+        diagnostics.append(
+            make_diagnostic(
+                CheckFamily.PROPOSAL,
+                FindingStatus.FAIL,
+                "READINESS-INVALID",
+                "PROPOSAL.md:readiness",
+                ", ".join(VALID_READINESS),
+                readiness,
+                "proposal readiness value is invalid",
+            )
+        )
+    return readiness
 
 
 def check_proposal(
@@ -180,123 +177,30 @@ def check_proposal(
         verification findings, extracted frontmatter metadata, and blocking
         evidence gaps.
     """
+    text, load_diag, load_gap = _load_proposal_text(proposal_dir)
+    if text is None:
+        return (
+            CheckResult(
+                name=PROPOSAL_CHECK_NAME,
+                status=AuditStatus.BLOCKED,
+                diagnostics=(load_diag,) if load_diag is not None else (),
+            ),
+            {},
+            (load_gap,) if load_gap is not None else (),
+        )
+
     diagnostics: list[AuditDiagnostic] = []
-    proposal_md = proposal_dir / "PROPOSAL.md"
-    if not proposal_md.is_file() or proposal_md.is_symlink():
-        diagnostics.append(
-            make_diagnostic(
-                CheckFamily.PROPOSAL,
-                FindingStatus.BLOCKED,
-                "PROPOSAL-MISSING",
-                "PROPOSAL.md",
-                "regular PROPOSAL.md in proposalDir",
-                "missing or symlink",
-                "proposal baseline is unavailable",
-            )
-        )
-        return (
-            CheckResult(
-                name=PROPOSAL_CHECK_NAME,
-                status=AuditStatus.BLOCKED,
-                diagnostics=tuple(diagnostics),
-            ),
-            {},
-            ("PROPOSAL.md is missing from proposalDir",),
-        )
-
-    try:
-        text = read_utf8_text(proposal_md, root=proposal_dir)
-    except (FileReadError, FileBoundaryError, UnicodeDecodeError) as exc:
-        diagnostics.append(
-            make_diagnostic(
-                CheckFamily.PROPOSAL,
-                FindingStatus.BLOCKED,
-                "PROPOSAL-UNREADABLE",
-                "PROPOSAL.md",
-                "readable UTF-8 PROPOSAL.md in proposalDir",
-                str(exc),
-                "proposal baseline cannot be read as UTF-8",
-            )
-        )
-        return (
-            CheckResult(
-                name=PROPOSAL_CHECK_NAME,
-                status=AuditStatus.BLOCKED,
-                diagnostics=tuple(diagnostics),
-            ),
-            {},
-            ("PROPOSAL.md cannot be read as UTF-8",),
-        )
-
-    try:
-        fm_result = parse_frontmatter(text)
-    except FrontmatterError as exc:
-        diagnostics.append(
-            make_diagnostic(
-                CheckFamily.PROPOSAL,
-                FindingStatus.FAIL,
-                "FRONTMATTER-INVALID",
-                "PROPOSAL.md",
-                "valid YAML frontmatter mapping",
-                str(exc),
-                "proposal metadata cannot be verified",
-            )
-        )
-        fm_data: Mapping[str, object] = {}
-        body = text
-    else:
-        if fm_result.data is None:
-            diagnostics.append(
-                make_diagnostic(
-                    CheckFamily.PROPOSAL,
-                    FindingStatus.FAIL,
-                    "FRONTMATTER-INVALID",
-                    "PROPOSAL.md",
-                    "valid YAML frontmatter mapping",
-                    "missing opening --- frontmatter delimiter",
-                    "proposal metadata cannot be verified",
-                )
-            )
-            fm_data = {}
-        else:
-            fm_data = fm_result.data
-        body = fm_result.body
-
-    for field in REQUIRED_FRONTMATTER:
-        val = fm_data.get(field)
-        if field not in fm_data or val is None or val == "" or val == []:
-            diagnostics.append(
-                make_diagnostic(
-                    CheckFamily.PROPOSAL,
-                    FindingStatus.FAIL,
-                    "FRONTMATTER-MISSING",
-                    f"PROPOSAL.md:{field}",
-                    f"non-empty frontmatter field '{field}'",
-                    "missing or empty",
-                    "proposal metadata is incomplete",
-                )
-            )
-
-    raw_readiness = fm_data.get("readiness")
-    readiness = str(raw_readiness) if raw_readiness is not None else ""
-    if readiness and readiness not in VALID_READINESS:
-        diagnostics.append(
-            make_diagnostic(
-                CheckFamily.PROPOSAL,
-                FindingStatus.FAIL,
-                "READINESS-INVALID",
-                "PROPOSAL.md:readiness",
-                ", ".join(VALID_READINESS),
-                readiness,
-                "proposal readiness value is invalid",
-            )
-        )
+    fm_data, dto, body = _parse_frontmatter_section(text, diagnostics)
+    readiness = _check_frontmatter_fields(fm_data, dto, diagnostics)
 
     diagnostics.extend(check_proposal_headings(body))
+    declared_raw: object = (
+        dto.source_documents if dto is not None else fm_data.get("source-documents")
+    )
     declared, source_diagnostics = check_proposal_sources(
         proposal_dir,
         body,
-        fm_data.get("source-documents"),
+        declared_raw,
         plan_manifest,
         proposal_manifest,
     )
@@ -317,13 +221,17 @@ def check_proposal(
             )
         )
 
-    metadata: dict[str, object] = {
-        "title": fm_data.get("title"),
-        "slug": fm_data.get("slug"),
-        "status": fm_data.get("status"),
-        "readiness": fm_data.get("readiness"),
-        "source-documents": declared,
-    }
+    metadata = (
+        dto.to_metadata(declared_sources=declared).to_dict()
+        if dto is not None
+        else {
+            "title": fm_data.get("title"),
+            "slug": fm_data.get("slug"),
+            "status": fm_data.get("status"),
+            "readiness": fm_data.get("readiness"),
+            "source-documents": declared,
+        }
+    )
     return (
         CheckResult(
             name=PROPOSAL_CHECK_NAME,

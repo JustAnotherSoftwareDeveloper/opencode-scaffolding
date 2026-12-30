@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Hashable
 from types import MappingProxyType
-from typing import Protocol, cast
+from typing import Protocol, cast, override
 
 import yaml
 
@@ -19,13 +20,21 @@ _CLOSING_FENCE = re.compile(r"^---[ \t]*(?:\r\n|\n|$)", re.MULTILINE)
 
 
 class _YamlLoaderControl(Protocol):
+    """Typed control surface exposed by PyYAML SafeLoader internals."""
+
     def check_event(self, *choices: type[yaml.Event]) -> bool: ...
+
+    def construct_object(
+        self,
+        node: yaml.Node,
+        deep: bool = False,  # noqa: FBT001, FBT002  # Matches PyYAML signature.
+    ) -> object: ...
 
     def dispose(self) -> None: ...
 
 
 class _BoundedSafeLoader(yaml.SafeLoader):
-    """YAML SafeLoader subclass enforcing a hard limit on alias dereferences."""
+    """YAML SafeLoader subclass enforcing alias limits and unique mapping keys."""
 
     max_aliases: int = DEFAULT_MAX_YAML_ALIASES
 
@@ -33,6 +42,7 @@ class _BoundedSafeLoader(yaml.SafeLoader):
         super().__init__(stream)
         self._alias_count = 0
 
+    @override
     def compose_node(
         self,
         parent: yaml.Node | None,
@@ -47,6 +57,33 @@ class _BoundedSafeLoader(yaml.SafeLoader):
                     f"YAML frontmatter exceeds alias limit ({self.max_aliases})"
                 )
         return super().compose_node(parent, index)
+
+    @override
+    def construct_mapping(
+        self,
+        node: yaml.MappingNode,
+        deep: bool = False,
+    ) -> dict[Hashable, object]:
+        # Reject duplicate explicit keys before flatten_mapping merges `<<:` overrides.
+        seen: set[Hashable] = set()
+        ctrl = cast("_YamlLoaderControl", self)
+        for key_node, _value_node in node.value:
+            # PyYAML handles merge tags inside flatten_mapping (no object constructor).
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = ctrl.construct_object(key_node, deep=deep)
+            if not isinstance(key, Hashable):
+                raise FrontmatterError(
+                    "Frontmatter mapping keys must be hashable",
+                    line=key_node.start_mark.line + 1,
+                )
+            if key in seen:
+                raise FrontmatterError(
+                    f"Duplicate YAML key {key!r}",
+                    line=key_node.start_mark.line + 1,
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
 
 
 def _safe_load_bounded(raw_yaml: str) -> object:

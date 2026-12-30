@@ -1,12 +1,10 @@
-"""Domain constants, immutable diagnostics, and Pydantic DTOs for task packets."""
+"""Domain constants, enums, and immutable core models for task packets."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import ClassVar, Final
-
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Final
 
 MAX_DOCUMENTATION_SKILLS: Final[int] = 3
 MAX_TASK_SKILLS: Final[int] = 1 + MAX_DOCUMENTATION_SKILLS
@@ -26,6 +24,15 @@ class TaskCriterion(StrEnum):
     DEPENDENCY_REFERENCE = "dependency-reference"
     DEPENDENCY_CYCLE = "dependency-cycle"
     WRITE_TARGET_CONFLICT = "write-target-conflict"
+
+
+class ValidationStatus(StrEnum):
+    """Outcome categories produced by the validate-task-structure workflow."""
+
+    VALID = "valid"
+    INVALID = "invalid"
+    USAGE_ERROR = "usage_error"
+    ENVIRONMENT_ERROR = "environment_error"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,71 +82,107 @@ class AutoFixResult:
         return {"valid": False, "errors": list(self.errors)}
 
 
-class PlanningContextModel(BaseModel):
-    """Typed projection of the canonical planningContext object."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ValidationOutcome:
+    """Pure result envelope for the validate-task-structure workflow.
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, populate_by_name=True
-    )
+    Attributes:
+        status: High-level outcome category for CLI exit-code mapping.
+        payload: JSON-serializable stdout payload when status is VALID or INVALID.
+        error_message: Diagnostic text for stderr on USAGE_ERROR or ENVIRONMENT_ERROR.
+    """
 
-    planning_skills: tuple[str, ...] = Field(alias="planningSkills")
+    status: ValidationStatus
+    payload: dict[str, object] | None = None
+    error_message: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlanningContext:
+    """Immutable cross-task planning context extracted from a task packet.
+
+    Attributes:
+        planning_skills: Names of planning skills loaded during decomposition.
+        assumptions: Concrete assumptions adopted during decomposition.
+        shared_contracts: Cross-task invariants shared by multiple tasks.
+    """
+
+    planning_skills: tuple[str, ...]
     assumptions: tuple[str, ...]
-    shared_contracts: tuple[str, ...] = Field(alias="sharedContracts")
+    shared_contracts: tuple[str, ...]
 
 
-class ExecutionStepModel(BaseModel):
-    """Typed projection of one step in executionInstructions."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskStep:
+    """Immutable execution instruction step inside a task item.
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, populate_by_name=True
-    )
+    Attributes:
+        step: One-based sequential step number.
+        action: Concrete action to perform in this step.
+        verification: Optional per-step verification check.
+    """
 
     step: int
     action: str
     verification: str | None = None
 
 
-class TaskDependencyModel(BaseModel):
-    """Typed projection of one directed dependency edge on a task."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskDependency:
+    """Immutable directed dependency edge between tasks.
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, populate_by_name=True
-    )
+    Attributes:
+        task_id: Identifier of the predecessor task.
+        handoff: Artifact, finding, or contract consumed from the predecessor.
+    """
 
-    task_id: str = Field(alias="taskId")
+    task_id: str
     handoff: str
 
 
-class TaskItemModel(BaseModel):
-    """Typed projection of one canonical TaskPacket entry."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskItem:
+    """Immutable core representation of one canonical task entry.
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, populate_by_name=True
-    )
+    Attributes:
+        task_id: Stable identifier for this task within the packet.
+        purpose: Single concrete outcome this task accomplishes.
+        context: Observed facts, constraints, and non-goals.
+        contracts: Concrete agreements honored or exposed by this task.
+        files_to_read: Minimum starting files the worker must read first.
+        files_to_write: Bounded file paths or patterns owned by this task.
+        skills: Owner skill followed by zero to three documentation skills.
+        execution_instructions: Ordered execution steps for this task.
+        verification: Runnable checks or acceptance criteria.
+        expected_output: Required deliverable content description.
+        dependencies: Directed predecessor dependency edges.
+    """
 
-    task_id: str = Field(alias="taskId")
+    task_id: str
     purpose: str
     context: str
     contracts: tuple[str, ...]
-    files_to_read: tuple[str, ...] = Field(alias="filesToRead")
-    files_to_write: tuple[str, ...] = Field(alias="filesToWrite")
+    files_to_read: tuple[str, ...]
+    files_to_write: tuple[str, ...]
     skills: tuple[str, ...]
-    execution_instructions: tuple[ExecutionStepModel, ...] = Field(
-        alias="executionInstructions"
-    )
+    execution_instructions: tuple[TaskStep, ...]
     verification: tuple[str, ...]
-    expected_output: str = Field(alias="expectedOutput")
-    dependencies: tuple[TaskDependencyModel, ...]
+    expected_output: str
+    dependencies: tuple[TaskDependency, ...]
 
 
-class TaskPacketDocument(BaseModel):
-    """Typed boundary DTO matching schemas/task-packet.schema.json."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskPacket:
+    """Immutable core representation of a canonical task-packet document.
 
-    model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, populate_by_name=True
-    )
+    Attributes:
+        summary: Concise overview of the request, goal, scope, and constraints.
+        slug: Lowercase ASCII kebab-case identity for the packet.
+        planning_context: Cross-task planning skills, assumptions, and contracts.
+        tasks: Ordered tuple of task items satisfying the request.
+    """
 
     summary: str
-    slug: str = ""
-    planning_context: PlanningContextModel = Field(alias="planningContext")
-    tasks: tuple[TaskItemModel, ...]
+    slug: str
+    planning_context: PlanningContext
+    tasks: tuple[TaskItem, ...]

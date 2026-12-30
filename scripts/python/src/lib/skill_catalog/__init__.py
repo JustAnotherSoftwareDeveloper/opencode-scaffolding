@@ -40,12 +40,11 @@ from .models import SourceScope as SourceScope
 from .models import SourceTier as SourceTier
 from .models import default_precedence_for_scope as default_precedence_for_scope
 from .models import scope_for_source_label as scope_for_source_label
-from .models import serialize_skill as serialize_skill
 from .parser import extract_frontmatter as extract_frontmatter
 from .parser import parse_discovered_skill as parse_discovered_skill
 from .parser import parse_skill_md as parse_skill_md
 from .parser import parse_skill_text as parse_skill_text
-from .roots import SearchPlan as SearchPlan
+from .plan_builder import SearchPlan as SearchPlan
 from .roots import build_search_plan as build_search_plan
 from .roots import default_system_config_dir as default_system_config_dir
 from .roots import get_standard_search_roots as get_standard_search_roots
@@ -53,6 +52,7 @@ from .roots import iter_ancestors_farthest_first as iter_ancestors_farthest_firs
 from .scanner import MAX_NESTING_DEPTH as MAX_NESTING_DEPTH
 from .scanner import ScanResult as ScanResult
 from .scanner import scan_skill_root as scan_skill_root
+from .serializers import serialize_skill as serialize_skill
 
 __all__ = [
     "MAX_NESTING_DEPTH",

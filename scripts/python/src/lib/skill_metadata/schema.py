@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 from lib.json_schema import SchemaError, load_schema, validate_draft202012
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from lib.json_schema import SchemaIssue
@@ -17,14 +17,29 @@ if TYPE_CHECKING:
 SCHEMA_FILENAME = "skill-selection.schema.json"
 
 
-def load_skill_metadata_schema(*, path: Path | None = None) -> dict[str, object]:
+def _read_packaged_schema_text() -> str:
+    return (
+        resources.files("lib.skill_metadata")
+        .joinpath(SCHEMA_FILENAME)
+        .read_text(encoding="utf-8")
+    )
+
+
+def load_skill_metadata_schema(
+    *,
+    path: Path | None = None,
+    resource_loader: Callable[[], str] | None = None,
+) -> dict[str, object]:
     """Load the canonical Draft-2020-12 skill selection JSON Schema.
 
-    Uses `importlib.resources` for the bundled schema when `path` is omitted so loading
-    works reliably from both editable checkouts and installed wheels.
+    Uses `importlib.resources` for the bundled schema when `path` and
+    `resource_loader` are omitted so loading works reliably from both editable
+    checkouts and installed wheels.
 
     Args:
         path: Optional explicit filesystem path overriding the packaged schema.
+        resource_loader: Optional zero-argument callable returning raw UTF-8 JSON
+            schema text, used to inject alternate or failing packaged resources.
 
     Returns:
         Parsed JSON Schema dictionary.
@@ -34,9 +49,11 @@ def load_skill_metadata_schema(*, path: Path | None = None) -> dict[str, object]
     """
     if path is not None:
         return load_schema(path)
-    resource = resources.files("lib.skill_metadata").joinpath(SCHEMA_FILENAME)
+    loader = (
+        resource_loader if resource_loader is not None else _read_packaged_schema_text
+    )
     try:
-        raw_text = resource.read_text(encoding="utf-8")
+        raw_text = loader()
     except OSError as exc:
         raise SchemaError(f"Failed to read packaged {SCHEMA_FILENAME}: {exc}") from exc
     try:
@@ -45,8 +62,7 @@ def load_skill_metadata_schema(*, path: Path | None = None) -> dict[str, object]
         raise SchemaError(f"Invalid JSON in packaged {SCHEMA_FILENAME}: {exc}") from exc
     if not isinstance(loaded, dict):
         raise SchemaError(f"Packaged {SCHEMA_FILENAME} must be a JSON object")
-    raw_dict = cast("dict[object, object]", loaded)
-    return {str(key): value for key, value in raw_dict.items()}
+    return cast("dict[str, object]", loaded)
 
 
 def validate_selection_schema(

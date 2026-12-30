@@ -19,6 +19,7 @@ from lib.fs import (
     display_relative,
     is_within,
     read_utf8_text,
+    resolve_path,
 )
 
 if TYPE_CHECKING:
@@ -40,10 +41,7 @@ EXCLUDED_DIRECTORIES: Final[frozenset[str]] = frozenset(
         "vendor",
     }
 )
-EXCLUDED_NAME_SUFFIXES: Final[tuple[str, ...]] = (
-    ".generated.md",
-    ".template.md",
-)
+EXCLUDED_NAME_SUFFIXES: Final[tuple[str, ...]] = (".generated.md", ".template.md")
 
 
 def is_markdown_file(path: Path) -> bool:
@@ -198,16 +196,15 @@ def _select_and_load_documents(
         for filename in sorted(filenames):
             candidate = current_dir / filename
             try:
-                resolved = candidate.resolve()
-            except (OSError, RuntimeError):
+                resolved = resolve_path(candidate)
+            except FileReadError:
                 continue
-            if resolved in seen:
-                continue
-            if not resolved.is_file():
-                continue
-            if not is_markdown_file(resolved):
-                continue
-            if is_excluded_path(resolved, root):
+            if (
+                resolved in seen
+                or not resolved.is_file()
+                or not is_markdown_file(resolved)
+                or is_excluded_path(resolved, root)
+            ):
                 continue
             seen.add(resolved)
             discovered.append(resolved)
@@ -242,11 +239,11 @@ def discover_workspace(target: str | Path) -> SkillWorkspace:
     Returns:
         Frozen SkillWorkspace with deterministically ordered paths and cached text.
     """
-    root = _workspace_root(Path(target)).resolve()
+    root = resolve_path(_workspace_root(Path(target)))
     lexical_entrypoint = root / "SKILL.md"
     try:
-        resolved_entrypoint = lexical_entrypoint.resolve()
-    except (OSError, RuntimeError):
+        resolved_entrypoint = resolve_path(lexical_entrypoint)
+    except FileReadError:
         resolved_entrypoint = lexical_entrypoint
     # Keep entrypoint anchored lexically inside root if SKILL.md is an escaping
     # symlink so downstream checks report it under the workspace without reading

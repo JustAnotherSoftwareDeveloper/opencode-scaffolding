@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "scripts-python"
 version = "0.1.0"
 description = "Python automation scripts for OpenCode skills"
+license = "LicenseRef-Personal-Use-Only"
 requires-python = ">=3.12"
 dependencies = [
     "PyYAML>=6.0",

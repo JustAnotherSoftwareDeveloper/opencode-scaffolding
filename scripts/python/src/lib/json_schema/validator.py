@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from functools import lru_cache
-from typing import TYPE_CHECKING, Any, Protocol, assert_never, cast
+from typing import TYPE_CHECKING, Protocol, assert_never, cast
 
 from jsonschema import Draft7Validator, Draft202012Validator
 from jsonschema.exceptions import SchemaError as JsonSchemaSpecError
@@ -22,11 +22,21 @@ if TYPE_CHECKING:
 
 
 class _ValidatorLike(Protocol):
+    """Minimal validator protocol satisfied by jsonschema validator classes."""
+
     def iter_errors(self, instance: object) -> Iterator[JsonSchemaValidationError]: ...
 
 
 def _canonical_schema_key(schema: Mapping[str, object]) -> tuple[str, str]:
-    raw = json.dumps(schema, sort_keys=True, separators=(",", ":"))
+    try:
+        raw = json.dumps(
+            schema,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise SchemaError(f"Schema is not JSON-serializable: {exc}") from exc
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     return digest, raw
 
@@ -37,7 +47,7 @@ def _compile_validator(
     _digest: str,
     schema_json: str,
 ) -> Draft7Validator | Draft202012Validator:
-    schema_obj: Any = json.loads(schema_json)
+    schema_obj = cast("Mapping[str, object]", json.loads(schema_json))
     match draft:
         case SchemaDraft.DRAFT7:
             Draft7Validator.check_schema(schema_obj)
@@ -52,7 +62,14 @@ def _compile_validator(
 def _normalize_instance(value: object) -> object:
     if isinstance(value, Mapping):
         mapping = cast("Mapping[object, object]", value)
-        return {str(k): _normalize_instance(v) for k, v in mapping.items()}
+        normalized: dict[str, object] = {}
+        for key, item in mapping.items():
+            if not isinstance(key, str):
+                raise SchemaError(
+                    f"Instance mapping keys must be strings, got {type(key).__name__}"
+                )
+            normalized[key] = _normalize_instance(item)
+        return normalized
     if isinstance(value, list | tuple):
         items = cast("Sequence[object]", value)
         return [_normalize_instance(item) for item in items]
@@ -81,8 +98,7 @@ def load_schema(path: Path) -> dict[str, object]:
         raise SchemaError(f"Invalid JSON in schema {path}: {exc}", path=path) from exc
     if not isinstance(loaded, dict):
         raise SchemaError(f"Schema {path} must be a JSON object", path=path)
-    raw_dict = cast("dict[object, object]", loaded)
-    return {str(key): value for key, value in raw_dict.items()}
+    return cast("dict[str, object]", loaded)
 
 
 def validate_schema(
@@ -102,7 +118,8 @@ def validate_schema(
         Deterministically sorted tuple of validation issues (empty when valid).
 
     Raises:
-        SchemaError: If the supplied schema is invalid under the requested draft.
+        SchemaError: If the supplied schema is not JSON-serializable or is invalid
+            under the requested draft, or if an instance mapping uses a non-string key.
     """
     digest, schema_json = _canonical_schema_key(schema)
     try:

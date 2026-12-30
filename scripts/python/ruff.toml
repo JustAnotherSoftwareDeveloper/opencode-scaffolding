@@ -28,6 +28,7 @@ select = [
     "FBT",   # flake8-boolean-trap
     "TID",   # flake8-tidy-imports
     "TD",    # flake8-todos
+    "C901",  # mccabe cyclomatic complexity
     "D",     # pydocstyle (Google convention)
 ]
 # Google convention disables D400, D401, and D404; re-enable house summary rules.
@@ -47,6 +48,9 @@ ignore = [
     "TRY003",
 ]
 
+[lint.mccabe]
+max-complexity = 12
+
 [lint.pydocstyle]
 convention = "google"
 
@@ -57,7 +61,7 @@ runtime-evaluated-base-classes = [
 ]
 
 [lint.flake8-tidy-imports.banned-api]
-"lib.shared".msg = "Legacy shared/ grab-bag is retired; import from lib.fs, lib.markdown, lib.json_schema, or cli.runtime."
+"lib.shared".msg = "Legacy shared/ grab-bag is retired; import from lib.errors, lib.fs, lib.markdown, lib.json_schema, or cli.runtime."
 "yaml.load".msg = "Use lib.markdown or yaml.safe_load instead of unsafe yaml.load."
 "pkg_resources".msg = "Use importlib.resources or importlib.metadata instead of deprecated pkg_resources."
 

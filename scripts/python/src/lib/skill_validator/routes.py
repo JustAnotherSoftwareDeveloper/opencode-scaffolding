@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from lib.fs import is_within
+from lib.fs import FileReadError, is_within, resolve_path
 from lib.markdown import iter_inline_code, iter_route_links, local_relative_path
 
 from .diagnostics import Diagnostic, RuleId, Severity
@@ -57,8 +57,8 @@ def _permitted_edge(
         return None
     resolved = resolution.path
     try:
-        resolved_source = source.resolve()
-    except (OSError, RuntimeError):
+        resolved_source = resolve_path(source)
+    except FileReadError:
         return None
     if resolved == resolved_source:
         return None
@@ -163,8 +163,8 @@ def _required_path(workspace: SkillWorkspace, value: str | Path) -> Path | None:
     if not path.is_absolute():
         path = workspace.root / path
     try:
-        return path.resolve()
-    except (OSError, RuntimeError):
+        return resolve_path(path)
+    except FileReadError:
         return None
 
 

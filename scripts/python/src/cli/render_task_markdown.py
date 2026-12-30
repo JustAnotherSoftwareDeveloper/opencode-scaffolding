@@ -4,32 +4,79 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING
 
 import click
 
-from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
+from cli.runtime import (
+    CONTEXT_SETTINGS,
+    ExitCode,
+    emit_error_and_exit,
+    interrupt_boundary,
+)
 from lib.fs import FileReadError, is_within, read_utf8_text
 from lib.task_packets import (
+    InvalidTaskPacketError,
     RenderValidationError,
     TaskPacketSchemaError,
+    parse_task_packet_json,
     render_task_markdown,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
-def _require_local_output(path: Path, resolved_cwd: Path) -> None:
-    if not is_within(path, resolved_cwd):
-        raise ValueError("--output must be within the current working directory")
+    from lib.task_packets import TaskPacket
+
+_EPILOG = (
+    "\b\nExamples:\n"
+    "  render-task-markdown --input .plans/tasks.json --output .plans/tasks.md\n"
+    "  render-task-markdown --input tasks.json --output tasks.md --overwrite"
+)
 
 
-def _read_json(input_file: Path) -> dict[str, object]:
-    data: object = json.loads(read_utf8_text(input_file))
-    if not isinstance(data, dict):
+def _read_packet(input_file: Path) -> TaskPacket:
+    raw = read_utf8_text(input_file)
+    parsed: object = json.loads(raw)
+    if not isinstance(parsed, dict):
         raise RenderValidationError("input JSON must be an object")
-    return cast("dict[str, object]", data)
+    return parse_task_packet_json(raw)
 
 
-@click.command(name="render-task-markdown", context_settings=CONTEXT_SETTINGS)
+def run_render_task_markdown(
+    input_file: Path,
+    output_file: Path,
+    overwrite: bool,
+    *,
+    renderer: Callable[..., Path] = render_task_markdown,
+) -> None:
+    """Validate and render a task packet JSON file to Markdown within CWD."""
+    with interrupt_boundary():
+        # Resolve CWD symlinks so containment matches Click resolve_path=True.
+        resolved_cwd = Path.cwd().resolve()
+        if not is_within(output_file, resolved_cwd):
+            emit_error_and_exit(
+                "--output must be within the current working directory",
+                ExitCode.USAGE,
+            )
+        try:
+            packet = _read_packet(input_file)
+            result = renderer(packet, output_file, overwrite=overwrite)
+        except (OSError, FileReadError, TaskPacketSchemaError) as exc:
+            emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
+        except (
+            ValueError,
+            json.JSONDecodeError,
+            RenderValidationError,
+            InvalidTaskPacketError,
+        ) as exc:
+            emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
+    click.echo(str(result.resolve().relative_to(resolved_cwd)))
+
+
+@click.command(
+    name="render-task-markdown", context_settings=CONTEXT_SETTINGS, epilog=_EPILOG
+)
 @click.option(
     "--input",
     "input_file",
@@ -51,17 +98,7 @@ def _read_json(input_file: Path) -> dict[str, object]:
 )
 def main(input_file: Path, output_file: Path, overwrite: bool) -> None:
     """Render validated INPUT task JSON as OUTPUT Markdown."""
-    # Resolve CWD symlinks so containment matches Click's resolve_path=True output.
-    resolved_cwd = Path.cwd().resolve()
-    try:
-        _require_local_output(output_file, resolved_cwd)
-        data = _read_json(input_file)
-        result = render_task_markdown(data, output_file, overwrite=overwrite)
-    except (OSError, FileReadError, TaskPacketSchemaError) as exc:
-        emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
-    except (ValueError, json.JSONDecodeError, RenderValidationError) as exc:
-        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
-    click.echo(str(result.resolve().relative_to(resolved_cwd)))
+    run_render_task_markdown(input_file, output_file, overwrite)
 
 
 if __name__ == "__main__":

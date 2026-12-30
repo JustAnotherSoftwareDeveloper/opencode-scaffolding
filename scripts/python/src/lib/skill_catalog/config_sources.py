@@ -1,18 +1,34 @@
-"""OpenCode config file discovery and local skill-source extraction."""
+"""OpenCode config file discovery and typed local skill-source extraction."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, cast
+from typing import Annotated, Final
 
-from lib.fs import FileReadError, read_utf8_text
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+
+from lib.fs import FileReadError, read_utf8_text, resolve_path
 
 from .errors import ConfigSourceError
 from .jsonc import parse_jsonc
 
 _CONFIG_FILENAMES: Final[tuple[str, ...]] = ("opencode.json", "opencode.jsonc")
+_NonEmptyStr = Annotated[str, Field(strict=True, min_length=1, pattern=r"\S")]
+_SKILLS_LIST_ADAPTER: Final[TypeAdapter[list[_NonEmptyStr]]] = TypeAdapter(
+    list[_NonEmptyStr],
+    config=ConfigDict(strict=True),
+)
+
+
+class _SkillsObjectDTO(BaseModel):
+    """Strict V1 `skills` configuration object with `paths` and `urls` lists."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore", strict=True)
+
+    paths: list[_NonEmptyStr] | None = None
+    urls: list[_NonEmptyStr] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -41,27 +57,37 @@ class ConfigSourceDiscovery:
     diagnostics: tuple[str, ...]
 
 
-def _require_string_list(
+def _validate_skills_list(value: object, *, config_path: Path) -> tuple[str, ...]:
+    try:
+        return tuple(_SKILLS_LIST_ADAPTER.validate_python(value))
+    except ValidationError as exc:
+        raise ConfigSourceError(
+            config_path,
+            "'skills' must be a list of non-empty strings",
+        ) from exc
+
+
+def _validate_skills_object(
     value: object,
     *,
-    field_name: str,
     config_path: Path,
 ) -> tuple[str, ...]:
-    if not isinstance(value, list):
+    try:
+        dto = _SkillsObjectDTO.model_validate(value)
+    except ValidationError as exc:
+        loc = exc.errors()[0]["loc"]
+        field_name = f"skills.{loc[0]}"
         raise ConfigSourceError(
             config_path,
             f"'{field_name}' must be a list of non-empty strings",
-        )
-    items = cast("list[object]", value)
-    strings: list[str] = []
-    for item in items:
-        if not isinstance(item, str) or not item.strip():
-            raise ConfigSourceError(
-                config_path,
-                f"'{field_name}' must be a list of non-empty strings",
-            )
-        strings.append(item)
-    return tuple(strings)
+        ) from exc
+
+    entries: list[str] = []
+    if dto.paths is not None:
+        entries.extend(dto.paths)
+    if dto.urls is not None:
+        entries.extend(dto.urls)
+    return tuple(entries)
 
 
 def extract_skill_entries(
@@ -85,24 +111,9 @@ def extract_skill_entries(
     if raw_skills is None:
         return ()
     if isinstance(raw_skills, list):
-        return _require_string_list(
-            cast("list[object]", raw_skills),
-            field_name="skills",
-            config_path=config_path,
-        )
+        return _validate_skills_list(data["skills"], config_path=config_path)
     if isinstance(raw_skills, Mapping):
-        raw_map = cast("Mapping[object, object]", raw_skills)
-        entries: list[str] = []
-        for key in ("paths", "urls"):
-            if key in raw_map and raw_map[key] is not None:
-                entries.extend(
-                    _require_string_list(
-                        raw_map[key],
-                        field_name=f"skills.{key}",
-                        config_path=config_path,
-                    )
-                )
-        return tuple(entries)
+        return _validate_skills_object(data["skills"], config_path=config_path)
     raise ConfigSourceError(
         config_path,
         "'skills' must be a list of paths/URLs or an object with 'paths'/'urls'",
@@ -126,10 +137,16 @@ def _iter_config_files(
     for directory in candidate_dirs:
         for filename in _CONFIG_FILENAMES:
             cfg_path = directory / filename
-            if not cfg_path.is_file():
+            if not cfg_path.exists() and not cfg_path.is_symlink():
                 continue
-            resolved = cfg_path.resolve()
-            if resolved in seen:
+            try:
+                resolved = resolve_path(cfg_path)
+            except FileReadError as exc:
+                raise ConfigSourceError(
+                    cfg_path,
+                    f"cannot resolve config file: {exc.reason}",
+                ) from exc
+            if not resolved.is_file() or resolved in seen:
                 continue
             seen.add(resolved)
             found.append(resolved)
@@ -150,6 +167,46 @@ def _resolve_local_entry(
     if not candidate.is_absolute():
         return project_root / candidate
     return candidate
+
+
+def _collect_entries_from_config(
+    cfg_file: Path,
+    *,
+    project_root: Path,
+    home_dir: Path,
+) -> tuple[list[ConfigSkillRoot], list[str]]:
+    try:
+        text = read_utf8_text(cfg_file)
+    except FileReadError as exc:
+        raise ConfigSourceError(
+            cfg_file,
+            f"cannot read config file: {exc.reason}",
+        ) from exc
+
+    parsed = parse_jsonc(text, config_path=cfg_file)
+    sources: list[ConfigSkillRoot] = []
+    diagnostics: list[str] = []
+    for raw_entry in extract_skill_entries(parsed, config_path=cfg_file):
+        if raw_entry.startswith(("http://", "https://")):
+            diagnostics.append(
+                f"Skipped remote skill catalog URL in {cfg_file}: {raw_entry}"
+            )
+            continue
+        local_path = _resolve_local_entry(
+            raw_entry,
+            project_root=project_root,
+            home_dir=home_dir,
+        )
+        # Let broken symlinks pass through to the scanner so they fail closed as
+        # SearchRootError instead of being downgraded to a missing-path warning.
+        if not local_path.exists() and not local_path.is_symlink():
+            diagnostics.append(
+                f"Warning: configured skill path does not exist "
+                f"({cfg_file}): {local_path}"
+            )
+            continue
+        sources.append(ConfigSkillRoot(path=local_path, origin=f"config:{cfg_file}"))
+    return sources, diagnostics
 
 
 def discover_config_skill_sources(
@@ -183,36 +240,13 @@ def discover_config_skill_sources(
         config_dir=config_dir,
         system_dir=system_dir,
     ):
-        try:
-            text = read_utf8_text(cfg_file)
-        except FileReadError as exc:
-            raise ConfigSourceError(
-                cfg_file,
-                f"cannot read config file: {exc.reason}",
-            ) from exc
-        parsed = parse_jsonc(text, config_path=cfg_file)
-        for raw_entry in extract_skill_entries(parsed, config_path=cfg_file):
-            if raw_entry.startswith(("http://", "https://")):
-                diagnostics.append(
-                    f"Skipped remote skill catalog URL in {cfg_file}: {raw_entry}"
-                )
-                continue
-            local_path = _resolve_local_entry(
-                raw_entry,
-                project_root=project_root,
-                home_dir=home_dir,
-            )
-            # Let broken symlinks pass through to the scanner so they fail closed as
-            # SearchRootError instead of being downgraded to a missing-path warning.
-            if not local_path.exists() and not local_path.is_symlink():
-                diagnostics.append(
-                    f"Warning: configured skill path does not exist "
-                    f"({cfg_file}): {local_path}"
-                )
-                continue
-            resolved_sources.append(
-                ConfigSkillRoot(path=local_path, origin=f"config:{cfg_file}")
-            )
+        sources, notes = _collect_entries_from_config(
+            cfg_file,
+            project_root=project_root,
+            home_dir=home_dir,
+        )
+        resolved_sources.extend(sources)
+        diagnostics.extend(notes)
 
     return ConfigSourceDiscovery(
         sources=tuple(resolved_sources),

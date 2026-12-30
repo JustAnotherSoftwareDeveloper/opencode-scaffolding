@@ -28,7 +28,6 @@ from lib.plan_audit import (
     sha256_json,
     write_audit_report,
 )
-from lib.plan_audit import manifest as manifest_mod
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -126,10 +125,7 @@ def test_rollup_status_precedence() -> None:
     )
 
 
-def test_build_combine_and_drift_manifest(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_build_combine_and_drift_manifest(tmp_path: Path) -> None:
     plan_dir = tmp_path / "plan"
     sub = plan_dir / "nested"
     sub.mkdir(parents=True)
@@ -163,9 +159,8 @@ def test_build_combine_and_drift_manifest(
     def _boom(path: Path) -> str:
         raise FileReadError(path, "denied")
 
-    monkeypatch.setattr(manifest_mod, "sha256_file", _boom)
     with pytest.raises(AuditIOError, match="failed to hash snapshot file"):
-        build_tree_manifest(prop_dir, "proposal")
+        build_tree_manifest(prop_dir, "proposal", hash_file=_boom)
 
 
 def test_render_and_write_audit_report(tmp_path: Path) -> None:

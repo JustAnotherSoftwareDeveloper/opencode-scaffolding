@@ -17,7 +17,6 @@ from lib.plan_audit import (
     extract_blocking_evidence_gaps,
     extract_internal_links,
 )
-from lib.plan_audit import proposal_sources as sources_mod
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -190,10 +189,18 @@ def test_check_proposal_frontmatter_readiness_and_fenced_h2_bug8(
     )
     assert "READINESS-INVALID" in {d.criterion for d in ready_check.diagnostics}
 
+    # Strict DTO rejects invalid frontmatter field types.
+    bad_type = _valid_proposal_text().replace("title: Sample Proposal", "title: 42", 1)
+    (prop_dir / "PROPOSAL.md").write_text(bad_type, encoding="utf-8")
+    bad_type_check, bad_type_meta, _ = check_proposal(
+        prop_dir, plan_m, build_tree_manifest(prop_dir, "proposal")
+    )
+    assert "FRONTMATTER-INVALID" in {d.criterion for d in bad_type_check.diagnostics}
+    assert bad_type_meta["title"] == 42
+
 
 def test_check_proposal_sources_unsafe_missing_undeclared_drift_and_unreadable(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     prop_dir = tmp_path / "proposal"
     prop_dir.mkdir()
@@ -238,13 +245,13 @@ def test_check_proposal_sources_unsafe_missing_undeclared_drift_and_unreadable(
     def _fail_hash(path: Path) -> str:
         raise FileReadError(path, "io boom")
 
-    monkeypatch.setattr(sources_mod, "sha256_file", _fail_hash)
     _, unreadable_diags = check_proposal_sources(
         prop_dir,
         "## Sources\n\n- [unhashed](unhashed.md)\n",
         ["unhashed.md"],
         (),
         (),
+        hash_file=_fail_hash,
     )
     assert "SOURCE-FILE-UNREADABLE" in {d.criterion for d in unreadable_diags}
 

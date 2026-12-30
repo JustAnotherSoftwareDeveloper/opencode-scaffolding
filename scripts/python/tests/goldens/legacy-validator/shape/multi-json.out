@@ -1,1 +1,0 @@
-[{"valid": true, "errors": []}, {"valid": false, "errors": ["active classes must define numbered execution steps"]}, {"valid": false, "errors": ["name 'different-name' does not match directory 'name-mismatch'"]}]

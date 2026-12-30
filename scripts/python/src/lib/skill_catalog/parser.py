@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final
 
-from lib.fs import FileReadError, read_utf8_text
+from pydantic import ConfigDict, TypeAdapter
+
+from lib.fs import FileReadError, read_utf8_text, resolve_path
 from lib.markdown import FrontmatterError, parse_frontmatter
 from lib.skill_metadata import SkillMetadataError, normalize_skill_metadata
 
@@ -22,6 +24,11 @@ from .models import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+_OBJECT_MAPPING_ADAPTER: Final[TypeAdapter[dict[object, object]]] = TypeAdapter(
+    dict[object, object],
+    config=ConfigDict(strict=True),
+)
 
 
 def extract_frontmatter(file_path: Path) -> dict[str, object] | None:
@@ -46,7 +53,7 @@ def extract_frontmatter(file_path: Path) -> dict[str, object] | None:
 def _resolve_autoinvoke(raw: Mapping[str, object]) -> bool:
     metadata = raw.get("metadata")
     if isinstance(metadata, Mapping):
-        metadata_map = cast("Mapping[object, object]", metadata)
+        metadata_map = _OBJECT_MAPPING_ADAPTER.validate_python(metadata)
         if "opencode/autoinvoke" in metadata_map:
             value = metadata_map["opencode/autoinvoke"]
             if not isinstance(value, bool):
@@ -81,7 +88,7 @@ def _extract_metadata_mapping(raw: Mapping[str, object]) -> Mapping[str, object]
         return MappingProxyType({})
     if not isinstance(value, Mapping):
         raise TypeError("'metadata' must be a mapping")
-    raw_map = cast("Mapping[object, object]", value)
+    raw_map = _OBJECT_MAPPING_ADAPTER.validate_python(value)
     normalized: dict[str, object] = {}
     for key, item in raw_map.items():
         if not isinstance(key, str):
@@ -208,8 +215,8 @@ def parse_skill_md(path: Path, source: str) -> Skill | None:
         Parsed Skill record, or None if reading or parsing fails.
     """
     try:
-        resolved = path.resolve()
-    except OSError:
+        resolved = resolve_path(path)
+    except FileReadError:
         return None
 
     is_dir_skill = path.name == "SKILL.md"

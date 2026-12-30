@@ -1,9 +1,10 @@
-"""Unit tests for cli.runtime primitives and cli.validate_skill_meta callback."""
+"""Unit tests for cli.runtime primitives and cli.validate_skill_meta runner."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,7 +16,13 @@ from cli.runtime import (
     emit_error_and_exit,
     format_error,
     format_json,
+    interrupt_boundary,
 )
+
+if TYPE_CHECKING:
+    from click.testing import CliRunner
+
+    from lib.skill_metadata import SkillValidationResult
 
 pytestmark = pytest.mark.unit
 
@@ -82,34 +89,51 @@ def test_emit_error_and_exit_with_and_without_cause(
     assert captured_cause.err == "Error: invalid input\n"
 
 
-def test_validate_skill_meta_callback_single_and_multi_json(
+def test_interrupt_boundary_normal_and_keyboard_interrupt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with interrupt_boundary():
+        pass
+    assert capsys.readouterr().err == ""
+
+    sigint = KeyboardInterrupt("ctrl-c")
+    with pytest.raises(SystemExit) as exc_info, interrupt_boundary():
+        raise sigint
+    assert exc_info.value.code == int(ExitCode.INTERRUPTED)
+    assert exc_info.value.__cause__ is sigint
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "Error: interrupted\n"
+
+
+def test_validate_skill_meta_runner_single_and_multi_json(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    callback = validate_skill_meta.main.callback
-    assert callback is not None
-
     valid_a = _write_skill(tmp_path / "a.md", valid=True)
     valid_b = _write_skill(tmp_path / "b.md", valid=True)
     invalid = _write_skill(tmp_path / "bad.md", valid=False)
 
-    # Single valid file in JSON format without verbose.
-    callback(skill_paths=(valid_a,), output_format="json", verbose=False)
+    validate_skill_meta.run_validate_skill_meta(
+        skill_paths=(valid_a,), output_format="json", verbose=False
+    )
     out = capsys.readouterr()
     assert out.err == ""
     assert json.loads(out.out) == {"valid": True, "errors": []}
 
-    # Multiple valid files return a JSON list and exit normally.
-    callback(skill_paths=(valid_a, valid_b), output_format="json", verbose=False)
+    validate_skill_meta.run_validate_skill_meta(
+        skill_paths=(valid_a, valid_b), output_format="json", verbose=False
+    )
     out_multi = capsys.readouterr()
     assert json.loads(out_multi.out) == [
         {"valid": True, "errors": []},
         {"valid": True, "errors": []},
     ]
 
-    # Mixed valid + invalid returns a JSON list and raises SystemExit(1).
     with pytest.raises(SystemExit) as exc_info:
-        callback(skill_paths=(valid_a, invalid), output_format="json", verbose=True)
+        validate_skill_meta.run_validate_skill_meta(
+            skill_paths=(valid_a, invalid), output_format="json", verbose=True
+        )
     assert exc_info.value.code == int(ExitCode.FAILURE)
     out_mixed = capsys.readouterr()
     assert f"Validating: {valid_a.resolve()}" in out_mixed.err
@@ -121,23 +145,27 @@ def test_validate_skill_meta_callback_single_and_multi_json(
     assert len(parsed[1]["errors"]) >= 1
 
 
-def test_validate_skill_meta_callback_text_format_valid_and_invalid(
+def test_validate_skill_meta_runner_text_and_interrupt(
+    runner: CliRunner,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    callback = validate_skill_meta.main.callback
-    assert callback is not None
-
     valid_file = _write_skill(tmp_path / "ok.md", valid=True)
     invalid_file = _write_skill(tmp_path / "broken.md", valid=False)
 
-    callback(skill_paths=(valid_file,), output_format="text", verbose=True)
+    cli_res = runner.invoke(validate_skill_meta.main, [str(valid_file)])
+    assert cli_res.exit_code == int(ExitCode.SUCCESS)
+    assert json.loads(cli_res.stdout) == {"valid": True, "errors": []}
+
+    validate_skill_meta.run_validate_skill_meta(
+        skill_paths=(valid_file,), output_format="text", verbose=True
+    )
     ok_out = capsys.readouterr()
     assert f"Validating: {valid_file.resolve()}" in ok_out.err
     assert ok_out.out == f"VALID {valid_file}\n"
 
     with pytest.raises(SystemExit) as exc_info:
-        callback(
+        validate_skill_meta.run_validate_skill_meta(
             skill_paths=(valid_file, invalid_file),
             output_format="text",
             verbose=False,
@@ -148,3 +176,16 @@ def test_validate_skill_meta_callback_text_format_valid_and_invalid(
     assert f"VALID {valid_file}\n" in mixed_out.out
     assert f"INVALID {invalid_file}\n" in mixed_out.out
     assert "  - " in mixed_out.out
+
+    def _raise_interrupt(_path: Path) -> SkillValidationResult:
+        raise KeyboardInterrupt
+
+    with pytest.raises(SystemExit) as int_exc:
+        validate_skill_meta.run_validate_skill_meta(
+            skill_paths=(valid_file,),
+            output_format="json",
+            verbose=False,
+            validator=_raise_interrupt,
+        )
+    assert int_exc.value.code == int(ExitCode.INTERRUPTED)
+    assert "Error: interrupted" in capsys.readouterr().err

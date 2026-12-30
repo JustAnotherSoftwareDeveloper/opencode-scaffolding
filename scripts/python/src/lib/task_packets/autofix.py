@@ -79,6 +79,33 @@ def _only_repairable_skills_errors(issues: Sequence[SchemaIssue]) -> bool:
     return bool(issues) and all(_is_repairable_skills_issue(issue) for issue in issues)
 
 
+def _extract_mutable_tasks(
+    parsed: object,
+    initial_issues: Sequence[SchemaIssue],
+) -> tuple[dict[str, object], list[dict[str, object]]] | AutoFixResult:
+    fallback_errors = tuple(format_root_errors(initial_issues))
+    if not isinstance(parsed, dict):
+        return AutoFixResult(
+            valid=False,
+            errors=fallback_errors or ("<root>: task packet must be a JSON object",),
+        )
+    parsed_dict = cast("dict[str, object]", parsed)
+    raw_tasks = parsed_dict.get("tasks")
+    if not isinstance(raw_tasks, list):
+        return AutoFixResult(
+            valid=False,
+            errors=fallback_errors or ("tasks: expected a list of task objects",),
+        )
+    raw_task_list = cast("list[object]", raw_tasks)
+    if not all(isinstance(task, dict) for task in raw_task_list):
+        return AutoFixResult(
+            valid=False,
+            errors=fallback_errors
+            or ("tasks: every task entry must be a JSON object",),
+        )
+    return parsed_dict, cast("list[dict[str, object]]", raw_task_list)
+
+
 def auto_fix_task_structure(
     state_path: str | Path,
     schema: Mapping[str, object],
@@ -110,28 +137,10 @@ def auto_fix_task_structure(
             errors=tuple(format_root_errors(initial_issues)),
         )
 
-    if not isinstance(parsed, dict):
-        return AutoFixResult(
-            valid=False,
-            errors=tuple(format_root_errors(initial_issues))
-            or ("<root>: task packet must be a JSON object",),
-        )
-    parsed_dict = cast("dict[str, object]", parsed)
-    raw_tasks = parsed_dict.get("tasks")
-    if not isinstance(raw_tasks, list):
-        return AutoFixResult(
-            valid=False,
-            errors=tuple(format_root_errors(initial_issues))
-            or ("tasks: expected a list of task objects",),
-        )
-    raw_task_list = cast("list[object]", raw_tasks)
-    if not all(isinstance(task, dict) for task in raw_task_list):
-        return AutoFixResult(
-            valid=False,
-            errors=tuple(format_root_errors(initial_issues))
-            or ("tasks: every task entry must be a JSON object",),
-        )
-    tasks = cast("list[dict[str, object]]", raw_task_list)
+    extracted = _extract_mutable_tasks(parsed, initial_issues)
+    if isinstance(extracted, AutoFixResult):
+        return extracted
+    parsed_dict, tasks = extracted
 
     fixed = auto_fix(tasks)
     # Re-run Draft-07 only when skills changed (e.g. removing "" left skills empty).

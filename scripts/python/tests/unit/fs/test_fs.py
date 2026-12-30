@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -23,6 +24,7 @@ from lib.fs import (
     display_relative,
     is_within,
     read_utf8_text,
+    resolve_path,
     sha256_file,
 )
 
@@ -58,6 +60,25 @@ def test_error_hierarchy_and_attributes(tmp_path: Path) -> None:
     assert read_err.path == escaped
     assert read_err.reason == "missing"
     assert "missing" in str(read_err)
+
+
+def test_resolve_path_handles_valid_missing_symlink_and_loop(tmp_path: Path) -> None:
+    target = tmp_path / "dir" / "file.txt"
+    target.parent.mkdir()
+    target.write_text("ok", encoding="utf-8")
+    link = tmp_path / "link.txt"
+    link.symlink_to(target)
+    missing = tmp_path / "dir" / "absent.txt"
+    loop_link = _make_symlink_loop(tmp_path)
+
+    assert resolve_path(target) == target.resolve()
+    assert resolve_path(link) == target.resolve()
+    assert resolve_path(missing) == missing.resolve()
+
+    with pytest.raises(FileReadError) as exc_info:
+        resolve_path(loop_link)
+    assert exc_info.value.path == loop_link
+    assert exc_info.value.reason
 
 
 def test_is_within_handles_contained_escaped_symlink_and_loop(tmp_path: Path) -> None:
@@ -160,14 +181,47 @@ def test_read_utf8_text_rejects_missing_dir_oversized_and_invalid_utf8(
 
     large = tmp_path / "large.txt"
     large.write_text("0123456789", encoding="utf-8")
+    assert read_utf8_text(large, max_bytes=10) == "0123456789"
     with pytest.raises(FileReadError, match="exceeds limit"):
         read_utf8_text(large, max_bytes=5)
+
+    loop_link = _make_symlink_loop(tmp_path)
+    with pytest.raises(FileReadError) as loop_exc:
+        read_utf8_text(loop_link)
+    assert loop_exc.value.path == loop_link
+
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "pipe.fifo"
+        os.mkfifo(fifo)
+        with pytest.raises(FileReadError, match="not a regular file"):
+            read_utf8_text(fifo)
+
+    if os.geteuid() != 0:
+        unreadable = tmp_path / "unreadable.txt"
+        unreadable.write_text("secret", encoding="utf-8")
+        unreadable.chmod(0o000)
+        try:
+            with pytest.raises(FileReadError) as perm_exc:
+                read_utf8_text(unreadable)
+            assert perm_exc.value.path == unreadable
+        finally:
+            unreadable.chmod(0o644)
 
     bad_utf8 = tmp_path / "bad.bin"
     bad_utf8.write_bytes(b"\xff\xfe\x80")
     with pytest.raises(FileReadError) as decode_exc:
         read_utf8_text(bad_utf8)
     assert decode_exc.value.path == bad_utf8
+
+
+def test_read_utf8_text_enforces_post_read_byte_limit() -> None:
+    proc_version = Path("/proc/version")
+    if not proc_version.exists():
+        pytest.skip("procfs virtual file not available on this platform")
+
+    with pytest.raises(FileReadError, match="exceeds limit 4 bytes") as exc_info:
+        read_utf8_text(proc_version, max_bytes=4)
+    assert exc_info.value.path == proc_version
 
 
 def test_atomic_write_bytes_and_text_behavior_and_failure_cleanup(
@@ -202,12 +256,26 @@ def test_atomic_write_bytes_and_text_behavior_and_failure_cleanup(
 
 def test_create_exclusive_text_semantics_and_failure_cleanup(tmp_path: Path) -> None:
     dest = tmp_path / "exclusive" / "created.txt"
-    create_exclusive_text(dest, "first\n", create_parents=True)
-    assert dest.read_bytes() == b"first\n"
+    create_exclusive_text(dest, "first\r\nsecond\rthird\n", create_parents=True)
+    assert dest.read_bytes() == b"first\nsecond\nthird\n"
 
     with pytest.raises(FileExistsError):
         create_exclusive_text(dest, "second\n", create_parents=False)
-    assert dest.read_bytes() == b"first\n"
+    assert dest.read_bytes() == b"first\nsecond\nthird\n"
+
+    # Symlinks (both valid and dangling) must never be followed or overwritten.
+    valid_link = dest.parent / "existing-link.txt"
+    valid_link.symlink_to(dest)
+    with pytest.raises(FileExistsError):
+        create_exclusive_text(valid_link, "overwrite\n", create_parents=False)
+    assert dest.read_bytes() == b"first\nsecond\nthird\n"
+
+    dangling_target = dest.parent / "never-created.txt"
+    dangling_link = dest.parent / "dangling-link.txt"
+    dangling_link.symlink_to(dangling_target)
+    with pytest.raises(FileExistsError):
+        create_exclusive_text(dangling_link, "escape\n", create_parents=False)
+    assert not dangling_target.exists()
 
     sibling = dest.parent / "sibling.txt"
     create_exclusive_text(sibling, "ok\n", create_parents=False)

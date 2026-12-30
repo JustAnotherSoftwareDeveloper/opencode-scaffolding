@@ -119,3 +119,50 @@ def test_parse_frontmatter_rejects_invalid_yaml_non_mapping_and_non_string_keys(
     int_key = "---\n123: value\n---\n"
     with pytest.raises(FrontmatterError, match="keys must be strings"):
         parse_frontmatter(int_key)
+
+
+@pytest.mark.parametrize(
+    ("doc", "expected_key", "expected_line"),
+    [
+        pytest.param(
+            "---\nname: alpha\nname: beta\n---\n",
+            "'name'",
+            2,
+            id="top-level-duplicate",
+        ),
+        pytest.param(
+            '---\n"name": alpha\nname: beta\n---\n',
+            "'name'",
+            2,
+            id="quoted-and-unquoted-duplicate",
+        ),
+        pytest.param(
+            "---\nmeta:\n  tag: a\n  tag: b\n---\n",
+            "'tag'",
+            3,
+            id="nested-duplicate",
+        ),
+    ],
+)
+def test_parse_frontmatter_rejects_duplicate_yaml_mapping_keys(
+    doc: str,
+    expected_key: str,
+    expected_line: int,
+) -> None:
+    with pytest.raises(
+        FrontmatterError, match=f"Duplicate YAML key {expected_key}"
+    ) as exc_info:
+        parse_frontmatter(doc)
+    assert exc_info.value.line == expected_line
+
+
+def test_parse_frontmatter_rejects_unhashable_key_and_allows_merge_override() -> None:
+    unhashable = "---\n[a, b]: value\n---\n"
+    with pytest.raises(FrontmatterError, match="must be hashable") as exc_info:
+        parse_frontmatter(unhashable)
+    assert exc_info.value.line == 1
+
+    merge_doc = "---\nbase: &b\n  a: 1\nchild:\n  <<: *b\n  a: 2\n---\nbody\n"
+    res = parse_frontmatter(merge_doc)
+    assert res.data is not None
+    assert res.data["child"] == {"a": 2}

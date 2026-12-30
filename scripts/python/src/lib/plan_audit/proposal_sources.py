@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final
+
+from pydantic import TypeAdapter
 
 from lib.fs import FileReadError, is_within, sha256_file
 from lib.markdown import (
@@ -12,16 +14,16 @@ from lib.markdown import (
     normalize_relative_link,
 )
 
-from .models import (
-    CheckFamily,
-    FindingStatus,
-    make_diagnostic,
-)
+from .diagnostics import make_diagnostic
+from .models import CheckFamily, FindingStatus
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from .models import AuditDiagnostic, ManifestEntry
+    from .protocols import HashFileProtocol
+
+_OBJECT_LIST_ADAPTER: Final[TypeAdapter[list[object]]] = TypeAdapter(list[object])
 
 
 def extract_internal_links(text: str) -> tuple[str, ...]:
@@ -50,6 +52,7 @@ def _resolve_expected_sha(
     rel: str,
     prop_by_path: Mapping[str, str],
     diagnostics: list[AuditDiagnostic],
+    hash_file: HashFileProtocol,
 ) -> str | None:
     if rel in prop_by_path:
         return prop_by_path[rel]
@@ -61,7 +64,7 @@ def _resolve_expected_sha(
     ):
         return None
     try:
-        return sha256_file(src_path)
+        return hash_file(src_path)
     except (FileReadError, OSError) as exc:
         diagnostics.append(
             make_diagnostic(
@@ -77,64 +80,55 @@ def _resolve_expected_sha(
         return None
 
 
-def check_proposal_sources(
+def _collect_declared_sources(
     proposal_dir: Path,
-    proposal_body: str,
     declared_raw: object,
-    plan_manifest: Sequence[ManifestEntry],
-    proposal_manifest: Sequence[ManifestEntry],
-) -> tuple[tuple[str, ...], tuple[AuditDiagnostic, ...]]:
-    """Verify source-documents manifest safety, Sources section parity, and drift.
-
-    Args:
-        proposal_dir: Resolved authoritative proposal baseline directory.
-        proposal_body: PROPOSAL.md body text following YAML frontmatter.
-        declared_raw: Raw `source-documents` value extracted from frontmatter.
-        plan_manifest: Regular-file manifest hashed from the plan snapshot.
-        proposal_manifest: Regular-file manifest hashed from the proposal baseline.
-
-    Returns:
-        Tuple of `(declared_paths, diagnostics)` where declared_paths holds the
-        validated workspace-relative source paths and diagnostics holds emitted
-        findings.
-    """
-    diagnostics: list[AuditDiagnostic] = []
+    diagnostics: list[AuditDiagnostic],
+) -> list[str]:
+    if not isinstance(declared_raw, list):
+        return []
     declared: list[str] = []
-    if isinstance(declared_raw, list):
-        for entry in cast("list[object]", declared_raw):
-            norm = normalize_relative_link(entry) if isinstance(entry, str) else ""
-            if not norm:
-                diagnostics.append(
-                    make_diagnostic(
-                        CheckFamily.PROPOSAL,
-                        FindingStatus.FAIL,
-                        "SOURCE-PATH-UNSAFE",
-                        "PROPOSAL.md:source-documents",
-                        "safe workspace-relative file path",
-                        str(entry),
-                        "unsafe source-documents manifest path",
-                    )
+    for entry in _OBJECT_LIST_ADAPTER.validate_python(declared_raw):
+        norm = normalize_relative_link(entry) if isinstance(entry, str) else ""
+        if not norm:
+            diagnostics.append(
+                make_diagnostic(
+                    CheckFamily.PROPOSAL,
+                    FindingStatus.FAIL,
+                    "SOURCE-PATH-UNSAFE",
+                    "PROPOSAL.md:source-documents",
+                    "safe workspace-relative file path",
+                    str(entry),
+                    "unsafe source-documents manifest path",
                 )
-                continue
-            declared.append(norm)
-            src_path = proposal_dir / norm
-            if (
-                not src_path.is_file()
-                or src_path.is_symlink()
-                or not is_within(src_path, proposal_dir)
-            ):
-                diagnostics.append(
-                    make_diagnostic(
-                        CheckFamily.PROPOSAL,
-                        FindingStatus.FAIL,
-                        "SOURCE-FILE-MISSING",
-                        f"proposalDir/{norm}",
-                        "existing regular copied source file",
-                        "missing or outside proposalDir",
-                        "declared source evidence is absent",
-                    )
+            )
+            continue
+        declared.append(norm)
+        src_path = proposal_dir / norm
+        if (
+            not src_path.is_file()
+            or src_path.is_symlink()
+            or not is_within(src_path, proposal_dir)
+        ):
+            diagnostics.append(
+                make_diagnostic(
+                    CheckFamily.PROPOSAL,
+                    FindingStatus.FAIL,
+                    "SOURCE-FILE-MISSING",
+                    f"proposalDir/{norm}",
+                    "existing regular copied source file",
+                    "missing or outside proposalDir",
+                    "declared source evidence is absent",
                 )
+            )
+    return declared
 
+
+def _check_sources_section_parity(
+    proposal_body: str,
+    declared: Sequence[str],
+    diagnostics: list[AuditDiagnostic],
+) -> None:
     sources_section = extract_section_body(proposal_body, "Sources") or ""
     sources_links = extract_internal_links(sources_section)
     for norm in declared:
@@ -165,6 +159,15 @@ def check_proposal_sources(
         if link and link not in declared
     )
 
+
+def _check_source_drift(
+    proposal_dir: Path,
+    declared: Sequence[str],
+    plan_manifest: Sequence[ManifestEntry],
+    proposal_manifest: Sequence[ManifestEntry],
+    diagnostics: list[AuditDiagnostic],
+    hash_file: HashFileProtocol,
+) -> None:
     prop_by_path = {entry.path: entry.sha256 for entry in proposal_manifest}
     plan_by_path = {entry.path: entry.sha256 for entry in plan_manifest}
     plan_by_name: dict[str, list[tuple[str, str]]] = {}
@@ -175,7 +178,7 @@ def check_proposal_sources(
 
     for rel in ("PROPOSAL.md", *declared):
         expected_sha = _resolve_expected_sha(
-            proposal_dir, rel, prop_by_path, diagnostics
+            proposal_dir, rel, prop_by_path, diagnostics, hash_file
         )
         if not expected_sha:
             continue
@@ -192,19 +195,59 @@ def check_proposal_sources(
                         "plan copy drifted from proposal baseline",
                     )
                 )
-        else:
-            candidates = plan_by_name.get(Path(rel).name, [])
-            if candidates and all(sha != expected_sha for _, sha in candidates):
-                diagnostics.append(
-                    make_diagnostic(
-                        CheckFamily.PROPOSAL,
-                        FindingStatus.FAIL,
-                        "SOURCE-DRIFT",
-                        f"planDir/{candidates[0][0]}",
-                        expected_sha,
-                        candidates[0][1],
-                        "plan copy drifted from proposal baseline",
-                    )
+            continue
+        candidates = plan_by_name.get(Path(rel).name, [])
+        if candidates and all(sha != expected_sha for _, sha in candidates):
+            diagnostics.append(
+                make_diagnostic(
+                    CheckFamily.PROPOSAL,
+                    FindingStatus.FAIL,
+                    "SOURCE-DRIFT",
+                    f"planDir/{candidates[0][0]}",
+                    expected_sha,
+                    candidates[0][1],
+                    "plan copy drifted from proposal baseline",
                 )
+            )
 
+
+def check_proposal_sources(
+    proposal_dir: Path,
+    proposal_body: str,
+    declared_raw: object,
+    plan_manifest: Sequence[ManifestEntry],
+    proposal_manifest: Sequence[ManifestEntry],
+    *,
+    hash_file: HashFileProtocol | None = None,
+) -> tuple[tuple[str, ...], tuple[AuditDiagnostic, ...]]:
+    """Verify source-documents manifest safety, Sources section parity, and drift.
+
+    Args:
+        proposal_dir: Resolved authoritative proposal baseline directory.
+        proposal_body: PROPOSAL.md body text following YAML frontmatter.
+        declared_raw: Raw `source-documents` value extracted from frontmatter.
+        plan_manifest: Regular-file manifest hashed from the plan snapshot.
+        proposal_manifest: Regular-file manifest hashed from the proposal baseline.
+        hash_file: Optional injectable file-hashing callable (defaults to
+            `lib.fs.sha256_file`).
+
+    Returns:
+        Tuple of `(declared_paths, diagnostics)` where declared_paths holds the
+        validated workspace-relative source paths and diagnostics holds emitted
+        findings.
+    """
+    active_hasher: HashFileProtocol = (
+        hash_file if hash_file is not None else sha256_file
+    )
+    diagnostics: list[AuditDiagnostic] = []
+    declared = _collect_declared_sources(proposal_dir, declared_raw, diagnostics)
+    _check_sources_section_parity(proposal_body, declared, diagnostics)
+    _check_source_drift(
+        proposal_dir,
+        declared,
+        plan_manifest,
+        proposal_manifest,
+        diagnostics,
+        active_hasher,
+    )
     return tuple(declared), tuple(diagnostics)

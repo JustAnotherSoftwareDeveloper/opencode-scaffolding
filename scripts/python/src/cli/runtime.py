@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from enum import IntEnum, StrEnum
-from typing import Final, NoReturn
+from typing import TYPE_CHECKING, Final, NoReturn
 
 import click
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 CONTEXT_SETTINGS: Final[dict[str, object]] = {
     "help_option_names": ["-h", "--help"],
@@ -57,9 +61,6 @@ def format_json(
 
     Returns:
         Encoded JSON string using UTF-8 characters directly.
-
-    Raises:
-        TypeError: If data contains values that are not natively JSON-serializable.
     """
     return json.dumps(
         data,
@@ -89,3 +90,16 @@ def emit_error_and_exit(
     if cause is not None:
         raise SystemExit(int(code)) from cause
     raise SystemExit(int(code))
+
+
+@contextmanager
+def interrupt_boundary() -> Generator[None]:
+    """Convert KeyboardInterrupt into an ExitCode.INTERRUPTED exit.
+
+    Yields:
+        Control to the wrapped CLI execution block.
+    """
+    try:
+        yield
+    except KeyboardInterrupt as exc:
+        emit_error_and_exit("interrupted", ExitCode.INTERRUPTED, cause=exc)

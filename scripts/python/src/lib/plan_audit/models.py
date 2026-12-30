@@ -1,17 +1,20 @@
-"""Immutable domain models, enums, diagnostics, and wire serializers for plan-audit."""
+"""Immutable domain models, enums, and constants for deterministic plan-audit."""
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final
+
+from pydantic import TypeAdapter
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
     from lib.skill_catalog import Skill
+
+_OBJECT_LIST_ADAPTER: Final[TypeAdapter[list[object]]] = TypeAdapter(list[object])
 
 COLLECTOR_COMMAND: Final[str] = (
     "uv run --project ~/.config/opencode/scripts/python collect-skills "
@@ -22,8 +25,8 @@ COLLECTOR_COMMAND: Final[str] = (
 class AuditStatus(StrEnum):
     """Overall disposition statuses for deterministic plan-audit checks."""
 
-    PASS = "PASS"  # noqa: S105
-    CONDITIONAL_PASS = "CONDITIONAL PASS"  # noqa: S105
+    PASS = "PASS"  # noqa: S105 - status token, not a secret.
+    CONDITIONAL_PASS = "CONDITIONAL PASS"  # noqa: S105 - status token, not a secret.
     FAIL = "FAIL"
     BLOCKED = "BLOCKED"
 
@@ -31,7 +34,7 @@ class AuditStatus(StrEnum):
 class FindingStatus(StrEnum):
     """Severity levels emitted on individual plan-audit diagnostics."""
 
-    PASS = "PASS"  # noqa: S105
+    PASS = "PASS"  # noqa: S105 - status token, not a secret.
     WARNING = "WARNING"
     FAIL = "FAIL"
     BLOCKED = "BLOCKED"
@@ -239,7 +242,7 @@ def _wire_metadata(metadata: Mapping[str, object]) -> dict[str, object]:
     serialized: dict[str, object] = {}
     for key, value in metadata.items():
         if isinstance(value, tuple):
-            serialized[key] = list(cast("tuple[object, ...]", value))
+            serialized[key] = _OBJECT_LIST_ADAPTER.validate_python(value)
         else:
             serialized[key] = value
     return serialized
@@ -270,63 +273,3 @@ def serialize_audit_result(result: AuditResult) -> dict[str, object]:
         "evidence_gaps": list(result.evidence_gaps),
         "report_markdown": result.report_markdown,
     }
-
-
-def make_diagnostic(
-    family: CheckFamily | str,
-    status: FindingStatus | str,
-    criterion: str,
-    location: str,
-    expected: str,
-    observed: str,
-    impact: str,
-) -> AuditDiagnostic:
-    """Construct a deterministic finding with a stable SHA-256 identifier.
-
-    Args:
-        family: Check-family code (`PC`, `TS`, `SA`, or `INT`).
-        status: Finding severity status (`WARNING`, `FAIL`, `BLOCKED`, or `PASS`).
-        criterion: Stable machine-readable criterion name.
-        location: Artifact or field location where the finding occurred.
-        expected: Expected invariant or baseline value.
-        observed: Observed value or condition.
-        impact: Concise explanation of why the finding matters.
-
-    Returns:
-        Frozen AuditDiagnostic with an 8-character SHA-256 suffix in finding_id.
-    """
-    family_str = str(family)
-    seed = f"{family_str}|{criterion}|{location}|{expected}|{observed}"
-    digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8]
-    return AuditDiagnostic(
-        finding_id=f"{family_str}-{criterion}-{digest}",
-        family=family,
-        status=status,
-        criterion=criterion,
-        location=location,
-        expected=expected,
-        observed=observed,
-        impact=impact,
-    )
-
-
-def rollup_status(statuses: Iterable[str]) -> AuditStatus:
-    """Compute the highest-severity audit disposition across statuses.
-
-    Maps individual WARNING findings to CONDITIONAL PASS and selects the highest
-    severity rank according to PRECEDENCE.
-
-    Args:
-        statuses: Iterable of finding or check status strings.
-
-    Returns:
-        Rolled-up AuditStatus value.
-    """
-    best = AuditStatus.PASS
-    for status in statuses:
-        mapped = (
-            AuditStatus.CONDITIONAL_PASS if status == FindingStatus.WARNING else status
-        )
-        if PRECEDENCE.get(mapped, 0) > PRECEDENCE[best]:
-            best = AuditStatus(mapped)
-    return best

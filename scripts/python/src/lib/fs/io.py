@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import tempfile
 from pathlib import Path
 
@@ -11,6 +12,33 @@ from .errors import FileBoundaryError, FileReadError
 from .paths import is_within
 
 DEFAULT_MAX_READ_BYTES = 10 * 1024 * 1024  # 10 MiB safety ceiling for text inputs.
+
+
+def _read_bounded_bytes(path: Path, max_bytes: int) -> bytes:
+    # Open once with O_NONBLOCK so FIFOs fail fast during fstat instead of blocking.
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = -1
+    try:
+        fd = os.open(path, flags)
+        stat_result = os.fstat(fd)
+        if not stat.S_ISREG(stat_result.st_mode):
+            raise FileReadError(path, "path is not a regular file")
+        if stat_result.st_size > max_bytes:
+            raise FileReadError(
+                path,
+                f"file size {stat_result.st_size} exceeds limit {max_bytes} bytes",
+            )
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1  # Ownership transferred to handle; prevent double-close in finally.
+            raw = handle.read(max_bytes + 1)
+    except OSError as exc:
+        raise FileReadError(path, str(exc)) from exc
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    if len(raw) > max_bytes:
+        raise FileReadError(path, f"file size exceeds limit {max_bytes} bytes")
+    return raw
 
 
 def read_utf8_text(
@@ -36,20 +64,10 @@ def read_utf8_text(
     """
     if root is not None and not is_within(path, root):
         raise FileBoundaryError(path, root)
+    raw = _read_bounded_bytes(path, max_bytes)
     try:
-        stat_result = path.stat()
-    except OSError as exc:
-        raise FileReadError(path, str(exc)) from exc
-    if not path.is_file():
-        raise FileReadError(path, "path is not a regular file")
-    if stat_result.st_size > max_bytes:
-        raise FileReadError(
-            path,
-            f"file size {stat_result.st_size} exceeds limit {max_bytes} bytes",
-        )
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
         raise FileReadError(path, str(exc)) from exc
 
 
@@ -61,13 +79,13 @@ def atomic_write_bytes(
 ) -> None:
     """Atomically write bytes to dest using a sibling temporary file and os.replace.
 
+    Propagates OSError if directory creation, temporary file I/O, or replacement
+    fails, cleaning up any temporary file before re-raising.
+
     Args:
         dest: Final destination path to create or replace.
         data: Exact bytes to write.
         create_parents: Whether to create missing parent directories first.
-
-    Raises:
-        OSError: If directory creation, temporary file I/O, or replacement fails.
     """
     if create_parents:
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -93,14 +111,13 @@ def atomic_write_text(
 ) -> None:
     """Atomically write LF-normalized text to dest using the specified encoding.
 
+    Propagates OSError if writing or replacing the target file fails.
+
     Args:
         dest: Final destination path to create or replace.
         content: Text content to encode and write.
         encoding: Text encoding used to serialize content.
         create_parents: Whether to create missing parent directories first.
-
-    Raises:
-        OSError: If writing or replacing the target file fails.
     """
     normalized = content.replace("\r\n", "\n").replace("\r", "\n")
     atomic_write_bytes(
@@ -117,25 +134,25 @@ def create_exclusive_text(
     encoding: str = "utf-8",
     create_parents: bool = True,
 ) -> None:
-    """Create a new text file atomically and fail if dest already exists.
+    """Create a new LF-normalized text file atomically without following symlinks.
+
+    Propagates FileExistsError if dest already exists (including symlink targets) and
+    OSError if parent creation or writing fails.
 
     Args:
         dest: Destination path that must not exist yet.
         content: Text content to write with LF line endings.
         encoding: Text encoding used to serialize content.
         create_parents: Whether to create missing parent directories first.
-
-    Raises:
-        FileExistsError: If dest already exists at creation time.
-        OSError: If parent creation or writing fails.
     """
+    normalized = content.replace("\r\n", "\n").replace("\r", "\n")
     if create_parents:
         dest.parent.mkdir(parents=True, exist_ok=True)
-    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(dest, flags, 0o644)
     try:
         with os.fdopen(fd, "w", encoding=encoding, newline="\n") as handle:
-            handle.write(content)
+            handle.write(normalized)
     except BaseException:
         # Remove the partially written file so failed creation never leaves debris.
         dest.unlink(missing_ok=True)

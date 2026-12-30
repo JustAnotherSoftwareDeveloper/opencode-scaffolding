@@ -18,10 +18,10 @@ from lib.fs import FileBoundaryError, contain_path
 from lib.markdown import iter_inline_code
 
 from .diagnostics import Diagnostic, RuleId, Severity
-from .frontmatter import parse_entrypoint
+from .entrypoint import parse_entrypoint
 
 if TYPE_CHECKING:
-    from .frontmatter import ParsedEntrypoint
+    from .entrypoint import ParsedEntrypoint
     from .scope import SkillWorkspace
 
 _ARROW_REFERENCE = re.compile(
@@ -138,70 +138,36 @@ def _check_target_skill(
     reference: CanonicalReference,
     target: tuple[Path, ParsedEntrypoint] | None,
 ) -> list[Diagnostic]:
+    def _err(message: str) -> list[Diagnostic]:
+        return [_reference_diagnostic(workspace, document, reference.line, message)]
+
     if target is None:
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                f"referenced skill does not exist: {reference.skill}",
-            )
-        ]
+        return _err(f"referenced skill does not exist: {reference.skill}")
     target_root, parsed = target
     profile = parsed.profile
     if profile is None:
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                f"referenced skill metadata is invalid: {reference.skill}",
-            )
-        ]
+        return _err(f"referenced skill metadata is invalid: {reference.skill}")
     if profile.name != reference.skill:
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                "referenced skill name does not match its directory: "
-                f"{reference.skill}",
-            )
-        ]
+        return _err(
+            f"referenced skill name does not match its directory: {reference.skill}"
+        )
     if not profile.skill_class.is_passive:
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                "referenced skill is not passive planning or documentation: "
-                f"{reference.skill}",
-            )
-        ]
+        return _err(
+            "referenced skill is not passive planning or documentation: "
+            f"{reference.skill}"
+        )
     if reference.destination.startswith("#"):
         return []
     path_part = unquote(reference.destination.split("#", 1)[0])
     try:
         candidate = contain_path(target_root, Path(path_part))
     except FileBoundaryError:
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                "referenced document escapes the target skill workspace: "
-                f"{reference.destination}",
-            )
-        ]
+        return _err(
+            "referenced document escapes the target skill workspace: "
+            f"{reference.destination}"
+        )
     if not candidate.is_file():
-        return [
-            _reference_diagnostic(
-                workspace,
-                document,
-                reference.line,
-                f"referenced document does not exist: {reference.destination}",
-            )
-        ]
+        return _err(f"referenced document does not exist: {reference.destination}")
     return []
 
 

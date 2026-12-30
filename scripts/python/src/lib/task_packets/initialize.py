@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from lib.fs import SystemClock, create_exclusive_text
 from lib.json_schema import SchemaError
 
+from .dto import parse_task_packet
 from .errors import InvalidTaskPacketError, TaskPacketSchemaError
 from .schema import load_task_packet_schema
 from .validate import validate_root
@@ -61,8 +62,7 @@ def initialize_task_packet(
         raise InvalidTaskPacketError(
             "packet must satisfy the canonical task-packet schema: " + "; ".join(errors)
         )
-    packet_map = cast("Mapping[str, object]", packet)
-    slug = str(packet_map["slug"])
+    typed_packet = parse_task_packet(cast("Mapping[str, object]", packet))
 
     if output_file is not None:
         destination = output_file
@@ -70,7 +70,7 @@ def initialize_task_packet(
         target_dir = output_dir if output_dir is not None else Path(".tasks")
         active_clock: Clock = clock if clock is not None else SystemClock()
         timestamp = active_clock.now_epoch_ms()
-        destination = target_dir / f"{timestamp}-{slug}.json"
+        destination = target_dir / f"{timestamp}-{typed_packet.slug}.json"
 
     payload = json.dumps(packet, indent=2, ensure_ascii=False) + "\n"
     try:

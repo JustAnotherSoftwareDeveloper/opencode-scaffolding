@@ -3,14 +3,75 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import click
 
-from cli.runtime import CONTEXT_SETTINGS, ExitCode, OutputFormat, format_json
+from cli.runtime import (
+    CONTEXT_SETTINGS,
+    ExitCode,
+    OutputFormat,
+    format_json,
+    interrupt_boundary,
+)
 from lib.skill_metadata import serialize_validation_result, validate_skill_file
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
-@click.command(name="validate-skill-meta", context_settings=CONTEXT_SETTINGS)
+    from lib.skill_metadata import SkillValidationResult
+
+_EPILOG = (
+    "\b\nExamples:\n"
+    "  validate-skill-meta skills/my-skill/SKILL.md\n"
+    "  validate-skill-meta skills/*/SKILL.md --format text"
+)
+
+
+def run_validate_skill_meta(
+    skill_paths: tuple[Path, ...],
+    output_format: str,
+    verbose: bool,
+    *,
+    validator: Callable[[Path], SkillValidationResult] = validate_skill_file,
+) -> None:
+    """Validate skill frontmatter files with shared interrupt and exit mapping.
+
+    Args:
+        skill_paths: Candidate `SKILL.md` paths to validate.
+        output_format: Either `json` or `text`.
+        verbose: Print per-file progress lines to stderr.
+        validator: Injectable file validator defaulting to `validate_skill_file`.
+
+    Raises:
+        SystemExit: With ExitCode.FAILURE when any file fails validation.
+    """
+    payloads: list[dict[str, object]] = []
+    any_invalid = False
+    with interrupt_boundary():
+        for path in skill_paths:
+            if verbose:
+                click.echo(f"Validating: {path.resolve()}", err=True)
+            result = validator(path)
+            payloads.append(serialize_validation_result(result))
+            if not result.valid:
+                any_invalid = True
+            if output_format == OutputFormat.TEXT:
+                status = "VALID" if result.valid else "INVALID"
+                click.echo(f"{status} {path}")
+                for err in result.errors:
+                    click.echo(f"  - {err}")
+
+    if output_format == OutputFormat.JSON:
+        output_payload: object = payloads[0] if len(payloads) == 1 else payloads
+        click.echo(format_json(output_payload))
+    if any_invalid:
+        raise SystemExit(int(ExitCode.FAILURE))
+
+
+@click.command(
+    name="validate-skill-meta", context_settings=CONTEXT_SETTINGS, epilog=_EPILOG
+)
 @click.argument(
     "skill_paths",
     type=click.Path(exists=True, dir_okay=False, readable=True, path_type=Path),
@@ -37,27 +98,7 @@ def main(
     verbose: bool,
 ) -> None:
     """Validate SKILL_PATHS frontmatter against the skill metadata contract."""
-    payloads: list[dict[str, object]] = []
-    any_invalid = False
-    for path in skill_paths:
-        if verbose:
-            click.echo(f"Validating: {path.resolve()}", err=True)
-        result = validate_skill_file(path)
-        payloads.append(serialize_validation_result(result))
-        if not result.valid:
-            any_invalid = True
-        if output_format == OutputFormat.TEXT:
-            status = "VALID" if result.valid else "INVALID"
-            click.echo(f"{status} {path}")
-            for err in result.errors:
-                click.echo(f"  - {err}")
-
-    if output_format == OutputFormat.JSON:
-        output_payload: object = payloads[0] if len(payloads) == 1 else payloads
-        click.echo(format_json(output_payload))
-
-    if any_invalid:
-        raise SystemExit(int(ExitCode.FAILURE))
+    run_validate_skill_meta(skill_paths, output_format, verbose)
 
 
 if __name__ == "__main__":

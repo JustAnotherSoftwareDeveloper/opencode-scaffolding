@@ -14,6 +14,12 @@ from .errors import FrontmatterError as FrontmatterError
 from .frontmatter import DEFAULT_MAX_FRONTMATTER_BYTES as DEFAULT_MAX_FRONTMATTER_BYTES
 from .frontmatter import DEFAULT_MAX_YAML_ALIASES as DEFAULT_MAX_YAML_ALIASES
 from .frontmatter import parse_frontmatter as parse_frontmatter
+from .headings import extract_headings as extract_headings
+from .headings import extract_section_body as extract_section_body
+from .headings import iter_inline_code as iter_inline_code
+from .links import iter_link_targets as iter_link_targets
+from .links import iter_route_links as iter_route_links
+from .links import normalize_link_label as normalize_link_label
 from .masking import LineIndex as LineIndex
 from .masking import mask_fenced_code as mask_fenced_code
 from .masking import mask_html_comments as mask_html_comments
@@ -26,15 +32,9 @@ from .models import LinkForm as LinkForm
 from .models import LinkTarget as LinkTarget
 from .models import MarkdownHeading as MarkdownHeading
 from .models import ReferenceDefinition as ReferenceDefinition
-from .structure import extract_headings as extract_headings
-from .structure import extract_section_body as extract_section_body
-from .structure import ignored_target_reason as ignored_target_reason
-from .structure import iter_inline_code as iter_inline_code
-from .structure import iter_link_targets as iter_link_targets
-from .structure import iter_route_links as iter_route_links
-from .structure import local_relative_path as local_relative_path
-from .structure import normalize_link_label as normalize_link_label
-from .structure import normalize_relative_link as normalize_relative_link
+from .paths import ignored_target_reason as ignored_target_reason
+from .paths import local_relative_path as local_relative_path
+from .paths import normalize_relative_link as normalize_relative_link
 
 __all__ = [
     "DEFAULT_MAX_FRONTMATTER_BYTES",

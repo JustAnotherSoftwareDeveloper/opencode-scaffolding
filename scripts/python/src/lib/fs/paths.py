@@ -4,10 +4,29 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .errors import FileBoundaryError
+from .errors import FileBoundaryError, FileReadError
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def resolve_path(path: Path) -> Path:
+    """Resolve a path to its canonical absolute form or raise FileReadError.
+
+    Args:
+        path: File or directory path to resolve.
+
+    Returns:
+        Resolved canonical path.
+
+    Raises:
+        FileReadError: If resolution fails due to an OS error or symlink cycle.
+    """
+    try:
+        # CPython 3.12 raises RuntimeError (not OSError) on ELOOP symlink cycles.
+        return path.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise FileReadError(path, str(exc)) from exc
 
 
 def is_within(candidate: Path, root: Path) -> bool:

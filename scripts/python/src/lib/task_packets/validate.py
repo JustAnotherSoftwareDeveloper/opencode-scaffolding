@@ -6,14 +6,19 @@ import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Final, cast
 
+from pydantic import ValidationError
+
 from lib.json_schema import format_issues, validate_draft7
 
-from .dag import validate_task_graph
+from .dag import validate_task_graph, validate_typed_task_graph
+from .dto import TaskPacketDocument
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from lib.json_schema import SchemaIssue
+
+    from .models import TaskPacket
 
 _PLACEHOLDER_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"<[^<>]+>|\$\{[^{}]+\}|\{\{[^{}]+\}\}"
@@ -117,6 +122,42 @@ def _validate_execution_steps(
     return errors
 
 
+def _validate_typed_steps(
+    step_numbers: Sequence[int],
+    path: str,
+) -> list[str]:
+    return [
+        f"{path}.executionInstructions[{expected_step - 1}]: "
+        f"expected step {expected_step}, got {step_num}"
+        for expected_step, step_num in enumerate(step_numbers, start=1)
+        if step_num != expected_step
+    ]
+
+
+def validate_typed_packet(packet: TaskPacket) -> tuple[str, ...]:
+    """Run structural, file-path, and cross-task DAG checks on a typed TaskPacket.
+
+    Args:
+        packet: Parsed immutable TaskPacket domain object.
+
+    Returns:
+        Tuple of formatted structural and DAG error lines (empty when valid).
+    """
+    errors: list[str] = []
+    for index, task in enumerate(packet.tasks):
+        path = f"tasks[{index}]"
+        errors.extend(
+            _validate_typed_steps(
+                [step.step for step in task.execution_instructions],
+                path,
+            )
+        )
+        errors.extend(_validate_file_array(task.files_to_read, path, "filesToRead"))
+        errors.extend(_validate_file_array(task.files_to_write, path, "filesToWrite"))
+    errors.extend(diag.formatted for diag in validate_typed_task_graph(packet.tasks))
+    return tuple(errors)
+
+
 def validate_post_schema(packet: Mapping[str, object]) -> list[str]:
     """Run structural, file-path, and cross-task DAG checks on a parsed root.
 
@@ -176,5 +217,11 @@ def validate(
     if not isinstance(packet, Mapping):
         return False, ["<root>: task packet must be a JSON object"]
 
-    errors = validate_post_schema(cast("Mapping[str, object]", packet))
+    packet_map = cast("Mapping[str, object]", packet)
+    try:
+        typed_packet = TaskPacketDocument.model_validate(packet_map).to_domain()
+    except ValidationError:
+        errors = validate_post_schema(packet_map)
+    else:
+        errors = list(validate_typed_packet(typed_packet))
     return len(errors) == 0, errors

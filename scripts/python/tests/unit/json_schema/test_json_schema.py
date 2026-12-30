@@ -142,3 +142,35 @@ def test_validate_draft202012_valid_invalid_and_bad_spec() -> None:
             {"type": "object"},
             draft=cast("SchemaDraft", "unsupported-draft"),
         )
+
+
+@pytest.mark.parametrize(
+    ("instance", "expected_type"),
+    [
+        pytest.param({1: "a", "1": "b"}, "int", id="int-collides-with-str"),
+        pytest.param({True: "x"}, "bool", id="bool-key"),
+        pytest.param({"outer": MappingProxyType({2: "v"})}, "int", id="nested-int"),
+    ],
+)
+def test_validate_schema_rejects_non_string_mapping_keys(
+    instance: object,
+    expected_type: str,
+) -> None:
+    schema: dict[str, object] = {"type": "object"}
+    with pytest.raises(SchemaError, match=f"got {expected_type}"):
+        validate_draft7(instance, schema)
+
+
+def test_validate_schema_wraps_non_json_serializable_schemas() -> None:
+    non_serializable: dict[str, object] = {"type": "object", "default": object()}
+    with pytest.raises(SchemaError, match="not JSON-serializable"):
+        validate_draft7({}, non_serializable)
+
+    nan_schema: dict[str, object] = {"type": "number", "const": float("nan")}
+    with pytest.raises(SchemaError, match="not JSON-serializable"):
+        validate_draft202012(1, nan_schema)
+
+    circular: dict[str, object] = {"type": "object"}
+    circular["self"] = circular
+    with pytest.raises(SchemaError, match="not JSON-serializable"):
+        validate_draft7({}, circular)

@@ -12,10 +12,8 @@ from .errors import (
     SkillCollisionError,
     UnresolvedSupportError,
 )
-from .models import (
-    default_precedence_for_scope,
-    serialize_skill,
-)
+from .models import default_precedence_for_scope
+from .serializers import serialize_skill
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

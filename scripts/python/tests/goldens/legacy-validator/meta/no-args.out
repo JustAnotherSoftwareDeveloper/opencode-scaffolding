@@ -1,4 +1,0 @@
-Usage: validate-skill-meta [OPTIONS] SKILL_PATHS...
-Try 'validate-skill-meta --help' for help.
-
-Error: Missing argument 'SKILL_PATHS...'.

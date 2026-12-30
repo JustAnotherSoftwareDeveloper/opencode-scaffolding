@@ -6,12 +6,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, assert_never
 
-from lib.fs import is_within
+from lib.fs import FileReadError, is_within, resolve_path
 from lib.markdown import iter_link_targets, local_relative_path
 
 from .diagnostics import Diagnostic, RuleId, Severity
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from .scope import SkillWorkspace
@@ -54,9 +55,9 @@ def resolve_link(source: Path, target: Path, root: Path) -> LinkResolution:
         LinkResolution with status `exists`, `missing`, or `escaped`.
     """
     try:
-        resolved_root = root.resolve()
-        candidate = (source.parent / target).resolve()
-    except (OSError, RuntimeError):
+        resolved_root = resolve_path(root)
+        candidate = resolve_path(source.parent / target)
+    except FileReadError:
         return LinkResolution(status=LinkStatus.ESCAPED, path=None)
     if not is_within(candidate, resolved_root):
         return LinkResolution(status=LinkStatus.ESCAPED, path=candidate)
@@ -65,7 +66,11 @@ def resolve_link(source: Path, target: Path, root: Path) -> LinkResolution:
     return LinkResolution(status=LinkStatus.EXISTS, path=candidate)
 
 
-def check_links(workspace: SkillWorkspace) -> list[Diagnostic]:
+def check_links(
+    workspace: SkillWorkspace,
+    *,
+    link_resolver: Callable[[Path, Path, Path], LinkResolution] = resolve_link,
+) -> list[Diagnostic]:
     """Report every broken or escaping relative link across scoped documents.
 
     Both the entrypoint and selected disclosure documents are checked. Exact
@@ -74,6 +79,8 @@ def check_links(workspace: SkillWorkspace) -> list[Diagnostic]:
 
     Args:
         workspace: Selected skill workspace to validate.
+        link_resolver: Callable resolving one relative link target against the
+            workspace root. Defaults to `resolve_link`.
 
     Returns:
         List of `LINK-001` error diagnostics.
@@ -97,7 +104,7 @@ def check_links(workspace: SkillWorkspace) -> list[Diagnostic]:
             target = local_relative_path(link.target)
             if target is None:
                 continue
-            resolution = resolve_link(document, target, workspace.root)
+            resolution = link_resolver(document, target, workspace.root)
             match resolution.status:
                 case LinkStatus.EXISTS:
                     continue

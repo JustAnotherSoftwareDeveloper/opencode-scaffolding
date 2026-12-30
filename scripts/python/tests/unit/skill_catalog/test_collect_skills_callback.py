@@ -1,4 +1,4 @@
-"""Unit tests for the cli.collect_skills Click callback and default helpers."""
+"""Unit tests for the cli.collect_skills runner and default helpers."""
 
 from __future__ import annotations
 
@@ -8,10 +8,13 @@ from typing import TYPE_CHECKING
 import pytest
 from click.testing import CliRunner
 
-from cli.collect_skills import main
+from cli.collect_skills import main, run_collect_skills
+from cli.runtime import ExitCode
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from lib.skill_catalog import CollectionOutput
 
 pytestmark = pytest.mark.unit
 
@@ -32,12 +35,11 @@ def _strict_skill_md(name: str, *, skill_class: str = "operation") -> str:
     )
 
 
-def test_callback_stdout_class_filter_and_verbose_output(
+def test_runner_stdout_class_filter_and_verbose_output(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert main.callback is not None
     home = tmp_path / "home"
     cfg = home / ".config" / "opencode"
     proj = tmp_path / "proj"
@@ -62,31 +64,23 @@ def test_callback_stdout_class_filter_and_verbose_output(
     )
     monkeypatch.setenv("HOME", str(home))
 
-    # Non-verbose filtered stdout emission.
-    main.callback(
+    run_collect_skills(
         project_root=proj,
         config_dir=cfg,
         extra_paths=(extra_a, extra_b),
-        include_archive=False,
         no_config_sources=True,
         class_filters=("operation",),
-        verbose=False,
-        output=None,
     )
     captured = capsys.readouterr()
     assert [item["id"] for item in json.loads(captured.out)] == ["alpha"]
     assert captured.err == ""
 
-    # Verbose emission includes both diagnostics and shadowing warnings on stderr.
-    main.callback(
+    run_collect_skills(
         project_root=proj,
         config_dir=cfg,
         extra_paths=(extra_a, extra_b, missing_extra),
-        include_archive=False,
         no_config_sources=True,
-        class_filters=(),
         verbose=True,
-        output=None,
     )
     verbose_captured = capsys.readouterr()
     assert [item["id"] for item in json.loads(verbose_captured.out)] == [
@@ -97,12 +91,11 @@ def test_callback_stdout_class_filter_and_verbose_output(
     assert "Warning: Shadowing 'beta'" in verbose_captured.err
 
 
-def test_callback_writes_output_into_missing_parent_dir(
+def test_runner_writes_output_into_missing_parent_dir(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert main.callback is not None
     home = tmp_path / "home"
     cfg = home / ".config" / "opencode"
     proj = tmp_path / "proj"
@@ -114,13 +107,10 @@ def test_callback_writes_output_into_missing_parent_dir(
     monkeypatch.setenv("HOME", str(home))
 
     out_file = tmp_path / "nested" / "deep" / "catalog.json"
-    main.callback(
+    run_collect_skills(
         project_root=proj,
         config_dir=cfg,
-        extra_paths=(),
-        include_archive=False,
         no_config_sources=True,
-        class_filters=(),
         verbose=True,
         output=out_file,
     )
@@ -133,12 +123,11 @@ def test_callback_writes_output_into_missing_parent_dir(
     assert [item["id"] for item in json.loads(raw)] == ["gamma"]
 
 
-def test_callback_exits_one_on_discovery_and_os_errors(
+def test_runner_exits_on_discovery_os_and_interrupt_errors(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert main.callback is not None
     home = tmp_path / "home"
     cfg = home / ".config" / "opencode"
     proj = tmp_path / "proj"
@@ -149,40 +138,37 @@ def test_callback_exits_one_on_discovery_and_os_errors(
     )
     monkeypatch.setenv("HOME", str(home))
 
-    # CatalogDiscoveryError -> exit code 1 with Error: line on stderr.
     with pytest.raises(SystemExit) as disc_exc:
-        main.callback(
-            project_root=proj,
-            config_dir=cfg,
-            extra_paths=(),
-            include_archive=False,
-            no_config_sources=True,
-            class_filters=(),
-            verbose=False,
-            output=None,
-        )
-    assert disc_exc.value.code == 1
+        run_collect_skills(project_root=proj, config_dir=cfg, no_config_sources=True)
+    assert disc_exc.value.code == int(ExitCode.FAILURE)
     assert "Error:" in capsys.readouterr().err
 
-    # OSError during output write (parent is a regular file) -> exit code 1.
     clean_proj = tmp_path / "clean-proj"
     clean_proj.mkdir()
     blocker = tmp_path / "blocker-file"
     blocker.write_text("not a directory", encoding="utf-8")
 
     with pytest.raises(SystemExit) as os_exc:
-        main.callback(
+        run_collect_skills(
             project_root=clean_proj,
             config_dir=cfg,
-            extra_paths=(),
-            include_archive=False,
             no_config_sources=True,
-            class_filters=(),
-            verbose=False,
             output=blocker / "out.json",
         )
-    assert os_exc.value.code == 1
+    assert os_exc.value.code == int(ExitCode.FAILURE)
     assert "Error:" in capsys.readouterr().err
+
+    def _raise_interrupt(**_kw: object) -> CollectionOutput:
+        raise KeyboardInterrupt
+
+    with pytest.raises(SystemExit) as int_exc:
+        run_collect_skills(
+            project_root=clean_proj,
+            config_dir=cfg,
+            collector=_raise_interrupt,
+        )
+    assert int_exc.value.code == int(ExitCode.INTERRUPTED)
+    assert "Error: interrupted" in capsys.readouterr().err
 
 
 def test_default_config_dir_option_uses_home_directory(

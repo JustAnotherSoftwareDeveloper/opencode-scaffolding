@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import click
 
-from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
+from cli.runtime import (
+    CONTEXT_SETTINGS,
+    ExitCode,
+    emit_error_and_exit,
+    interrupt_boundary,
+)
 from lib.skill_validator import (
     InvalidInputError,
     SkillValidatorError,
@@ -15,7 +21,16 @@ from lib.skill_validator import (
 )
 
 if TYPE_CHECKING:
-    from lib.skill_validator import Diagnostic
+    from collections.abc import Callable
+
+    from lib.skill_validator import AdapterResult, Diagnostic
+
+_EPILOG = (
+    "\b\nExamples:\n"
+    "  check-skill --root . --skill skills/my-skill --selected-paths paths.nul\n"
+    "  check-skill --root . --skill skills/my-skill "
+    "--require-list reference/a.md --selected-paths paths.nul"
+)
 
 
 def format_diagnostic(value: Diagnostic) -> str:
@@ -27,63 +42,74 @@ def format_diagnostic(value: Diagnostic) -> str:
     Returns:
         Formatted diagnostic string (`path[:line]: RULE severity: message`).
     """
-    location = value.path
-    if value.line is not None:
-        location = f"{location}:{value.line}"
+    location = f"{value.path}:{value.line}" if value.line is not None else value.path
     return f"{location}: {value.rule} {value.severity}: {value.message}"
 
 
-@click.command(name="check-skill", context_settings=CONTEXT_SETTINGS)
+def run_check_skill(
+    root: Path,
+    skill: Path,
+    require_list: str | None,
+    selected_paths: Path,
+    *,
+    adapter: Callable[
+        [str | Path, str | Path, str | None, str | Path], AdapterResult
+    ] = run_adapter,
+) -> None:
+    """Execute check-skill validation with shared error and interrupt mapping.
+
+    Raises:
+        SystemExit: On validation failure, invalid input, OS error, or interrupt.
+    """
+    with interrupt_boundary():
+        try:
+            result = adapter(root, skill, require_list, selected_paths)
+        except InvalidInputError as exc:
+            emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
+        except ValidationFailureError as exc:
+            for diagnostic in exc.diagnostics:
+                click.echo(format_diagnostic(diagnostic), err=True)
+            raise SystemExit(int(ExitCode.FAILURE)) from exc
+        except SkillValidatorError as exc:
+            emit_error_and_exit(exc, ExitCode.FAILURE, cause=exc)
+        except OSError as exc:
+            emit_error_and_exit(
+                f"filesystem error during skill validation: {exc}",
+                ExitCode.FAILURE,
+                cause=exc,
+            )
+    for diagnostic in result.warnings:
+        click.echo(format_diagnostic(diagnostic), err=True)
+
+
+@click.command(name="check-skill", context_settings=CONTEXT_SETTINGS, epilog=_EPILOG)
 @click.option(
     "--root",
-    "root",
+    type=click.Path(file_okay=False, path_type=Path),
     required=True,
     help="Effective repository root used as the containment boundary.",
 )
 @click.option(
     "--skill",
-    "skill",
+    type=click.Path(path_type=Path),
     required=True,
     help="Repo-relative or absolute skill workspace or file inside one.",
 )
-@click.option(
-    "--require-list",
-    "require_list",
-    default=None,
-    help="Optional skill-relative colon-separated disclosure details.",
-)
+@click.option("--require-list", help="Colon-separated required disclosure details.")
 @click.option(
     "--selected-paths",
-    "selected_paths",
+    type=click.Path(dir_okay=False, path_type=Path),
     required=True,
     help="Output file for the complete NUL-separated selected paths.",
 )
 def main(
-    root: str,
-    skill: str,
+    root: Path,
+    skill: Path,
     require_list: str | None,
-    selected_paths: str,
+    selected_paths: Path,
 ) -> None:
     """Validate one skill workspace and write its selected document path stream."""
-    try:
-        result = run_adapter(root, skill, require_list, selected_paths)
-    except InvalidInputError as exc:
-        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
-    except ValidationFailureError as exc:
-        for diagnostic in exc.diagnostics:
-            click.echo(format_diagnostic(diagnostic), err=True)
-        raise SystemExit(int(ExitCode.FAILURE)) from exc
-    except SkillValidatorError as exc:
-        emit_error_and_exit(exc, ExitCode.FAILURE, cause=exc)
-    except OSError as exc:
-        emit_error_and_exit(
-            f"filesystem error during skill validation: {exc}",
-            ExitCode.FAILURE,
-            cause=exc,
-        )
-
-    for diagnostic in result.warnings:
-        click.echo(format_diagnostic(diagnostic), err=True)
+    run_check_skill(root, skill, require_list, selected_paths)
 
 
 if __name__ == "__main__":

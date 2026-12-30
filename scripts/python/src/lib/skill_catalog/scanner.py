@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from lib.fs import FileReadError, resolve_path
+
 from .errors import SearchRootError
 from .models import DiscoveredSkillFile, SkillFormat
 
@@ -33,11 +35,90 @@ class ScanResult:
     diagnostics: tuple[str, ...]
 
 
-def _resolve_entry_target(entry: Path) -> tuple[Path | None, SearchRootError | None]:
+def _resolve_entry_target(entry: Path) -> Path:
     try:
-        return entry.resolve(strict=True), None
-    except (OSError, RuntimeError) as exc:
-        return None, SearchRootError(entry, f"cannot resolve path: {exc}")
+        resolved = resolve_path(entry)
+    except FileReadError as exc:
+        raise SearchRootError(entry, f"cannot resolve path: {exc.reason}") from exc
+    if not resolved.exists():
+        raise SearchRootError(
+            entry,
+            f"cannot resolve path: target does not exist: {resolved}",
+        )
+    return resolved
+
+
+def _scan_skill_dir(child: Path, name: str) -> DiscoveredSkillFile:
+    skill_md = child / "SKILL.md"
+    resolved_md = _resolve_entry_target(skill_md)
+    if not resolved_md.is_file():
+        raise SearchRootError(skill_md, "SKILL.md is not a regular file")
+    return DiscoveredSkillFile(
+        skill_id=name,
+        path=resolved_md,
+        logical_path=skill_md,
+        skill_format=SkillFormat.DIRECTORY,
+    )
+
+
+def _scan_child(
+    child: Path,
+    *,
+    depth: int,
+    active_realpaths: frozenset[Path],
+) -> ScanResult:
+    name = child.name
+    try:
+        target = _resolve_entry_target(child)
+    except SearchRootError as exc:
+        return ScanResult(entries=(), errors=(exc,), diagnostics=())
+
+    if target.is_file():
+        if depth == 0 and name.endswith(".md") and name != "SKILL.md":
+            entry = DiscoveredSkillFile(
+                skill_id=child.stem,
+                path=target,
+                logical_path=child,
+                skill_format=SkillFormat.STANDALONE,
+            )
+            return ScanResult(entries=(entry,), errors=(), diagnostics=())
+        return ScanResult(entries=(), errors=(), diagnostics=())
+
+    if not target.is_dir():
+        return ScanResult(entries=(), errors=(), diagnostics=())
+
+    if target in active_realpaths:
+        return ScanResult(
+            entries=(),
+            errors=(
+                SearchRootError(child, f"symlink cycle detected pointing to {target}"),
+            ),
+            diagnostics=(),
+        )
+
+    skill_md = child / "SKILL.md"
+    # Check is_symlink() alongside exists() because exists() returns False for
+    # broken symlinks, which must fail closed instead of being silently ignored.
+    if skill_md.is_symlink() or skill_md.exists():
+        try:
+            entry = _scan_skill_dir(child, name)
+        except SearchRootError as exc:
+            return ScanResult(entries=(), errors=(exc,), diagnostics=())
+        return ScanResult(entries=(entry,), errors=(), diagnostics=())
+
+    if depth + 1 < MAX_NESTING_DEPTH:
+        return _scan_directory(
+            child,
+            depth=depth + 1,
+            active_realpaths=active_realpaths | {target},
+        )
+    return ScanResult(
+        entries=(),
+        errors=(),
+        diagnostics=(
+            f"Skipped nested directory at max depth ({MAX_NESTING_DEPTH}): {child}",
+        ),
+    )
 
 
 def _scan_directory(
@@ -60,75 +141,16 @@ def _scan_directory(
     diagnostics: list[str] = []
 
     for child in children:
-        name = child.name
-        if name.startswith(".") or name in _EXCLUDED_DIR_NAMES:
+        if child.name.startswith(".") or child.name in _EXCLUDED_DIR_NAMES:
             continue
-
-        target, resolve_error = _resolve_entry_target(child)
-        if resolve_error is not None or target is None:
-            if resolve_error is not None:
-                errors.append(resolve_error)
-            continue
-
-        if target.is_file():
-            if depth == 0 and name.endswith(".md") and name != "SKILL.md":
-                entries.append(
-                    DiscoveredSkillFile(
-                        skill_id=child.stem,
-                        path=target,
-                        logical_path=child,
-                        skill_format=SkillFormat.STANDALONE,
-                    )
-                )
-            continue
-
-        if not target.is_dir():
-            continue
-
-        next_depth = depth + 1
-        if target in active_realpaths:
-            errors.append(
-                SearchRootError(child, f"symlink cycle detected pointing to {target}")
-            )
-            continue
-
-        skill_md = child / "SKILL.md"
-        # Check is_symlink() alongside exists() because exists() returns False for
-        # broken symlinks, which must fail closed instead of being silently ignored.
-        if skill_md.is_symlink() or skill_md.exists():
-            resolved_md, md_error = _resolve_entry_target(skill_md)
-            if md_error is not None or resolved_md is None:
-                if md_error is not None:
-                    errors.append(md_error)
-                continue
-            if not resolved_md.is_file():
-                errors.append(
-                    SearchRootError(skill_md, "SKILL.md is not a regular file")
-                )
-                continue
-            entries.append(
-                DiscoveredSkillFile(
-                    skill_id=name,
-                    path=resolved_md,
-                    logical_path=skill_md,
-                    skill_format=SkillFormat.DIRECTORY,
-                )
-            )
-            continue
-
-        if next_depth < MAX_NESTING_DEPTH:
-            nested = _scan_directory(
-                child,
-                depth=next_depth,
-                active_realpaths=active_realpaths | {target},
-            )
-            entries.extend(nested.entries)
-            errors.extend(nested.errors)
-            diagnostics.extend(nested.diagnostics)
-        else:
-            diagnostics.append(
-                f"Skipped nested directory at max depth ({MAX_NESTING_DEPTH}): {child}"
-            )
+        child_result = _scan_child(
+            child,
+            depth=depth,
+            active_realpaths=active_realpaths,
+        )
+        entries.extend(child_result.entries)
+        errors.extend(child_result.errors)
+        diagnostics.extend(child_result.diagnostics)
 
     return ScanResult(
         entries=tuple(entries),
@@ -158,32 +180,35 @@ def scan_skill_root(source: SkillSource) -> ScanResult:
             diagnostics=(),
         )
 
-    if source.root.is_symlink() and not source.root.exists():
+    try:
+        resolved_root = resolve_path(source.root)
+    except FileReadError as exc:
+        return ScanResult(
+            entries=(),
+            errors=(
+                SearchRootError(source.root, f"cannot resolve path: {exc.reason}"),
+            ),
+            diagnostics=(),
+        )
+
+    if source.root.is_symlink() and not resolved_root.exists():
         return ScanResult(
             entries=(),
             errors=(SearchRootError(source.root, "search root is a broken symlink"),),
             diagnostics=(),
         )
 
-    if not source.root.exists():
+    if not resolved_root.exists():
         return ScanResult(
             entries=(),
             errors=(),
             diagnostics=(f"Warning: search root does not exist: {source.root}",),
         )
 
-    if not source.root.is_dir():
+    if not resolved_root.is_dir():
         return ScanResult(
             entries=(),
             errors=(SearchRootError(source.root, "search root is not a directory"),),
-            diagnostics=(),
-        )
-
-    resolved_root, resolve_error = _resolve_entry_target(source.root)
-    if resolve_error is not None or resolved_root is None:
-        return ScanResult(
-            entries=(),
-            errors=(resolve_error,) if resolve_error is not None else (),
             diagnostics=(),
         )
 

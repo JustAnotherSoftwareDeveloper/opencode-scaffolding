@@ -8,19 +8,16 @@ from typing import TYPE_CHECKING
 
 from lib.fs import FileReadError, sha256_file
 
+from .diagnostics import make_diagnostic
 from .errors import AuditIOError
-from .models import (
-    CheckFamily,
-    FindingStatus,
-    ManifestEntry,
-    make_diagnostic,
-)
+from .models import CheckFamily, FindingStatus, ManifestEntry
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from .models import AuditDiagnostic
+    from .protocols import HashFileProtocol
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -49,7 +46,12 @@ def sha256_json(value: object) -> str:
     return sha256_bytes(raw)
 
 
-def build_tree_manifest(root: Path, label: str) -> tuple[ManifestEntry, ...]:
+def build_tree_manifest(
+    root: Path,
+    label: str,
+    *,
+    hash_file: HashFileProtocol | None = None,
+) -> tuple[ManifestEntry, ...]:
     """Compute deterministic SHA-256 manifest entries for regular files under root.
 
     Symlinks and directories are ignored. Files are hashed via streaming I/O so
@@ -58,6 +60,8 @@ def build_tree_manifest(root: Path, label: str) -> tuple[ManifestEntry, ...]:
     Args:
         root: Snapshot root directory to traverse.
         label: Tree label assigned to every emitted entry (`plan` or `proposal`).
+        hash_file: Optional injectable file-hashing callable (defaults to
+            `lib.fs.sha256_file`).
 
     Returns:
         Sorted immutable tuple of ManifestEntry records.
@@ -65,12 +69,15 @@ def build_tree_manifest(root: Path, label: str) -> tuple[ManifestEntry, ...]:
     Raises:
         AuditIOError: If any regular file cannot be stat'd or read for hashing.
     """
+    active_hasher: HashFileProtocol = (
+        hash_file if hash_file is not None else sha256_file
+    )
     entries: list[ManifestEntry] = []
     for path in sorted(root.rglob("*"), key=lambda item: item.as_posix()):
         if path.is_file() and not path.is_symlink():
             try:
                 size = path.stat().st_size
-                digest = sha256_file(path)
+                digest = active_hasher(path)
             except (FileReadError, OSError) as exc:
                 raise AuditIOError(
                     f"failed to hash snapshot file {path}: {exc}"
