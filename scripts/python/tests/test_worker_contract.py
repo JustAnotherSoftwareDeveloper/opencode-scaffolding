@@ -42,22 +42,28 @@ def test_decomposer_owns_breakdown_and_planning_skills() -> None:
     assert "planning" in schema["properties"]["skillsLoaded"]["properties"]
 
 
-def test_task_delegation_uses_schema_envelope_and_continuation() -> None:
-    """Verify task-delegation enforces the JSON schema envelope and retries."""
+def test_task_delegation_uses_schema_envelope_and_async_continuation() -> None:
+    """Verify task-delegation enforces JSON envelope and V2 subagent retries."""
     content = normalized("skills/task-delegation/SKILL.md")
     assert "schemas/worker-result.schema.json" in content
     assert "## deliverable" in content
     assert "minimum starting context" in content
     assert "strong suggestions" in content
-    assert "task_id" in content
+    assert "subagent" in content
+    assert "sessionid" in content
+    assert "<subagent>" in content
+    assert "task_id" not in content
     assert "malformed response is not a deliverable" in content
 
 
-def test_orchestrator_preserves_packets_and_supports_continuation() -> None:
-    """Verify orchestrator keeps packets immutable and supports retries."""
+def test_orchestrator_preserves_packets_and_async_continuation() -> None:
+    """Verify orchestrator keeps packets immutable and uses V2 subagents."""
     orchestrator = normalized("agents/orchestrator.md")
     assert "schemas/task-packet.schema.json" in orchestrator
     assert "schemas/worker-result.schema.json" in orchestrator
     assert "planningcontext.assumptions" in orchestrator
-    assert "task_id" in orchestrator
+    assert "subagent" in orchestrator
+    assert "sessionid" in orchestrator
+    assert "<subagent>" in orchestrator
+    assert "task_id" not in orchestrator
     assert "immutable throughout execution" in orchestrator

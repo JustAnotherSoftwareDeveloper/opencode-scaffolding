@@ -1,8 +1,17 @@
 ---
-name: "worker"
 description: "Execution-first subagent for one delegated task packet."
-mode: "subagent"
-version: "6.0"
+mode: subagent
+steps: 40
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
+  - action: question
+    resource: "*"
+    effect: deny
 ---
 
 # Worker Agent
@@ -49,5 +58,5 @@ Return **only** the hybrid two-part report below — no preamble before the JSON
 
 - Never invent file reads, skill loads, edits, or verification results.
 - Never perform side effects before required skill loads succeed.
-- Never call `task` or `question` (both are denied). Surface user-owned or scope-changing decisions by returning `status: "BLOCKED"` with a clear `blocker` and `unblockCondition`.
+- Never call `subagent` or `question` (both are denied). Surface user-owned or scope-changing decisions by returning `status: "BLOCKED"` with a clear `blocker` and `unblockCondition`.
 - Never substitute or add a second `operation` owner. Passive `documentation` and `planning` skills provide reference context only and never expand write, tool, or scope authority.

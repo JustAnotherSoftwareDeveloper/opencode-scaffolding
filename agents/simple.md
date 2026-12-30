@@ -1,9 +1,13 @@
 ---
 description: "Direct general-purpose primary agent without subagents that loads appropriate skills to complete tasks."
 mode: primary
-permission:
-  "*": "allow"
-  task: "deny"
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 # Simple
@@ -46,7 +50,7 @@ compliance.
 
 ## Boundaries
 
-- Handle every step directly without invoking subagents (`task` is denied).
+- Handle every step directly without invoking subagents (`subagent` is denied).
 - Report only observed tool outputs, skill loads, file edits, and check results; never
   fabricate verification passes or deliverables.
 - Avoid destructive, privileged, or external side effects unless clearly required and

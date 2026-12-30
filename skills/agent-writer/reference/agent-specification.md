@@ -1,98 +1,137 @@
 # OpenCode Agent Specification
 
-Authoritative reference for writing OpenCode Markdown agents, defaulting to simple
+Authoritative reference for writing OpenCode V2 Markdown agents, defaulting to simple
 direct `primary` agents without sub-delegation.
 
 ## Discovery And Precedence
 
 - **Locations:** Global agents live in `~/.config/opencode/agents/<name>.md` (this
-  repository's `agents/`). Project-local agents live in `.opencode/agents/<name>.md`.
+  repository's `agents/`). Project-local agents live in `.opencode/agents/<name>.md`
+  (discovered from the active directory up to the filesystem root). System-wide agents
+  live in `/etc/opencode/agents/` (Linux) or `/Library/Application Support/opencode/agents/`
+  (macOS).
 - **Identifier:** OpenCode derives the agent ID from its relative path without `.md`
   (for example, `agents/planner.md` becomes `planner`; `agents/team/reviewer.md` becomes
-  `team/reviewer`).
-- **Built-in agents:** OpenCode ships `build` and `plan` (primary) plus `general` and
-  `explore` (subagents). Naming a custom file after a built-in agent overrides it.
-- **Precedence:** Project `.opencode/agents/` overrides global `agents/`. Entries under
-  `agent.<name>` in `opencode.json` merge over Markdown frontmatter for the same ID.
-  When an agent is wired through `opencode.json` (`"prompt": "{file:./agents/<name>.md}"`),
-  keep permissions and model settings aligned or report any drift.
+  `team/reviewer`). Setting a string `name` field in frontmatter overrides the
+  path-derived ID; omit `name` so filenames stay canonical.
+- **Built-in agents:** OpenCode V2 ships visible `build` and `plan` (`primary`) plus
+  `general` and `explore` (`subagent`), along with hidden `compaction`, `title`, and
+  `summary` maintenance agents. Naming a custom agent after a built-in ID overrides it.
+- **Precedence and merging:** Agent definitions merge in configuration order (global,
+  project ancestors to cwd, system). Later scalar values replace earlier values, request
+  maps merge by key, and `permissions` rules append. Keep static metadata, `permissions`,
+  and prompt prose solely in `agents/<id>.md`, and reserve `opencode.json` `agents.<id>`
+  for environment-driven `model` bindings or machine-local overrides so rules never
+  duplicate.
 
 ## Frontmatter Fields
 
-YAML frontmatter configures OpenCode runtime behavior; the Markdown body below it becomes
-the agent's system prompt. Include only fields the agent needs:
+YAML frontmatter configures OpenCode V2 runtime behavior; the Markdown body below it
+becomes the agent's `system` prompt (never put `system` in Markdown frontmatter). Include
+only fields the agent needs:
 
-- **`description`** *(string, required)* — Concise trigger summary shown in agent lists
-  and pickers. State what the agent does in one line.
-- **`mode`** *(`primary` | `subagent` | `all`, default `all`)* — Set explicitly.
+- **`description`** *(string, required)* — Concise trigger summary shown in agent lists,
+  pickers, and the subagent catalog. State what the agent does in one line.
+- **`mode`** *(`primary` | `subagent` | `all`, default `primary`)* — Set explicitly.
   Use `primary` for direct interactive agents switched with `Tab`. Use `subagent` only
-  when the user specifically wants an `@`-mention or `task`-dispatched helper.
-- **`permission`** *(map, optional)* — Tool access rules (`allow`, `ask`, `deny`).
-  Supersedes the deprecated `tools` boolean map.
-- **`model`** *(string, optional)* — Provider/model override (`provider/model-id`). Omit
-  to inherit the active session or default model.
-- **`variant`** *(string, optional)* — Provider reasoning or effort tier (such as `high`,
-  `low`, `max`).
-- **`temperature`** *(float, optional)* — Sampling randomness (`0.0`–`1.0`); use `0.1`–`0.2`
-  for deterministic reviewers or auditors.
-- **`top_p`** *(float, optional)* — Nucleus sampling threshold (`0.0`–`1.0`).
-- **`steps`** *(positive integer, optional)* — Maximum agentic tool-call turns before
-  forcing a final text summary (supersedes deprecated `maxSteps`).
-- **`color`** *(string, optional)* — TUI badge color as hex (`"#4CAF50"`) or theme token
-  (`primary`, `secondary`, `accent`, `success`, `warning`, `error`, `info`).
-- **`hidden`** *(boolean, optional)* — Hides a `subagent` from `@`-mention autocomplete
-  while leaving it callable via `task`.
-- **`disable`** *(boolean, optional)* — Set `true` to disable a built-in or inherited
+  when the agent runs in background child sessions through the `subagent` tool.
+- **`permissions`** *(ordered list of `{action, resource, effect}`, optional)* — Native
+  V2 permission rules evaluated in order with last-match-wins semantics. Supersedes
+  deprecated V1 `permission` and `tools` maps.
+- **`model`** *(string, optional)* — Model override as `provider/model` or
+  `provider/model#variant` (for example, `anthropic/claude-sonnet-5-5#high`). Omit to
+  inherit the active session or default model, or bind via `opencode.json`
+  `agents.<id>.model` for env-driven configuration.
+- **`steps`** *(positive integer, optional)* — Maximum model steps before OpenCode
+  removes tools and asks the model to summarize in text.
+- **`color`** *(string, optional)* — UI color as a six-digit hex value (for example,
+  `"#ff6b6b"`).
+- **`hidden`** *(boolean, optional)* — Removes an agent from normal listings, interactive
+  discovery, and the subagent catalog. Controls visibility only, not security; enforce
+  restrictions via `permissions`.
+- **`disabled`** *(boolean, optional)* — Set `true` to disable a built-in or inherited
   agent.
-- **Provider passthrough options:** Any unrecognized frontmatter key is forwarded directly
-  to the model provider API (useful intentionally for provider-native options such as
-  `reasoningEffort` or `textVerbosity`). Never invent custom metadata keys (`name`,
-  `version`, routing tags, or arbitrary notes) in standalone agent frontmatter.
+- **`name`** *(string, optional)* — Overrides the path-derived agent ID. Omit unless you
+  deliberately want an ID different from the filename (any `opencode.json` `agents.<id>`
+  entry must match that exact ID to merge).
+- **`request`** *(object with `headers` and/or `body`, optional)* — Per-agent header and
+  JSON body overlays. OpenCode V2 currently preserves `request` values without sending
+  them on model requests; configure active sampling parameters (`temperature`, `top_p`,
+  thinking) on the provider, model, or model variant in `opencode.json` instead.
+- **No legacy or custom metadata keys:** Never write V1 keys (`permission`, `tools`,
+  `prompt`, `variant`, `temperature`, `top_p`, `disable`, `maxSteps`) or custom metadata
+  keys (such as `version`) in V2 Markdown frontmatter.
 
 ## Permission Rules
 
-Every rule evaluates to `"allow"` (runs automatically), `"ask"` (prompts user), or
-`"deny"` (blocks execution).
+Every rule requires three string fields: `action` (tool or permission action, wildcards
+supported), `resource` (path, command, URL, skill ID, or agent ID, wildcards supported),
+and `effect` (`allow`, `ask`, or `deny`).
 
-### Built-In Permission Keys
+### Built-In V2 Permission Actions
 
 - `*` — Catch-all fallback for all tools.
-- `read` — File reads (glob-matched against file path).
-- `edit` — Umbrella covering `edit`, `write`, `patch`, and `multiedit` (glob-matched).
-- `glob`, `grep`, `list` — File and content discovery tools.
-- `bash` — Shell command execution (glob-matched against command strings).
-- `task` — Launching subagents (set `"deny"` for simple direct agents).
-- `skill` — Loading skills by canonical skill name (keep allowed so agents can load
-  other relevant skills beyond those highlighted in the prompt).
-- `question` — Asking the user interactive clarifying questions.
-- `lsp` — Language Server Protocol queries.
-- `todoread`, `todowrite` — Session task list tools.
-- `webfetch`, `websearch`, `codesearch` — External web and code search tools.
-- `external_directory` — Guard triggered when accessing paths outside the workspace root.
-- `doom_loop` — Guard triggered when identical tool calls repeat consecutively.
-- `<mcp_server>_*` — Wildcard matching MCP server tools.
+- `read` — File reads and non-recursive directory listings (replaces V1 `list`).
+- `edit` — Umbrella covering `edit`, `write`, and `patch` (path resource).
+- `glob`, `grep` — File and content discovery tools (`glob` matches pattern; `grep`
+  matches regex, not search path).
+- `shell` — Shell command execution (replaces V1 `bash`; matches scanner-produced command
+  strings; `~` and `$HOME` are not expanded on shell resources).
+- `subagent` — Launching background child sessions (replaces V1 `task`; resource is the
+  target agent ID). Set `effect: deny` with `resource: "*"` for direct agents.
+- `skill` — Loading skills by exact path-derived skill ID (keep allowed so agents can
+  load relevant skills beyond those highlighted in the prompt).
+- `question` — Asking the user interactive clarifying questions (`resource: "*"`).
+- `webfetch`, `websearch` — External web fetch and search tools.
+- `generate_image` — Image generation tool (experimental; resource is model ID).
+- `execute` — JavaScript Code Mode (`resource: "*"`); denying `execute` removes Code Mode
+  and exposes catalog tools directly while nested tools still enforce their own rules.
+- `external_directory` — Access outside the active Location and worktree. Allowed by
+  default in V2; add an explicit `deny` or `ask` rule when restricting external reads or
+  writes. OpenCode expands leading `~` and `$HOME` for `read`, `edit`, and
+  `external_directory` resources.
+- `<server>_<tool>` — MCP server tools (hyphens in server names are preserved).
+- Removed or non-core V1 actions: `list`, `lsp`, and `doom_loop` are not V2 Core
+  permission actions, and `todowrite` is disabled by default unless `experimental.todo`
+  is enabled.
 
 ### Last-Match-Wins Ordering
 
-OpenCode evaluates rules sequentially; the **last matching rule wins**. Always write the
-broad wildcard first and narrow overrides below it:
+Every agent starts with OpenCode's base policy (`*:*` allow, `*.env` / `*.env.*` ask,
+`*.env.example` allow), followed by global `permissions`, then agent `permissions`. Rules
+evaluate sequentially and the **last matching rule wins**. Always write broad catch-all
+rules first and narrower overrides below them:
 
 ```yaml
 # Good: catch-all first, exceptions below
-permission:
-  "*": "allow"
-  task: "deny"
-  read:
-    "*": "allow"
-    ".env": "deny"
-    ".env.*": "deny"
-    "**/.env": "deny"
-    "**/.env.*": "deny"
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: ".env"
+    effect: deny
+  - action: read
+    resource: ".env.*"
+    effect: deny
+  - action: read
+    resource: "**/.env"
+    effect: deny
+  - action: read
+    resource: "**/.env.*"
+    effect: deny
 
-# Bad: catch-all last silently overrides task: deny
-permission:
-  task: "deny"
-  "*": "allow"
+# Bad: catch-all last silently overrides subagent deny
+permissions:
+  - action: subagent
+    resource: "*"
+    effect: deny
+  - action: "*"
+    resource: "*"
+    effect: allow
 ```
 
 ### Common Simple-Agent Profiles
@@ -100,27 +139,48 @@ permission:
 - **Direct primary agent (default — no sub-delegation):**
   ```yaml
   mode: primary
-  permission:
-    "*": "allow"
-    task: "deny"
+  permissions:
+    - action: "*"
+      resource: "*"
+      effect: allow
+    - action: subagent
+      resource: "*"
+      effect: deny
   ```
 - **Read-only reviewer or analyst (direct primary, no edits or shell):**
   ```yaml
   mode: primary
-  temperature: 0.1
-  permission:
-    "*": "deny"
-    read:
-      "*": "allow"
-      ".env": "deny"
-      ".env.*": "deny"
-      "**/.env": "deny"
-      "**/.env.*": "deny"
-    glob: "allow"
-    grep: "allow"
-    list: "allow"
-    skill: "allow"
-    question: "allow"
+  permissions:
+    - action: "*"
+      resource: "*"
+      effect: deny
+    - action: read
+      resource: "*"
+      effect: allow
+    - action: read
+      resource: ".env"
+      effect: deny
+    - action: read
+      resource: ".env.*"
+      effect: deny
+    - action: read
+      resource: "**/.env"
+      effect: deny
+    - action: read
+      resource: "**/.env.*"
+      effect: deny
+    - action: glob
+      resource: "*"
+      effect: allow
+    - action: grep
+      resource: "*"
+      effect: allow
+    - action: skill
+      resource: "*"
+      effect: allow
+    - action: question
+      resource: "*"
+      effect: allow
   ```
 
 ## Simple Direct-Agent Structure
@@ -132,9 +192,13 @@ sections. A clean direct primary agent needs four parts:
 ---
 description: "Direct primary agent for <domain> work without sub-delegation."
 mode: primary
-permission:
-  "*": "allow"
-  task: "deny"
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 # <Agent Title>

@@ -38,7 +38,7 @@ Single-pass checklist for deciding whether a primary agent should execute a requ
 
 1. **Orient minimally in the repository.** Use at most a few targeted `read`, `glob`, or `grep` calls to confirm real file paths, module seams, and verification commands before deciding. Do not perform broad discovery or external research inline during orientation—offload that to a `worker` slice. If genuine ambiguity would change scope, safety, or architecture, resolve it first with `ask-question`.
 2. **Select the route.** Apply the route selection criteria above to pick `delegate`, `hybrid`, or `inline`. **Default to `delegate` or `hybrid`** whenever a task will pull substantial search output, external pages, logs, or many files into context; choose `inline` only when the task clearly fits the narrow inline exception.
-3. **Draft cohesive in-memory slices for delegated work.** Break delegated scope into 1–N vertical outcomes tracked in working memory or `todowrite`, keeping local tests and linters inside the slice that edits the code. When a seam boundary is non-obvious, load `task-contract` via the `skill` tool before reading `task-contract -> reference/slicing-and-granularity.md`.
+3. **Draft cohesive in-memory slices for delegated work.** Break delegated scope into 1–N vertical outcomes tracked in working memory, keeping local tests and linters inside the slice that edits the code. When a seam boundary is non-obvious, load `task-contract` via the `skill` tool before reading `task-contract -> reference/slicing-and-granularity.md`.
 4. **Assign exact worker skills per slice.** Give each delegated slice **one `class: operation` owner plus zero to three `class: documentation` skills** from exact catalog names.
    - Start from the skill names and descriptions already advertised by OpenCode's `skill` tool: operational owners own concrete execution outcomes (such as `generic-research`, `generic-analysis`, `generic-audit`, `generic-executor`, or domain `*-writer` / `*-factory` skills), while passive `documentation` skills are typically named `*-guide`, `*-library`, `*-conventions`, or `task-contract` (even when their description starts with `Use when...`), and `planning` routers explicitly identify themselves as planning references or routers.
    - Run `collect-skills` from the target workspace root whenever a skill's `class` is not unambiguous from its name and description, or when project-local `.opencode/skills/` precedence matters:
@@ -70,5 +70,5 @@ Produce a compact in-memory plan covering only the sections that apply:
 ## Guardrails
 
 - Complete triage and slicing in one pass; execution, worker dispatch, and retry loops stay in the calling primary agent and `task-delegation`.
-- Keep slices in memory or `todowrite`; never write `.tasks/*.json` files here.
+- Keep slices in working memory; never write `.tasks/*.json` files here.
 - Load `task-contract` via the `skill` tool before opening any `task-contract -> ...` reference; passive skills do not load transitively.

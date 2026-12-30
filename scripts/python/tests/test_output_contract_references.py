@@ -8,6 +8,7 @@ from pathlib import Path
 
 import jsonschema
 import pytest
+import yaml
 
 from lib.shared import load_worker_result_schema
 
@@ -75,15 +76,23 @@ def test_active_producers_and_consumers_reference_canonical_schema() -> None:
 
 def test_agents_keep_distinct_schema_read_policies() -> None:
     """Verify each agent reads schemas/** within its safety boundaries."""
-    config = json.loads(read("opencode.json"))
-
-    orchestrator = config["agent"]["orchestrator"]["permission"]
-    assert orchestrator["read"]["*"] == "allow"
-    assert orchestrator["read"]["~/.config/opencode/schemas/**"] == "allow"
-    assert (
-        orchestrator["external_directory"]["~/.config/opencode/schemas/**"]
-        == "allow"
+    orch_meta = yaml.safe_load(
+        read("agents/orchestrator.md").split("---", 2)[1]
     )
+    orchestrator = orch_meta["permissions"]
+    assert {"action": "read", "resource": "*", "effect": "allow"} in (
+        orchestrator
+    )
+    assert {
+        "action": "read",
+        "resource": "~/.config/opencode/schemas/**",
+        "effect": "allow",
+    } in orchestrator
+    assert {
+        "action": "external_directory",
+        "resource": "~/.config/opencode/schemas/**",
+        "effect": "allow",
+    } in orchestrator
     for pattern in (
         "skills/**",
         ".opencode/skills/**",
@@ -95,10 +104,18 @@ def test_agents_keep_distinct_schema_read_policies() -> None:
         "**/.env",
         "**/.env.*",
     ):
-        assert orchestrator["read"][pattern] == "deny"
+        assert {
+            "action": "read",
+            "resource": pattern,
+            "effect": "deny",
+        } in orchestrator
 
-    worker = config["agent"]["worker"]["permission"]
-    assert worker["*"] == "allow"
+    worker_meta = yaml.safe_load(read("agents/worker.md").split("---", 2)[1])
+    assert worker_meta["permissions"][0] == {
+        "action": "*",
+        "resource": "*",
+        "effect": "allow",
+    }
 
 
 @pytest.mark.parametrize("name", VALID_SCHEMA_FIXTURES)

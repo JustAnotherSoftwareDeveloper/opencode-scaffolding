@@ -1,25 +1,87 @@
-"""Regression checks for top-level agent roles and opencode.json permissions."""
+"""Regression checks for top-level agent roles and OpenCode V2 contracts."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[3]
 AGENTS = ROOT / "agents"
+FORBIDDEN_FRONTMATTER_KEYS = frozenset(
+    {
+        "name",
+        "version",
+        "permission",
+        "tools",
+        "prompt",
+        "variant",
+        "disable",
+        "temperature",
+        "top_p",
+        "maxSteps",
+    }
+)
 
 
 def _text(name: str) -> str:
     return (AGENTS / name).read_text(encoding="utf-8")
 
 
+def _frontmatter(name: str) -> dict[str, Any]:
+    raw = _text(name).split("---", 2)[1]
+    data = yaml.safe_load(raw)
+    assert isinstance(data, dict)
+    return data
+
+
+def _rule(action: str, resource: str, effect: str) -> dict[str, str]:
+    return {"action": action, "resource": resource, "effect": effect}
+
+
+def test_all_agents_use_clean_native_v2_frontmatter() -> None:
+    """Verify every agents/*.md file uses clean native V2 frontmatter."""
+    for path in sorted(AGENTS.glob("*.md")):
+        meta = _frontmatter(path.name)
+        assert not (FORBIDDEN_FRONTMATTER_KEYS & set(meta)), path.name
+        assert meta["mode"] in {"primary", "subagent", "all"}, path.name
+        assert isinstance(meta["description"], str) and meta["description"]
+        assert isinstance(meta["permissions"], list) and meta["permissions"]
+
+
 def test_orchestrator_is_read_only_supervisor() -> None:
     """Verify the orchestrator preserves its read-only supervisory role."""
+    meta = _frontmatter("orchestrator.md")
+    perms = meta["permissions"]
     text = _text("orchestrator.md").lower()
+
+    assert meta["mode"] == "primary"
+    assert perms[0] == _rule("*", "*", "deny")
+    assert _rule("read", "schemas/**", "allow") in perms
+    assert _rule("read", "~/.config/opencode/schemas/**", "allow") in perms
+    assert _rule("glob", "*", "allow") in perms
+    assert _rule("grep", "*", "allow") in perms
+    assert perms.index(_rule("subagent", "*", "deny")) < perms.index(
+        _rule("subagent", "decomposer", "allow")
+    )
+    assert perms.index(_rule("subagent", "*", "deny")) < perms.index(
+        _rule("subagent", "worker", "allow")
+    )
+    assert perms.index(_rule("skill", "*", "deny")) < perms.index(
+        _rule("skill", "dispatch-decompose", "allow")
+    )
+    for allowed_skill in (
+        "ask-question",
+        "dispatch-decompose",
+        "display-tasks",
+        "task-delegation",
+    ):
+        assert _rule("skill", allowed_skill, "allow") in perms
 
     assert "read`, `glob`, and `grep`" in text
     assert "never modify repository files" in text
@@ -30,23 +92,46 @@ def test_orchestrator_is_read_only_supervisor() -> None:
     assert "schemas/task-packet.schema.json" in text
     assert "schemas/worker-result.schema.json" in text
     assert "never load `breakdown-tasks` directly" in text
+    assert "sessionid" in text
+    assert "<subagent>" in text
+    assert "task_id" not in text
 
 
 def test_decomposer_is_dedicated_breakdown_subagent() -> None:
     """Verify the decomposer subagent owns breakdown-tasks execution."""
+    meta = _frontmatter("decomposer.md")
+    perms = meta["permissions"]
     text = _text("decomposer.md").lower()
+
+    assert meta["mode"] == "subagent"
+    assert meta["hidden"] is True
+    assert meta["steps"] == 40
+    assert perms[0] == _rule("*", "*", "deny")
+    assert _rule("shell", "*", "allow") in perms
+    assert _rule("skill", "*", "allow") in perms
+    assert _rule("edit", "*", "deny") in perms
+    assert _rule("subagent", "*", "deny") in perms
+    assert _rule("question", "*", "deny") in perms
+    assert all(rule["action"] != "list" for rule in perms)
+    assert sum(1 for rule in perms if rule["action"] == "edit") == 1
 
     assert "breakdown-tasks" in text
     assert "schemas/task-packet.schema.json" in text
     assert "schemas/worker-result.schema.json" in text
     assert "never modify repository source files" in text
-    assert "do not call `task` or `question`" in text
+    assert "do not call `subagent` or `question`" in text
 
 
 def test_planner_is_direct_multi_skill_agent() -> None:
     """Verify the planner is a direct multi-skill agent."""
+    meta = _frontmatter("planner.md")
     text = _text("planner.md").lower()
 
+    assert meta["mode"] == "primary"
+    assert meta["permissions"] == [
+        _rule("*", "*", "allow"),
+        _rule("subagent", "*", "deny"),
+    ]
     assert "direct primary agent" in text
     assert "multiple skills may be composed" in text
     assert "generic-research" in text
@@ -56,24 +141,32 @@ def test_planner_is_direct_multi_skill_agent() -> None:
     assert "plan-writer" in text
     assert "plan-audit" in text
     assert "task-contract" in text
-    assert 'task: "deny"' in text
 
 
 def test_skill_manager_is_direct_multi_skill_agent() -> None:
     """Verify the skill manager is a direct multi-skill agent."""
+    meta = _frontmatter("skill-manager.md")
     text = _text("skill-manager.md")
 
+    assert meta["mode"] == "primary"
+    assert meta["permissions"] == [
+        _rule("*", "*", "allow"),
+        _rule("subagent", "*", "deny"),
+    ]
     assert "normal direct primary agent for OpenCode skill work" in text
     assert "Load and use as many materially relevant skills" in text
     assert "task-packet rule of one operation owner" in text
     assert "does not limit this agent's whole turn" in text
-    assert "Do not use the `task` tool" in text
+    assert "Do not use the `subagent` tool" in text
 
 
 def test_godmode_is_intentionally_unrestricted() -> None:
     """Verify GodMode remains intentionally unrestricted."""
+    meta = _frontmatter("godmode.md")
     text = _text("godmode.md")
 
+    assert meta["mode"] == "primary"
+    assert meta["permissions"] == [_rule("*", "*", "allow")]
     assert "unrestricted general-purpose primary agent" in text
     assert "Any number of planning, operation, documentation" in text
     assert "does not limit GodMode's own" in text
@@ -83,127 +176,91 @@ def test_godmode_is_intentionally_unrestricted() -> None:
 
 def test_simple_is_direct_skill_loading_agent() -> None:
     """Verify simple is a direct primary agent with no sub-delegation."""
+    meta = _frontmatter("simple.md")
     text = _text("simple.md")
-    frontmatter = text.split("---", 2)[1]
 
-    assert "mode: primary" in frontmatter
-    assert '"*": "allow"' in frontmatter
-    assert 'task: "deny"' in frontmatter
-    assert frontmatter.index('"*": "allow"') < frontmatter.index('task: "deny"')
-    assert "\nname:" not in frontmatter
-    assert "\nversion:" not in frontmatter
+    assert meta["mode"] == "primary"
+    assert meta["permissions"] == [
+        _rule("*", "*", "allow"),
+        _rule("subagent", "*", "deny"),
+    ]
     assert "direct, general-purpose primary agent" in text
     assert "through the `skill` tool" in text
-    assert "without invoking subagents" in text
+    assert "without invoking subagents (`subagent` is denied)" in text
 
 
 def test_delegator_is_hybrid_inline_and_worker_agent() -> None:
     """Verify delegator mixes direct skill work and informal delegation."""
+    meta = _frontmatter("delegator.md")
+    perms = meta["permissions"]
     text = _text("delegator.md")
-    frontmatter = text.split("---", 2)[1]
 
-    assert "mode: primary" in frontmatter
-    assert '"*": "allow"' in frontmatter
-    assert 'worker: "allow"' in frontmatter
-    assert 'dispatch-decompose: "deny"' in frontmatter
-    assert 'breakdown-tasks: "deny"' in frontmatter
-    assert 'display-tasks: "deny"' in frontmatter
-    assert frontmatter.index('"*": "allow"') < frontmatter.index("task:")
-    assert frontmatter.index('"*": "deny"') < frontmatter.index(
-        'worker: "allow"'
+    assert meta["mode"] == "primary"
+    assert perms[0] == _rule("*", "*", "allow")
+    assert perms.index(_rule("subagent", "*", "deny")) < perms.index(
+        _rule("subagent", "worker", "allow")
     )
-    assert "\nname:" not in frontmatter
-    assert "\nversion:" not in frontmatter
+    assert perms.index(_rule("skill", "*", "allow")) < perms.index(
+        _rule("skill", "dispatch-decompose", "deny")
+    )
+    for denied_skill in (
+        "dispatch-decompose",
+        "breakdown-tasks",
+        "display-tasks",
+    ):
+        assert _rule("skill", denied_skill, "deny") in perms
     assert "adaptive-delegation" in text
     assert "task-delegation" in text
     assert "schemas/worker-result.schema.json" in text
     assert "## Deliverable" in text
     assert "strictly one `worker` at a time" in text
+    assert "sessionID" in text
+    assert "<subagent>" in text
+    assert "todowrite" not in text
+    assert "task_id" not in text
 
 
-def test_live_agent_config_matches_orchestrator_decomposer_worker_surface() -> (
-    None
-):
-    """Verify live opencode.json permissions and agent boundaries."""
+def test_worker_frontmatter_and_boundaries() -> None:
+    """Verify worker is a subagent with subagent and question denied."""
+    meta = _frontmatter("worker.md")
+    text = _text("worker.md")
+
+    assert meta["mode"] == "subagent"
+    assert meta["steps"] == 40
+    assert meta["permissions"] == [
+        _rule("*", "*", "allow"),
+        _rule("subagent", "*", "deny"),
+        _rule("question", "*", "deny"),
+    ]
+    assert "Never call `subagent` or `question`" in text
+
+
+def test_live_opencode_json_uses_native_v2_schema() -> None:
+    """Verify opencode.json uses native V2 keys and model-only agent blocks."""
     config = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
     assert config["default_agent"] == "orchestrator"
-    assert "executor" not in config["agent"]
+    for deprecated_key in ("provider", "agent", "plugin", "permission"):
+        assert deprecated_key not in config
 
-    orchestrator = config["agent"]["orchestrator"]
-    assert orchestrator["mode"] == "primary"
-    assert orchestrator["prompt"] == "{file:./agents/orchestrator.md}"
-    assert orchestrator["permission"]["read"]["schemas/**"] == "allow"
-    assert (
-        orchestrator["permission"]["read"]["~/.config/opencode/schemas/**"]
-        == "allow"
-    )
-    assert orchestrator["permission"]["glob"] == "allow"
-    assert orchestrator["permission"]["grep"] == "allow"
-    assert orchestrator["permission"]["task"] == {
-        "*": "deny",
-        "decomposer": "allow",
-        "worker": "allow",
-    }
-    assert orchestrator["permission"]["skill"] == {
-        "*": "deny",
-        "ask-question": "allow",
-        "dispatch-decompose": "allow",
-        "display-tasks": "allow",
-        "task-delegation": "allow",
-    }
+    assert config["plugins"] == ["@upstash/context7-opencode"]
 
-    decomposer = config["agent"]["decomposer"]
-    assert decomposer["mode"] == "subagent"
-    assert decomposer["hidden"] is True
-    assert decomposer["prompt"] == "{file:./agents/decomposer.md}"
-    assert decomposer["permission"]["edit"] == "deny"
-    assert decomposer["permission"]["write"] == "deny"
-    assert decomposer["permission"]["task"] == "deny"
-    assert decomposer["permission"]["question"] == "deny"
-    assert decomposer["permission"]["skill"] == "allow"
+    ollama = config["providers"]["ollama"]
+    assert ollama["package"] == "aisdk:@ai-sdk/openai-compatible"
+    assert ollama["settings"]["baseURL"] == "http://localhost:11434/v1"
+    assert "npm" not in ollama
+    assert "options" not in ollama
+    for model_cfg in ollama["models"].values():
+        assert "body" in model_cfg
+        assert "options" not in model_cfg
 
-    planner = config["agent"]["planner"]
-    assert planner["mode"] == "primary"
-    assert planner["prompt"] == "{file:./agents/planner.md}"
-    assert planner["permission"]["task"] == "deny"
-
-    simple = config["agent"]["simple"]
-    assert simple["mode"] == "primary"
-    assert simple["prompt"] == "{file:./agents/simple.md}"
-    assert simple["permission"] == {"*": "allow", "task": "deny"}
-
-    delegator = config["agent"]["delegator"]
-    assert delegator["mode"] == "primary"
-    assert delegator["prompt"] == "{file:./agents/delegator.md}"
-    assert delegator["permission"] == {
-        "*": "allow",
-        "task": {"*": "deny", "worker": "allow"},
-        "skill": {
-            "*": "allow",
-            "dispatch-decompose": "deny",
-            "breakdown-tasks": "deny",
-            "display-tasks": "deny",
-        },
-    }
-
-    skill_manager = config["agent"]["skill-manager"]
-    assert skill_manager["mode"] == "primary"
-    assert skill_manager["prompt"] == "{file:./agents/skill-manager.md}"
-    assert skill_manager["permission"] == {"*": "allow", "task": "deny"}
-
-    godmode = config["agent"]["godmode"]
-    assert godmode["mode"] == "primary"
-    assert godmode["prompt"] == "{file:./agents/godmode.md}"
-    assert godmode["permission"] == {"*": "allow"}
-
-    worker = config["agent"]["worker"]
-    assert worker["mode"] == "subagent"
-    assert worker["prompt"] == "{file:./agents/worker.md}"
-    assert worker["permission"]["task"] == "deny"
-    assert worker["permission"]["question"] == "deny"
-
+    agents = config["agents"]
     expected_agents = {path.stem for path in AGENTS.glob("*.md")}
-    assert set(config["agent"]) == expected_agents
+    assert "executor" not in agents
+    assert set(agents) == expected_agents
+    for agent_id, entry in agents.items():
+        assert set(entry) == {"model"}, agent_id
+        assert entry["model"].startswith("{env:OPENCODE_"), agent_id
+        assert entry["model"].endswith("_MODEL}"), agent_id
 
 
 def test_orchestrator_inline_skills_do_not_require_denied_skills() -> None:

@@ -1,10 +1,10 @@
 ---
-name: "godmode"
 description: "General-purpose primary agent with full available tool access, unrestricted skill composition, direct execution, and delegation."
-mode: "primary"
-permission:
-  "*": "allow"
-version: "1.1"
+mode: primary
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
 ---
 
 # GodMode

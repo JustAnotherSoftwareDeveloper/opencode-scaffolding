@@ -55,7 +55,9 @@ cp ~/.config/opencode/.env.example ~/.config/opencode/.env
 ```
 
 2. Edit `~/.config/opencode/.env` with `provider/model-id` values supported by
-   your OpenCode providers:
+   your OpenCode providers. Append an optional `#<variant>` suffix (such as
+   `#low`, `#high`, or `#max`) to select a reasoning effort tier, or omit it to
+   use the model's catalog default:
 
 - `OPENCODE_MODEL` — Default model for `simple`, `delegator`,
   `skill-manager`, and `godmode`.
@@ -64,13 +66,6 @@ cp ~/.config/opencode/.env.example ~/.config/opencode/.env
 - `OPENCODE_PLANNER_MODEL` — Reasoning model for `planner`.
 - `OPENCODE_WORKER_MODEL` — Execution model for `worker` (commonly a faster or
   lower-cost coding model, or a local Ollama profile like `ollama/qwen`).
-- `OPENCODE_ORCHESTRATOR_MODEL_VARIANT`, `OPENCODE_DECOMPOSER_MODEL_VARIANT`,
-  and `OPENCODE_WORKER_MODEL_VARIANT` — Optional role-specific reasoning effort
-  variants (such as `low`, `high`, or `max`). Leave empty (`""`) to use each
-  model's catalog default.
-- `OPENCODE_MODEL_VARIANT` — Optional shared reasoning effort variant for
-  `planner`, `simple`, `delegator`, `skill-manager`, and `godmode`. Leave empty
-  (`""`) to use the catalog default.
 
 3. Sync `.env` into the OpenCode background service and restart it:
 
@@ -105,9 +100,13 @@ set -a && source ~/.config/opencode/.env && set +a
   script calls `opencode service set env` for non-empty values, unsets empty
   values with `opencode service unset env`, and restarts the service.
 - **Unset variables expand to empty strings:** OpenCode replaces any unset
-  `{env:VAR}` placeholder with `""` and drops empty agent model/variant fields.
-  Start a fresh session after syncing, because existing sessions retain their
+  `{env:VAR}` placeholder with `""` and drops empty agent `model` fields. Start
+  a fresh session after syncing, because existing sessions retain their
   previously selected model and variant.
+- **Upgrading from older `OPENCODE_*_MODEL_VARIANT` variables:** Fold any
+  non-empty variant onto the corresponding `OPENCODE_*_MODEL` value with
+  `#<variant>`, delete the old `*_VARIANT` lines from `.env`, and clear stale
+  service values with `opencode service unset env <VAR>` before syncing.
 - **Machine-local overrides without editing `opencode.json`:** OpenCode merges
   configuration layers in precedence order. Point `OPENCODE_CONFIG` at a local
   override JSON file (or pass inline JSON via `OPENCODE_CONFIG_CONTENT`) to
@@ -158,7 +157,7 @@ to `{env:HOME}/.config/opencode`:
 - **Serena MCP:** Install the `serena` binary under
   `~/.config/opencode/.tools/bin/serena`.
 - **Disabling unused servers:** Create a local override file pointed to by
-  `OPENCODE_CONFIG` and set `"enabled": false` under `mcp.servers.<name>`.
+  `OPENCODE_CONFIG` and set `"disabled": true` under `mcp.servers.<name>`.
 
 ## Verify Your Installation
 

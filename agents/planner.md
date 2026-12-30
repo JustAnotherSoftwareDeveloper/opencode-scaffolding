@@ -1,11 +1,13 @@
 ---
-name: "planner"
 description: "Direct primary agent for research, analysis, decision proposals, source-preserving task plans, and optional read-only plan audits."
-mode: "primary"
-permission:
-  "*": "allow"
-  task: "deny"
-version: "2.0"
+mode: primary
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 # Planner

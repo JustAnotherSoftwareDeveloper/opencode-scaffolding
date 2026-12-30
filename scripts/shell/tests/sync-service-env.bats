@@ -99,15 +99,15 @@ EOF
 	local log_file="${BATS_TEST_TMPDIR}/opencode.log"
 	local env_file="${BATS_TEST_TMPDIR}/test.env"
 
-	printf '# comment line\r\n\n  export OPENCODE_MODEL="openrouter/moonshotai/kimi-k3.1-pro"\r\nOPENCODE_WORKER_MODEL='\''openrouter/deepseek/deepseek-v4.1-flash-1214'\''\nOPENCODE_WORKER_MODEL_VARIANT=low\nOPENCODE_MODEL_VARIANT=""\nOPENCODE_EXTRA_EMPTY=' >"${env_file}"
+	printf '# comment line\r\n\n  export OPENCODE_MODEL="openrouter/moonshotai/kimi-k3.1-pro"\r\nOPENCODE_WORKER_MODEL='\''openrouter/deepseek/deepseek-v4.1-flash-1214#low'\''\nOPENCODE_ORCHESTRATOR_MODEL=openrouter/moonshotai/kimi-k3.1-pro#high\nOPENCODE_PLANNER_MODEL=""\nOPENCODE_EXTRA_EMPTY=' >"${env_file}"
 
 	run --separate-stderr env PATH="${mock_bin}:/usr/bin:/bin" bash "${SYNC_SCRIPT}" --env-file "${env_file}"
 	assert_success
 	assert_equal "${stderr}" ''
 	assert_output --partial 'set OPENCODE_MODEL'
 	assert_output --partial 'set OPENCODE_WORKER_MODEL'
-	assert_output --partial 'set OPENCODE_WORKER_MODEL_VARIANT'
-	assert_output --partial 'unset OPENCODE_MODEL_VARIANT'
+	assert_output --partial 'set OPENCODE_ORCHESTRATOR_MODEL'
+	assert_output --partial 'unset OPENCODE_PLANNER_MODEL'
 	assert_output --partial 'unset OPENCODE_EXTRA_EMPTY'
 	assert_output --partial 'restarted opencode service'
 	assert_output --partial "Synced 3 set, 2 unset from ${env_file}"
@@ -115,9 +115,9 @@ EOF
 
 	run cat "${log_file}"
 	assert_line --index 0 'service set env OPENCODE_MODEL openrouter/moonshotai/kimi-k3.1-pro'
-	assert_line --index 1 'service set env OPENCODE_WORKER_MODEL openrouter/deepseek/deepseek-v4.1-flash-1214'
-	assert_line --index 2 'service set env OPENCODE_WORKER_MODEL_VARIANT low'
-	assert_line --index 3 'service unset env OPENCODE_MODEL_VARIANT'
+	assert_line --index 1 'service set env OPENCODE_WORKER_MODEL openrouter/deepseek/deepseek-v4.1-flash-1214#low'
+	assert_line --index 2 'service set env OPENCODE_ORCHESTRATOR_MODEL openrouter/moonshotai/kimi-k3.1-pro#high'
+	assert_line --index 3 'service unset env OPENCODE_PLANNER_MODEL'
 	assert_line --index 4 'service unset env OPENCODE_EXTRA_EMPTY'
 	assert_line --index 5 'service restart'
 }
@@ -128,13 +128,13 @@ EOF
 	local log_file="${BATS_TEST_TMPDIR}/opencode.log"
 	local env_file="${BATS_TEST_TMPDIR}/test.env"
 
-	printf 'OPENCODE_MODEL="openrouter/test"\nOPENCODE_MODEL_VARIANT=""\n' >"${env_file}"
+	printf 'OPENCODE_MODEL="openrouter/test#high"\nOPENCODE_PLANNER_MODEL=""\n' >"${env_file}"
 
 	run --separate-stderr bash "${SYNC_SCRIPT}" --dry-run --env-file="${env_file}"
 	assert_success
 	assert_equal "${stderr}" ''
 	assert_output --partial '[dry-run] opencode service set env OPENCODE_MODEL <redacted>'
-	assert_output --partial '[dry-run] opencode service unset env OPENCODE_MODEL_VARIANT'
+	assert_output --partial '[dry-run] opencode service unset env OPENCODE_PLANNER_MODEL'
 	assert_output --partial '[dry-run] opencode service restart'
 	refute_output --partial 'openrouter/test'
 
@@ -144,7 +144,7 @@ EOF
 	refute_output --partial 'restarted opencode service'
 
 	run cat "${log_file}"
-	assert_line --index 0 'service set env OPENCODE_MODEL openrouter/test'
-	assert_line --index 1 'service unset env OPENCODE_MODEL_VARIANT'
+	assert_line --index 0 'service set env OPENCODE_MODEL openrouter/test#high'
+	assert_line --index 1 'service unset env OPENCODE_PLANNER_MODEL'
 	refute_output --partial 'service restart'
 }

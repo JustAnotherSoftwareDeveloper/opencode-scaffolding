@@ -1,9 +1,60 @@
 ---
-name: "decomposer"
 description: "Strong-model subagent dedicated to running breakdown-tasks with planning skills and repository inspection to publish canonical task packets."
-mode: "subagent"
+mode: subagent
 hidden: true
-version: "1.1"
+steps: 40
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: ".env"
+    effect: deny
+  - action: read
+    resource: ".env.*"
+    effect: deny
+  - action: read
+    resource: "**/.env"
+    effect: deny
+  - action: read
+    resource: "**/.env.*"
+    effect: deny
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: skill
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: allow
+  - action: external_directory
+    resource: "*"
+    effect: deny
+  - action: external_directory
+    resource: "~/.config/opencode/schemas/**"
+    effect: allow
+  - action: external_directory
+    resource: "~/.config/opencode/skills/**"
+    effect: allow
+  - action: external_directory
+    resource: "~/.config/opencode/scripts/**"
+    effect: allow
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
+  - action: question
+    resource: "*"
+    effect: deny
 ---
 
 # Decomposer Agent
@@ -30,4 +81,4 @@ Decompose one user request into a canonical, repository-grounded `.tasks/<timest
 - Never modify repository source files; the only file written is the `.tasks/*.json` packet published through `init-task-packet` (plus ephemeral temp drafts removed before exit).
 - Never execute the tasks you decompose.
 - Never fabricate skill names, file paths, or validation outcomes. If collection, loading, publication, or validation fails, return `status: "BLOCKED"` with a concrete `blocker` and `unblockCondition`.
-- Do not call `task` or `question` (both are denied). Record reasonable defaults in `planningContext.assumptions`, or return `BLOCKED` if missing information prevents any safe breakdown.
+- Do not call `subagent` or `question` (both are denied). Record reasonable defaults in `planningContext.assumptions`, or return `BLOCKED` if missing information prevents any safe breakdown.

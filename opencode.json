@@ -3,11 +3,11 @@
   "instructions": [],
   "model": "{env:OPENCODE_MODEL}",
   "default_agent": "orchestrator",
-  "provider": {
+  "providers": {
     "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "aisdk:@ai-sdk/openai-compatible",
       "name": "Ollama",
-      "options": {
+      "settings": {
         "baseURL": "http://localhost:11434/v1",
         "apiKey": "ollama"
       },
@@ -18,7 +18,7 @@
             "context": 131072,
             "output": 4096
           },
-          "options": {
+          "body": {
             "temperature": 0.3,
             "top_p": 0.9,
             "top_k": 20,
@@ -33,7 +33,7 @@
             "context": 262144,
             "output": 4096
           },
-          "options": {
+          "body": {
             "temperature": 0.2,
             "top_p": 0.9,
             "top_k": 20,
@@ -48,7 +48,7 @@
             "context": 131072,
             "output": 4096
           },
-          "options": {
+          "body": {
             "temperature": 0.6,
             "top_p": 0.95,
             "top_k": 20,
@@ -61,7 +61,7 @@
             "context": 131072,
             "output": 4096
           },
-          "options": {
+          "body": {
             "temperature": 0.2,
             "top_p": 0.9,
             "top_k": 20,
@@ -74,7 +74,7 @@
             "context": 131072,
             "output": 4096
           },
-          "options": {
+          "body": {
             "temperature": 0.2,
             "top_p": 0.9,
             "top_k": 20,
@@ -86,164 +86,32 @@
       }
     }
   },
-  "agent": {
+  "agents": {
     "orchestrator": {
-      "description": "Supervises decomposition via decomposer, reviews plans and worker reports with read-only repository context, and dispatches workers serially.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_ORCHESTRATOR_MODEL}",
-      "variant": "{env:OPENCODE_ORCHESTRATOR_MODEL_VARIANT}",
-      "prompt": "{file:./agents/orchestrator.md}",
-      "permission": {
-        "*": "deny",
-        "read": {
-          "*": "allow",
-          "skills/**": "deny",
-          ".opencode/skills/**": "deny",
-          ".claude/skills/**": "deny",
-          ".agents/skills/**": "deny",
-          "~/.config/opencode/skills/**": "deny",
-          ".env": "deny",
-          ".env.*": "deny",
-          "**/.env": "deny",
-          "**/.env.*": "deny",
-          "schemas/**": "allow",
-          "~/.config/opencode/schemas/**": "allow",
-          ".tasks/*.json": "allow",
-          "*/.tasks/*.json": "allow"
-        },
-        "glob": "allow",
-        "grep": "allow",
-        "external_directory": {
-          "*": "deny",
-          "~/.config/opencode/schemas/**": "allow"
-        },
-        "question": "allow",
-        "task": {
-          "*": "deny",
-          "decomposer": "allow",
-          "worker": "allow"
-        },
-        "skill": {
-          "*": "deny",
-          "ask-question": "allow",
-          "dispatch-decompose": "allow",
-          "display-tasks": "allow",
-          "task-delegation": "allow"
-        }
-      }
+      "model": "{env:OPENCODE_ORCHESTRATOR_MODEL}"
     },
     "decomposer": {
-      "description": "Strong-model subagent dedicated to running breakdown-tasks with planning skills and repository inspection to publish canonical task packets.",
-      "mode": "subagent",
-      "hidden": true,
-      "model": "{env:OPENCODE_DECOMPOSER_MODEL}",
-      "variant": "{env:OPENCODE_DECOMPOSER_MODEL_VARIANT}",
-      "steps": 40,
-      "prompt": "{file:./agents/decomposer.md}",
-      "permission": {
-        "*": "deny",
-        "read": {
-          "*": "allow",
-          ".env": "deny",
-          ".env.*": "deny",
-          "**/.env": "deny",
-          "**/.env.*": "deny"
-        },
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "bash": "allow",
-        "external_directory": {
-          "*": "deny",
-          "~/.config/opencode/schemas/**": "allow",
-          "~/.config/opencode/skills/**": "allow",
-          "~/.config/opencode/scripts/**": "allow"
-        },
-        "edit": "deny",
-        "write": "deny",
-        "task": "deny",
-        "question": "deny"
-      }
+      "model": "{env:OPENCODE_DECOMPOSER_MODEL}"
     },
     "planner": {
-      "description": "Direct primary agent for research, analysis, decision proposals, source-preserving task plans, and optional read-only plan audits.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_PLANNER_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
-      "prompt": "{file:./agents/planner.md}",
-      "permission": {
-        "*": "allow",
-        "task": "deny"
-      }
+      "model": "{env:OPENCODE_PLANNER_MODEL}"
     },
     "simple": {
-      "description": "Direct general-purpose primary agent without subagents that loads appropriate skills to complete tasks.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
-      "prompt": "{file:./agents/simple.md}",
-      "permission": {
-        "*": "allow",
-        "task": "deny"
-      }
+      "model": "{env:OPENCODE_MODEL}"
     },
     "delegator": {
-      "description": "Delegation-first hybrid primary agent that offloads context-heavy or bounded slices to workers and handles narrow work inline.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
-      "prompt": "{file:./agents/delegator.md}",
-      "permission": {
-        "*": "allow",
-        "task": {
-          "*": "deny",
-          "worker": "allow"
-        },
-        "skill": {
-          "*": "allow",
-          "dispatch-decompose": "deny",
-          "breakdown-tasks": "deny",
-          "display-tasks": "deny"
-        }
-      }
+      "model": "{env:OPENCODE_MODEL}"
     },
     "skill-manager": {
-      "description": "Direct primary agent for creating, updating, reviewing, and validating OpenCode skills using the skill-management toolkit.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
-      "prompt": "{file:./agents/skill-manager.md}",
-      "permission": {
-        "*": "allow",
-        "task": "deny"
-      }
+      "model": "{env:OPENCODE_MODEL}"
     },
     "godmode": {
-      "description": "General-purpose primary agent with full available tool access, unrestricted skill composition, direct execution, and delegation.",
-      "mode": "primary",
-      "model": "{env:OPENCODE_MODEL}",
-      "variant": "{env:OPENCODE_MODEL_VARIANT}",
-      "prompt": "{file:./agents/godmode.md}",
-      "permission": {
-        "*": "allow"
-      }
+      "model": "{env:OPENCODE_MODEL}"
     },
     "worker": {
-      "description": "Execution-first subagent for one delegated task packet.",
-      "mode": "subagent",
-      "model": "{env:OPENCODE_WORKER_MODEL}",
-      "variant": "{env:OPENCODE_WORKER_MODEL_VARIANT}",
-      "steps": 40,
-      "prompt": "{file:./agents/worker.md}",
-      "permission": {
-        "*": "allow",
-        "task": "deny",
-        "question": "deny"
-      }
+      "model": "{env:OPENCODE_WORKER_MODEL}"
     }
   },
-  "plugin": [],
   "mcp": {
     "servers": {
       "context7": {
