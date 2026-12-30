@@ -400,15 +400,25 @@ def test_skill_checks_and_in_process_collector(tmp_path: Path) -> None:
         "  tags:\n    actions: [run]\nclass: operation\n---\n# Demo\n",
         encoding="utf-8",
     )
-    live = run_fresh_collector(proj, config_dir=tmp_path / "empty-cfg")
+    live = run_fresh_collector(
+        proj,
+        config_dir=tmp_path / "empty-cfg",
+        home_dir=tmp_path / "empty-home",
+        system_dir=tmp_path / "empty-sys",
+    )
     assert live.ok is True
-    assert [i["name"] for i in live.items] == ["demo-op"]
+    assert [i["id"] for i in live.items] == ["demo-op"]
 
     bad_proj = tmp_path / "bad-proj"
     bad_skill = bad_proj / ".opencode" / "skills" / "broken" / "SKILL.md"
     bad_skill.parent.mkdir(parents=True)
     bad_skill.write_text("---\nname: [broken\n---\n", encoding="utf-8")
-    live_fail = run_fresh_collector(bad_proj, config_dir=tmp_path / "empty-cfg")
+    live_fail = run_fresh_collector(
+        bad_proj,
+        config_dir=tmp_path / "empty-cfg",
+        home_dir=tmp_path / "empty-home",
+        system_dir=tmp_path / "empty-sys",
+    )
     assert live_fail.ok is False
 
 

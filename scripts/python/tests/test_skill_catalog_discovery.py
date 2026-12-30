@@ -1,43 +1,43 @@
-"""Unit tests for lib.skill_catalog and cli.collect_skills callback."""
+"""Unit tests for lib.skill_catalog orchestration and cli.collect_skills."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
+from cli.collect_skills import _default_config_dir
 from cli.collect_skills import main as collect_main
 from lib.skill_catalog import (
     CatalogDiscoveryError,
-    Skill,
-    SkillClass,
+    SkillCollisionError,
     SkillIndex,
+    UnresolvedSupportError,
     collect_skills,
     discover_all_skills,
     discover_skills_from_root,
-    extract_frontmatter,
-    parse_skill_md,
 )
 
 pytestmark = pytest.mark.unit
 
 
-def _write_skill(
+def _write_classified(
     root: Path,
-    name: str,
+    rel_dir: str,
     *,
+    name: str | None = None,
     skill_class: str = "operation",
     supports: list[str] | None = None,
     version: str = "",
 ) -> Path:
-    skill_dir = root / name
+    skill_dir = root / rel_dir
     skill_dir.mkdir(parents=True, exist_ok=True)
+    skill_name = name or skill_dir.name
     lines = [
         "---",
-        f"name: {name}",
-        f"description: Skill {name}.",
+        f"name: {skill_name}",
+        f"description: Skill {skill_name}.",
         "selection:",
         "  role: owner",
         "  tags:",
@@ -48,229 +48,210 @@ def _write_skill(
     lines.append(f"class: {skill_class}")
     if version:
         lines.append(f'version: "{version}"')
-    lines.extend(["---", f"# {name}", ""])
+    lines.extend(["---", f"# {skill_name}", ""])
     skill_file = skill_dir / "SKILL.md"
     skill_file.write_text("\n".join(lines), encoding="utf-8")
     return skill_file
 
 
-def test_skill_class_enum_and_skill_index_precedence() -> None:
-    """Enforce five skill classes and deterministic shadowing warnings."""
-    assert {c.value for c in SkillClass} == {
-        "operation",
-        "delegated",
-        "inline",
-        "planning",
-        "documentation",
-    }
-
-    index = SkillIndex()
-    low = Skill(
-        name="alpha",
-        description="Low",
-        class_="operation",
-        path="/cfg/.agents/skills/alpha/SKILL.md",
-        source="global",
-        version="1.0",
-        metadata={"k": "v"},
-    )
-    high = Skill(
-        name="alpha",
-        description="High",
-        class_="operation",
-        path="/proj/.opencode/skills/alpha/SKILL.md",
-        source="project",
-    )
-    index.add(low)
-    index.add(high)
-    index.add(low)
-    assert len(index.warnings) == 2
-    assert index.resolve() == [high]
-    assert low.to_dict()["version"] == "1.0"
-    assert low.to_dict()["metadata"] == {"k": "v"}
-    assert json.loads(index.to_json(("operation",)))[0]["name"] == "alpha"
-    assert json.loads(index.to_json(("documentation",))) == []
-
-
-def test_extract_frontmatter_and_parse_skill_md_edge_cases(
+def test_discover_all_skills_v2_precedence_and_third_party_coexistence(
     tmp_path: Path,
 ) -> None:
-    """Handle missing fences, empty YAML, non-mapping YAML, and valid files."""
-    no_fence = tmp_path / "a.md"
-    no_fence.write_text("# Title\n", encoding="utf-8")
-    assert extract_frontmatter(no_fence) is None
-    assert parse_skill_md(no_fence, "extra") is None
+    """Verify full V2 precedence, ancestor overrides, and third-party skills."""
+    home = tmp_path / "home"
+    cfg = home / ".config" / "opencode"
+    system = tmp_path / "etc" / "opencode"
+    repo = home / "work" / "repo"
+    pkg = repo / "packages" / "api"
+    cfg_skills = tmp_path / "cfg-skills"
 
-    unclosed = tmp_path / "b.md"
-    unclosed.write_text("---\nname: x\n", encoding="utf-8")
-    assert extract_frontmatter(unclosed) is None
+    # Precedence chain for 'shared':
+    # ~/.claude < proj/.claude < ~/.agents < ~/.config/opencode < proj/.opencode
+    _write_classified(home / ".claude" / "skills", "shared", version="1")
+    _write_classified(repo / ".claude" / "skills", "shared", version="2")
+    _write_classified(home / ".agents" / "skills", "shared", version="3")
+    _write_classified(cfg / "skills", "shared", version="4")
+    _write_classified(repo / ".opencode" / "skills", "shared", version="5")
+    _write_classified(pkg / ".opencode" / "skills", "shared", version="6")
 
-    empty_fm = tmp_path / "c.md"
-    empty_fm.write_text("---\n---\n", encoding="utf-8")
-    assert extract_frontmatter(empty_fm) == {}
-    assert parse_skill_md(empty_fm, "extra") is None
-
-    list_fm = tmp_path / "d.md"
-    list_fm.write_text("---\n- a\n- b\n---\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="must be a mapping"):
-        extract_frontmatter(list_fm)
-    assert parse_skill_md(list_fm, "extra") is None
-
-    good = _write_skill(tmp_path / "s", "good-skill", version="2.0")
-    parsed = parse_skill_md(good, "project")
-    assert parsed is not None
-    assert parsed.name == "good-skill"
-    assert parsed.version == "2.0"
-
-
-def test_discover_skills_from_root_errors_and_symlink_containment(
-    tmp_path: Path,
-) -> None:
-    """Reject builtin, non-dir, escaping symlinks, and unreadable roots."""
-    index = SkillIndex()
-    diags: list[str] = []
-
-    discover_skills_from_root(tmp_path, "builtin", index, diagnostics=diags)
-    discover_skills_from_root(
-        tmp_path / "missing", "extra", index, diagnostics=diags
+    # Config-declared skill overrides project .opencode/skills.
+    _write_classified(pkg / ".opencode" / "skills", "cfg-win", version="1")
+    _write_classified(cfg_skills, "cfg-win", version="2")
+    (pkg / "opencode.jsonc").write_text(
+        json.dumps({"skills": [str(cfg_skills)]}), encoding="utf-8"
     )
-    assert any("does not exist" in d for d in diags)
 
-    plain_file = tmp_path / "not-a-dir"
-    plain_file.write_text("hi", encoding="utf-8")
-    discover_skills_from_root(plain_file, "extra", index)
+    # Third-party uncategorized standalone skill in ~/.agents/skills.
+    (home / ".agents" / "skills" / "third-party.md").write_text(
+        "---\nname: Third Party\ndescription: External.\n---\n# Ext\n",
+        encoding="utf-8",
+    )
 
-    root = tmp_path / "skills"
-    root.mkdir()
-    (root / ".hidden").mkdir()
-    (root / "stray.txt").write_text("x", encoding="utf-8")
-    (root / "empty-dir").mkdir()
-
-    # Broken dir symlink
-    (root / "broken-link").symlink_to(tmp_path / "does-not-exist")
-    # Escaping dir symlink
-    outside = tmp_path / "outside-skill"
-    outside.mkdir()
-    (root / "escape-dir").symlink_to(outside)
-    # Symlink to a plain file inside root (not a dir)
-    inner_file = root / "inner.txt"
-    inner_file.write_text("x", encoding="utf-8")
-    (root / "link-to-file").symlink_to(inner_file)
-    # Broken SKILL.md symlink
-    broken_skill = root / "broken-md"
-    broken_skill.mkdir()
-    (broken_skill / "SKILL.md").symlink_to(tmp_path / "missing-md")
-    # Escaping SKILL.md symlink
-    outside_md = tmp_path / "outside.md"
-    outside_md.write_text("---\nname: x\n---\n", encoding="utf-8")
-    escape_md = root / "escape-md"
-    escape_md.mkdir()
-    (escape_md / "SKILL.md").symlink_to(outside_md)
-    # Missing frontmatter
-    no_fm = root / "no-fm"
-    no_fm.mkdir()
-    (no_fm / "SKILL.md").write_text("# No frontmatter\n", encoding="utf-8")
-
-    discover_skills_from_root(root, "extra", index)
-    errs = " | ".join(index.errors)
-    assert "built-in" in errs
-    assert "not a directory" in errs
-    assert "cannot resolve" in errs
-    assert "escapes search root" in errs
-    assert "invalid symlink" in errs
-    assert "missing frontmatter" in errs
-
-    with patch.object(Path, "iterdir", side_effect=OSError("blocked")):
-        err_index = SkillIndex()
-        discover_skills_from_root(root, "extra", err_index)
-        assert any("cannot read search root" in e for e in err_index.errors)
-
-
-def test_discover_all_skills_precedence_archive_and_finalization(
-    tmp_path: Path,
-) -> None:
-    """Resolve project/global/archive roots and fail on ties or bad supports."""
-    proj = tmp_path / "proj"
-    cfg = tmp_path / "cfg"
-    _write_skill(proj / ".opencode" / "skills", "alpha")
-    _write_skill(cfg / "skills", "alpha")
-    _write_skill(cfg / "archive" / "skills", "archived-one")
+    # Archive skill included only when include_archive=True.
+    _write_classified(cfg / "archive" / "skills", "archived-op")
 
     out = collect_skills(
-        project_root=proj,
+        project_root=pkg,
         config_dir=cfg,
         include_archive=True,
+        home_dir=home,
+        system_dir=system,
     )
-    assert [s.name for s in out.skills] == ["alpha", "archived-one"]
+    by_id = {skill.id: skill for skill in out.skills}
+    assert by_id["shared"].version == "6"
+    assert by_id["cfg-win"].version == "2"
+    assert by_id["third-party"].class_ is None
+    assert by_id["third-party"].name == "Third Party"
+    assert "archived-op" in by_id
     assert out.warnings
 
-    # Equal-precedence collision fails finalization.
+    # --class filtering excludes uncategorized third-party skills cleanly.
+    ops = collect_skills(
+        project_root=pkg,
+        config_dir=cfg,
+        home_dir=home,
+        system_dir=system,
+        class_filters=("operation",),
+    )
+    assert [s.id for s in ops.skills] == ["cfg-win", "shared"]
+
+
+def test_same_root_nested_collision_extra_collision_and_bad_supports(
+    tmp_path: Path,
+) -> None:
+    """Fail closed on same-root ID collisions, extra ties, and bad supports."""
+    home = tmp_path / "home"
+    cfg = tmp_path / "empty-cfg"
+    sys_dir = tmp_path / "empty-sys"
+
+    # Two nested dirs in one root derive identical id 'release'.
+    same_root = tmp_path / "same-root"
+    _write_classified(same_root, "teams/a/release")
+    _write_classified(same_root, "teams/b/release")
+    with pytest.raises(SkillCollisionError, match="release"):
+        discover_all_skills(
+            SkillIndex(),
+            project_root=tmp_path / "empty-proj",
+            config_dir=cfg,
+            extra_paths=[same_root],
+            home_dir=home,
+            system_dir=sys_dir,
+        )
+
+    # Equal-precedence --extra-paths collision.
     dup1 = tmp_path / "extra1"
     dup2 = tmp_path / "extra2"
-    _write_skill(dup1, "dup-skill")
-    _write_skill(dup2, "dup-skill")
-    with pytest.raises(CatalogDiscoveryError, match="equal-precedence"):
+    _write_classified(dup1, "dup-skill")
+    _write_classified(dup2, "dup-skill")
+    with pytest.raises(SkillCollisionError, match="dup-skill"):
         discover_all_skills(
             SkillIndex(),
             project_root=tmp_path / "empty-proj",
-            config_dir=tmp_path / "empty-cfg",
+            config_dir=cfg,
             extra_paths=[dup1, dup2],
+            home_dir=home,
+            system_dir=sys_dir,
         )
 
-    # Unresolved supports target fails finalization.
+    # Broken symlink in opencode.json fails closed via SearchRootError.
+    broken_proj = tmp_path / "broken-cfg-proj"
+    broken_proj.mkdir()
+    broken_link = broken_proj / "broken-skills-link"
+    broken_link.symlink_to(tmp_path / "does-not-exist")
+    (broken_proj / "opencode.json").write_text(
+        json.dumps({"skills": ["./broken-skills-link"]}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogDiscoveryError, match="broken symlink"):
+        discover_all_skills(
+            SkillIndex(),
+            project_root=broken_proj,
+            config_dir=cfg,
+            home_dir=home,
+            system_dir=sys_dir,
+        )
+
+    # Unresolved supports target.
     bad_sup = tmp_path / "bad-sup"
-    _write_skill(bad_sup, "orphan", supports=["nonexistent-skill"])
-    with pytest.raises(CatalogDiscoveryError, match="unresolved skill"):
+    _write_classified(bad_sup, "orphan", supports=["nonexistent"])
+    with pytest.raises(UnresolvedSupportError, match="nonexistent"):
         discover_all_skills(
             SkillIndex(),
             project_root=tmp_path / "empty-proj",
-            config_dir=tmp_path / "empty-cfg",
+            config_dir=cfg,
             extra_paths=[bad_sup],
+            home_dir=home,
+            system_dir=sys_dir,
         )
 
 
-def test_collect_skills_cli_callback_stdout_file_and_verbose(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_discover_skills_from_root_string_label_and_parse_error(
+    tmp_path: Path,
+) -> None:
+    """Exercise string-label coercion and malformed skill aggregation."""
+    root = tmp_path / "skills"
+    (root / "broken").mkdir(parents=True)
+    (root / "broken" / "SKILL.md").write_text(
+        "---\nname: [broken\n---\n", encoding="utf-8"
+    )
+    index = SkillIndex()
+    diags: list[str] = []
+    discover_skills_from_root(root, "extra", index, diagnostics=diags)
+    assert len(index.errors) == 1
+    with pytest.raises(CatalogDiscoveryError, match="invalid skill metadata"):
+        index.finalize()
+
+
+def test_collect_skills_cli_callback_stdout_file_and_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Exercise cli.collect_skills callback directly for stdout/file/errors."""
     assert collect_main.callback is not None
-    proj = tmp_path / "proj"
-    cfg = tmp_path / "cfg"
-    _write_skill(proj / ".opencode" / "skills", "alpha")
-    _write_skill(cfg / "skills", "alpha")
+    home = tmp_path / "home"
+    proj = home / "proj"
+    cfg = home / ".config" / "opencode"
+    _write_classified(proj / ".opencode" / "skills", "alpha")
+    _write_classified(cfg / "skills", "alpha")
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: home))
+    assert _default_config_dir() == cfg
 
     collect_main.callback(
-        project_root=str(proj),
-        config_dir=str(cfg),
-        extra_paths=(str(tmp_path / "absent-extra"),),
+        project_root=proj,
+        config_dir=cfg,
+        extra_paths=(tmp_path / "absent-extra",),
         include_archive=False,
+        no_config_sources=False,
         class_filters=("operation",),
         verbose=True,
         output=None,
     )
     cap = capsys.readouterr()
-    assert json.loads(cap.out)[0]["name"] == "alpha"
+    payload = json.loads(cap.out)
+    assert payload[0]["id"] == "alpha"
     assert "[collect-skills] Warning:" in cap.err
     assert "Warning: Shadowing" in cap.err
 
     dest = tmp_path / "out.json"
     collect_main.callback(
-        project_root=str(proj),
-        config_dir=str(cfg),
+        project_root=proj,
+        config_dir=cfg,
         extra_paths=(),
         include_archive=False,
+        no_config_sources=True,
         class_filters=(),
         verbose=False,
-        output=str(dest),
+        output=dest,
     )
-    assert json.loads(dest.read_text(encoding="utf-8"))[0]["name"] == "alpha"
+    assert json.loads(dest.read_text(encoding="utf-8"))[0]["id"] == "alpha"
 
     with pytest.raises(SystemExit) as exc:
         collect_main.callback(
-            project_root=str(proj),
-            config_dir=str(cfg),
-            extra_paths=(str(dest),),
+            project_root=proj,
+            config_dir=cfg,
+            extra_paths=(dest,),
             include_archive=False,
+            no_config_sources=False,
             class_filters=(),
             verbose=False,
             output=None,

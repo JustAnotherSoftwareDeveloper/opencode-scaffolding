@@ -1,142 +1,155 @@
-"""Normalized skill catalog record and precedence-aware index."""
+"""Immutable Python 3.12+ domain models for OpenCode skill discovery."""
 
 from __future__ import annotations
 
-import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from enum import StrEnum
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, NamedTuple
 
 from lib.skill_metadata import SelectionProfile
 
-SOURCE_PRIORITY: dict[str, int] = {
-    "project": 5,
-    "extra": 4,
-    "global": 3,
-    "archive": 2,
-}
-_LOCATION_PRIORITY = {
-    ".opencode/skills/": 3,
-    ".claude/skills/": 2,
-    ".agents/skills/": 1,
+from .skill_class import SkillClass
+
+TIER_ARCHIVE = 10
+TIER_CLAUDE = 20
+TIER_AGENTS = 30
+TIER_SYSTEM_AND_GLOBAL = 40
+TIER_PROJECT_OPENCODE = 50
+TIER_CONFIG = 60
+TIER_EXTRA = 70
+
+
+class SourceScope(StrEnum):
+    """OpenCode V2 skill discovery scopes from lowest to highest tier."""
+
+    ARCHIVE = "archive"
+    CLAUDE_GLOBAL = "claude_global"
+    CLAUDE_PROJECT = "claude_project"
+    AGENTS_GLOBAL = "agents_global"
+    AGENTS_PROJECT = "agents_project"
+    SYSTEM = "system"
+    OPENCODE_GLOBAL = "opencode_global"
+    OPENCODE_PROJECT = "opencode_project"
+    CONFIG = "config"
+    EXTRA = "extra"
+
+
+class SkillFormat(StrEnum):
+    """Supported OpenCode V2 on-disk skill layouts."""
+
+    DIRECTORY = "directory"
+    STANDALONE = "standalone"
+
+
+class PrecedenceKey(NamedTuple):
+    """Total-order precedence tuple where higher values strictly win."""
+
+    tier: int
+    depth: int
+    order: int
+
+
+_SCOPE_DEFAULT_PRECEDENCE: dict[SourceScope, PrecedenceKey] = {
+    SourceScope.ARCHIVE: PrecedenceKey(TIER_ARCHIVE, 0, 0),
+    SourceScope.CLAUDE_GLOBAL: PrecedenceKey(TIER_CLAUDE, 0, 0),
+    SourceScope.CLAUDE_PROJECT: PrecedenceKey(TIER_CLAUDE, 1, 0),
+    SourceScope.AGENTS_GLOBAL: PrecedenceKey(TIER_AGENTS, 0, 0),
+    SourceScope.AGENTS_PROJECT: PrecedenceKey(TIER_AGENTS, 1, 0),
+    SourceScope.SYSTEM: PrecedenceKey(TIER_SYSTEM_AND_GLOBAL, 0, 0),
+    SourceScope.OPENCODE_GLOBAL: PrecedenceKey(TIER_SYSTEM_AND_GLOBAL, 0, 2),
+    SourceScope.OPENCODE_PROJECT: PrecedenceKey(TIER_PROJECT_OPENCODE, 1, 0),
+    SourceScope.CONFIG: PrecedenceKey(TIER_CONFIG, 0, 0),
+    SourceScope.EXTRA: PrecedenceKey(TIER_EXTRA, 0, 0),
 }
 
 
-@dataclass
+def default_precedence_for_scope(scope: SourceScope) -> PrecedenceKey:
+    """Return the canonical default precedence key for *scope*."""
+    return _SCOPE_DEFAULT_PRECEDENCE[scope]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SkillSource:
+    """One filesystem root scheduled for OpenCode V2 skill discovery."""
+
+    root: Path
+    scope: SourceScope
+    source_label: str
+    precedence: PrecedenceKey
+    origin: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DiscoveredSkillFile:
+    """One skill Markdown file located inside a search root."""
+
+    skill_id: str
+    path: Path
+    logical_path: Path
+    skill_format: SkillFormat
+
+
+def _empty_metadata() -> Mapping[str, Any]:
+    return MappingProxyType({})
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Skill:
-    """One normalized skill catalog entry."""
+    """One immutable normalized skill catalog record."""
 
+    id: str
     name: str
     description: str = ""
     selection: SelectionProfile | None = None
-    class_: str = ""
+    class_: SkillClass | None = None
     path: str = ""
     source: str = ""
+    scope: SourceScope = SourceScope.EXTRA
+    skill_format: SkillFormat = SkillFormat.DIRECTORY
+    autoinvoke: bool = True
     version: str = ""
     license: str = ""
     compatibility: str = ""
-    metadata: dict[str, Any] = field(default_factory=dict)
     permission: str = ""
+    metadata: Mapping[str, Any] = field(default_factory=_empty_metadata)
+
+    def __post_init__(self) -> None:
+        """Freeze metadata mapping so records remain deeply immutable."""
+        if not isinstance(self.metadata, MappingProxyType):
+            object.__setattr__(
+                self, "metadata", MappingProxyType(dict(self.metadata))
+            )
 
     def to_dict(self) -> dict[str, Any]:
-        """Project required keys plus authored optional metadata."""
+        """Project canonical JSON keys plus authored optional metadata."""
         result: dict[str, Any] = {
+            "id": self.id,
             "name": self.name,
             "description": self.description,
             "selection": self.selection.to_dict() if self.selection else {},
-            "class": self.class_,
+            "class": self.class_.value if self.class_ is not None else "",
             "path": self.path,
             "source": self.source,
         }
+        if not self.autoinvoke:
+            result["autoinvoke"] = False
         for key in ("version", "license", "compatibility", "permission"):
             value = getattr(self, key)
             if value:
                 result[key] = value
         if self.metadata:
-            result["metadata"] = self.metadata
+            result["metadata"] = dict(self.metadata)
         return result
 
 
-class SkillIndex:
-    """Deterministic, precedence-aware collection of skill records."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CollectionOutput:
+    """Immutable result of one skill catalog collection run."""
 
-    def __init__(self) -> None:
-        """Initialize empty skill, candidate, error, and warning stores."""
-        self._skills: dict[str, Skill] = {}
-        self._warnings: list[str] = []
-        self._discovery_errors: list[str] = []
-        self._discovery_candidates: dict[str, list[Skill]] = {}
-
-    @staticmethod
-    def source_priority(source: str, location: str = "") -> tuple[int, int]:
-        """Return ``(source_rank, location_rank)`` precedence tuple."""
-        source_rank = SOURCE_PRIORITY.get(source, 0)
-        location_rank = max(
-            (
-                rank
-                for marker, rank in _LOCATION_PRIORITY.items()
-                if marker in location
-            ),
-            default=0,
-        )
-        return source_rank, location_rank
-
-    def add(self, skill: Skill) -> None:
-        """Add *skill*, keeping the higher-precedence record on collisions."""
-        self._discovery_candidates.setdefault(skill.name, []).append(skill)
-        existing = self._skills.get(skill.name)
-        if existing is None:
-            self._skills[skill.name] = skill
-            return
-        new_rank = self.source_priority(skill.source, skill.path)
-        old_rank = self.source_priority(existing.source, existing.path)
-        if new_rank > old_rank:
-            self._warnings.append(
-                f"Shadowing '{skill.name}': {existing.source}/{existing.path} "
-                f"replaced by {skill.source}/{skill.path}"
-            )
-            self._skills[skill.name] = skill
-        elif new_rank < old_rank:
-            self._warnings.append(
-                f"Shadowing '{skill.name}': {skill.source}/{skill.path} "
-                f"hidden by {existing.source}/{existing.path}"
-            )
-
-    def add_error(self, message: str) -> None:
-        """Record a discovery error."""
-        self._discovery_errors.append(message)
-
-    @property
-    def errors(self) -> list[str]:
-        """Return a copy of recorded discovery errors."""
-        return list(self._discovery_errors)
-
-    @property
-    def candidates(self) -> dict[str, list[Skill]]:
-        """Return discovered candidates grouped by skill name."""
-        return {
-            name: list(items)
-            for name, items in self._discovery_candidates.items()
-        }
-
-    def resolve(self) -> list[Skill]:
-        """Return winning skill records sorted by name."""
-        return sorted(self._skills.values(), key=lambda skill: skill.name)
-
-    def filter_by_classes(self, class_filters: tuple[str, ...]) -> list[Skill]:
-        """Return winning records matching *class_filters*."""
-        allowed = set(class_filters)
-        return [skill for skill in self.resolve() if skill.class_ in allowed]
-
-    def to_json(self, class_filters: tuple[str, ...] = ()) -> str:
-        """Serialize resolved (and optionally filtered) records as JSON."""
-        skills = (
-            self.filter_by_classes(class_filters)
-            if class_filters
-            else self.resolve()
-        )
-        return json.dumps([skill.to_dict() for skill in skills])
-
-    @property
-    def warnings(self) -> list[str]:
-        """Return a copy of precedence warnings."""
-        return list(self._warnings)
+    json_text: str
+    skills: tuple[Skill, ...]
+    warnings: tuple[str, ...]
+    diagnostics: tuple[str, ...]

@@ -9,28 +9,38 @@ import click
 from lib.skill_catalog import CatalogDiscoveryError, SkillClass, collect_skills
 
 VALID_CLASS_NAMES = [member.value for member in SkillClass]
+_DIR_PATH = click.Path(
+    file_okay=False, dir_okay=True, readable=True, path_type=Path
+)
+_OUT_PATH = click.Path(
+    file_okay=True, dir_okay=False, writable=True, path_type=Path
+)
+
+
+def _default_config_dir() -> Path:
+    return Path.home() / ".config" / "opencode"
 
 
 @click.command(name="collect-skills")
 @click.option(
     "--project-root",
-    type=click.Path(file_okay=False, dir_okay=True, readable=True),
-    default=str(Path.cwd()),
-    show_default=True,
+    type=_DIR_PATH,
+    default=Path.cwd,
+    show_default="current directory",
     help="Project root directory.",
 )
 @click.option(
     "--config-dir",
-    type=click.Path(file_okay=False, dir_okay=True, readable=True),
-    default=str(Path.home() / ".config" / "opencode"),
-    show_default=True,
+    type=_DIR_PATH,
+    default=_default_config_dir,
+    show_default="~/.config/opencode",
     help="Global configuration directory.",
 )
 @click.option(
     "--extra-paths",
-    type=click.Path(file_okay=False, dir_okay=True, readable=True),
+    type=_DIR_PATH,
     multiple=True,
-    default=[],
+    default=(),
     help="Additional scan directories (repeatable).",
 )
 @click.option(
@@ -40,11 +50,17 @@ VALID_CLASS_NAMES = [member.value for member in SkillClass]
     help="Include archive/ directories in skill discovery.",
 )
 @click.option(
+    "--no-config-sources",
+    is_flag=True,
+    default=False,
+    help="Skip local skill paths declared in opencode.json(c) files.",
+)
+@click.option(
     "--class",
     "class_filters",
     type=click.Choice(VALID_CLASS_NAMES),
     multiple=True,
-    default=[],
+    default=(),
     help="Filter skills to specific SkillClass values (repeatable).",
 )
 @click.option(
@@ -57,28 +73,30 @@ VALID_CLASS_NAMES = [member.value for member in SkillClass]
 @click.option(
     "--output",
     "-o",
-    type=click.Path(file_okay=True, dir_okay=False, writable=True),
+    type=_OUT_PATH,
     default=None,
     help="Write JSON output to file instead of stdout.",
 )
 def main(
-    project_root: str,
-    config_dir: str,
-    extra_paths: tuple[str, ...],
+    project_root: Path,
+    config_dir: Path,
+    extra_paths: tuple[Path, ...],
     include_archive: bool,
+    no_config_sources: bool,
     class_filters: tuple[str, ...],
     verbose: bool,
-    output: str | None,
+    output: Path | None,
 ) -> None:
     """Discover OpenCode skills and emit a deduplicated JSON catalog."""
     try:
         result = collect_skills(
-            project_root=Path(project_root),
-            config_dir=Path(config_dir),
-            extra_paths=[Path(item) for item in extra_paths],
+            project_root=project_root,
+            config_dir=config_dir,
+            extra_paths=extra_paths,
             include_archive=include_archive,
+            include_config_sources=not no_config_sources,
             class_filters=class_filters,
-            output_path=Path(output) if output else None,
+            output_path=output,
         )
     except (CatalogDiscoveryError, OSError) as exc:
         click.echo(f"Error: {exc}", err=True)

@@ -28,12 +28,16 @@ def run_fresh_collector(
     project_root: Path,
     *,
     config_dir: Path | None = None,
+    home_dir: Path | None = None,
+    system_dir: Path | None = None,
 ) -> CollectorResult:
     """Run in-process fresh skill catalog discovery for operation/doc skills."""
     try:
         output = collect_skills(
             project_root=project_root,
             config_dir=config_dir,
+            home_dir=home_dir,
+            system_dir=system_dir,
             class_filters=("operation", "documentation"),
         )
     except (CatalogDiscoveryError, OSError) as exc:
@@ -93,9 +97,9 @@ def check_skills(
 
     winners: dict[str, dict[str, Any]] = {}
     for item in collector.items:
-        name = item.get("name")
-        if isinstance(name, str) and name:
-            winners[name] = item
+        key = item.get("id") or item.get("name")
+        if isinstance(key, str) and key:
+            winners[key] = item
 
     for idx, task in enumerate(packet.get("tasks", []) or []):
         if not isinstance(task, Mapping):
