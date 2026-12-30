@@ -21,12 +21,9 @@ pytestmark = pytest.mark.unit
 
 PROJECT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PROJECT.parents[1]
-CANONICAL_SCHEMA = (
-    PROJECT / "src/lib/skill_metadata/skill-selection.schema.json"
-)
+CANONICAL_SCHEMA = PROJECT / "src/lib/skill_metadata/skill-selection.schema.json"
 RETIRED_MIRROR = (
-    REPO_ROOT
-    / "skills/skill-architect/references/skill-selection-profile.schema.json"
+    REPO_ROOT / "skills/skill-architect/references/skill-selection-profile.schema.json"
 )
 RETIRED_JAVASCRIPT_VALIDATOR = REPO_ROOT / "scripts/validate-skills.js"
 
@@ -46,9 +43,7 @@ def test_canonical_schema_is_the_package_schema() -> None:
 
     schema = load_skill_metadata_schema()
     assert schema == json.loads(CANONICAL_SCHEMA.read_text(encoding="utf-8"))
-    assert schema["$id"] == (
-        "https://opencode.ai/schemas/skill-selection-profile.json"
-    )
+    assert schema["$id"] == ("https://opencode.ai/schemas/skill-selection-profile.json")
 
 
 def test_canonical_package_schema_is_the_only_active_schema() -> None:

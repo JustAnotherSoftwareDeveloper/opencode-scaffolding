@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import click
 
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
 from lib.task_packets import (
     InvalidTaskPacketError,
     TaskPacketSchemaError,
@@ -14,7 +16,7 @@ from lib.task_packets import (
 )
 
 
-@click.command(name="init-task-packet")
+@click.command(name="init-task-packet", context_settings=CONTEXT_SETTINGS)
 @click.option(
     "--output-dir",
     type=click.Path(file_okay=False, path_type=Path),
@@ -30,40 +32,43 @@ from lib.task_packets import (
 def main(output_dir: Path | None, output_file: Path | None) -> None:
     """Atomically publish a canonical task packet read from stdin."""
     if output_dir is not None and output_file is not None:
-        click.echo(
-            "Error: --output-dir and --output-file are mutually exclusive",
-            err=True,
+        emit_error_and_exit(
+            "--output-dir and --output-file are mutually exclusive",
+            ExitCode.USAGE,
         )
-        raise SystemExit(2)
 
     try:
         raw = click.get_text_stream("stdin").read()
     except OSError as exc:
-        click.echo(f"Error: reading stdin: {exc}", err=True)
-        raise SystemExit(3) from exc
+        emit_error_and_exit(
+            f"reading stdin: {exc}",
+            ExitCode.ENVIRONMENT,
+            cause=exc,
+        )
 
     try:
-        data = json.loads(raw)
+        data: object = json.loads(raw)
     except json.JSONDecodeError as exc:
-        click.echo(f"Error: stdin is not valid JSON: {exc}", err=True)
-        raise SystemExit(2) from exc
+        emit_error_and_exit(
+            f"stdin is not valid JSON: {exc}",
+            ExitCode.USAGE,
+            cause=exc,
+        )
 
     if not isinstance(data, dict):
-        click.echo("Error: stdin JSON must be an object", err=True)
-        raise SystemExit(2)
+        emit_error_and_exit("stdin JSON must be an object", ExitCode.USAGE)
 
+    packet = cast("dict[str, object]", data)
     try:
         destination = (
-            initialize_task_packet(data, output_file=output_file)
+            initialize_task_packet(packet, output_file=output_file)
             if output_file is not None
-            else initialize_task_packet(data, output_dir or Path(".tasks"))
+            else initialize_task_packet(packet, output_dir or Path(".tasks"))
         )
     except InvalidTaskPacketError as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(2) from exc
+        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
     except (OSError, TaskPacketSchemaError) as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(3) from exc
+        emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
 
     click.echo(str(destination))
 

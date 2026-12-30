@@ -84,7 +84,7 @@ check-python:
 	@uv run --directory "$(PYTHON_PROJECT)" ruff check src tests
 	@uv run --directory "$(PYTHON_PROJECT)" pyright
 	@COVERAGE_FILE=.coverage.unit uv run --directory "$(PYTHON_PROJECT)" pytest \
-		-c pyproject.toml -o addopts= tests -m unit \
+		-c pyproject.toml -o addopts= --import-mode=importlib tests -m unit \
 		--cov=cli --cov=lib --cov-config=pyproject.toml \
 		--cov-report=term-missing --cov-fail-under=100 -q
 	@uv run --directory "$(PYTHON_PROJECT)" pytest -q

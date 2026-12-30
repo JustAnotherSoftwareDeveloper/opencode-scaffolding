@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+from lib.skill_metadata import SkillClass
 
 from .errors import (
     CatalogDiscoveryError,
     SkillCollisionError,
     UnresolvedSupportError,
 )
-from .models import PrecedenceKey, Skill, default_precedence_for_scope
-from .skill_class import SkillClass
+from .models import (
+    default_precedence_for_scope,
+    serialize_skill,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from .models import PrecedenceKey, Skill
 
 
 class SkillIndex:
@@ -25,9 +34,17 @@ class SkillIndex:
         self._errors: list[CatalogDiscoveryError] = []
 
     def add(
-        self, skill: Skill, *, precedence: PrecedenceKey | None = None
+        self,
+        skill: Skill,
+        *,
+        precedence: PrecedenceKey | None = None,
     ) -> None:
-        """Add *skill*, keeping the highest-precedence record per ID."""
+        """Add a skill candidate, keeping the highest-precedence record per ID.
+
+        Args:
+            skill: Normalized Skill record to index.
+            precedence: Optional explicit precedence key; defaults to the scope rank.
+        """
         rank = (
             precedence
             if precedence is not None
@@ -53,7 +70,11 @@ class SkillIndex:
             )
 
     def add_error(self, error: str | CatalogDiscoveryError) -> None:
-        """Record a discovery error for fail-closed finalization."""
+        """Record a discovery error for fail-closed finalization.
+
+        Args:
+            error: Structured CatalogDiscoveryError or raw error message string.
+        """
         if isinstance(error, CatalogDiscoveryError):
             self._errors.append(error)
         else:
@@ -61,12 +82,12 @@ class SkillIndex:
 
     @property
     def errors(self) -> list[str]:
-        """Return formatted messages for all recorded discovery errors."""
+        """Formatted messages for all recorded discovery errors."""
         return [str(err) for err in self._errors]
 
     @property
     def candidates(self) -> dict[str, list[Skill]]:
-        """Return discovered candidates grouped by skill ID."""
+        """Discovered skill candidates grouped by skill ID."""
         return {
             skill_id: [skill for skill, _ in items]
             for skill_id, items in self._candidates.items()
@@ -74,34 +95,61 @@ class SkillIndex:
 
     @property
     def warnings(self) -> list[str]:
-        """Return a copy of recorded precedence shadowing warnings."""
+        """Copy of recorded precedence shadowing warnings."""
         return list(self._warnings)
 
     def resolve(self) -> list[Skill]:
-        """Return winning skill records sorted by exact skill ID."""
+        """Return winning skill records sorted by exact skill ID.
+
+        Returns:
+            List of winning Skill records ordered lexicographically by `id`.
+        """
         return sorted(
             (skill for skill, _ in self._winners.values()),
             key=lambda skill: skill.id,
         )
 
     def filter_by_classes(
-        self, class_filters: Sequence[str | SkillClass]
+        self,
+        class_filters: Sequence[str | SkillClass],
     ) -> list[Skill]:
-        """Return winning records matching *class_filters*."""
+        """Return winning skill records matching the requested SkillClass values.
+
+        Args:
+            class_filters: Sequence of SkillClass enum values or canonical class names.
+
+        Returns:
+            Filtered list of winning Skill records ordered by `id`.
+        """
         allowed = {SkillClass(item) for item in class_filters}
         return [skill for skill in self.resolve() if skill.class_ in allowed]
 
     def to_json(self, class_filters: Sequence[str | SkillClass] = ()) -> str:
-        """Serialize resolved (and optionally filtered) records as JSON."""
+        """Serialize resolved (and optionally filtered) records as compact JSON.
+
+        Args:
+            class_filters: Optional SkillClass filter sequence.
+
+        Returns:
+            Compact UTF-8 JSON array string encoding serialized skill objects.
+        """
         skills = (
-            self.filter_by_classes(class_filters)
-            if class_filters
-            else self.resolve()
+            self.filter_by_classes(class_filters) if class_filters else self.resolve()
         )
-        return json.dumps([skill.to_dict() for skill in skills])
+        return json.dumps(
+            [serialize_skill(skill) for skill in skills],
+            ensure_ascii=False,
+        )
 
     def finalize(self) -> None:
-        """Enforce collision-free winners and valid ``supports`` targets."""
+        """Enforce collision-free winners and valid `supports` target references.
+
+        Raises:
+            SkillCollisionError: When one equal-precedence collision is the sole error.
+            UnresolvedSupportError: When one missing support target is the sole error.
+            CatalogDiscoveryError: When any recorded or aggregated discovery errors
+                exist.
+        """
         failures: list[CatalogDiscoveryError] = list(self._errors)
 
         for skill_id in sorted(self._candidates):
@@ -119,12 +167,12 @@ class SkillIndex:
 
         winners = {skill.id: skill for skill in self.resolve()}
         for skill in winners.values():
-            if skill.selection:
-                for target in skill.selection.supports:
-                    if target not in winners:
-                        failures.append(
-                            UnresolvedSupportError(skill.id, target)
-                        )
+            if skill.selection is not None:
+                failures.extend(
+                    UnresolvedSupportError(skill.id, target)
+                    for target in skill.selection.supports
+                    if target not in winners
+                )
 
         if len(failures) == 1:
             raise failures[0]

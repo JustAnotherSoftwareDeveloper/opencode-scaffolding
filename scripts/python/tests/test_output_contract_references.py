@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import cast
 
-import jsonschema
 import pytest
 import yaml
 
-from lib.shared import load_worker_result_schema
+from lib.json_schema import validate_draft7
+from tests.helpers import load_worker_result_schema
 
 pytestmark = pytest.mark.integration
 
@@ -40,9 +41,7 @@ VALID_SCHEMA_FIXTURES = (
     "partial.txt",
 )
 
-JSON_FENCE_RE = re.compile(
-    r"\A```json\n(.*?)\n```\n\n## Deliverable\n", re.DOTALL
-)
+JSON_FENCE_RE = re.compile(r"\A```json\n(.*?)\n```\n\n## Deliverable\n", re.DOTALL)
 
 
 def read(relative: str) -> str:
@@ -53,8 +52,10 @@ def read(relative: str) -> str:
 def test_worker_result_schema_is_valid_draft7() -> None:
     """Verify worker-result.schema.json is valid Draft-07 JSON Schema."""
     schema = load_worker_result_schema()
-    jsonschema.Draft7Validator.check_schema(schema)
-    assert set(schema["required"]) == {
+    assert validate_draft7({}, schema)
+    required = schema["required"]
+    assert isinstance(required, list)
+    assert set(cast("list[str]", required)) == {
         "status",
         "summary",
         "skillsLoaded",
@@ -76,13 +77,9 @@ def test_active_producers_and_consumers_reference_canonical_schema() -> None:
 
 def test_agents_keep_distinct_schema_read_policies() -> None:
     """Verify each agent reads schemas/** within its safety boundaries."""
-    orch_meta = yaml.safe_load(
-        read("agents/orchestrator.md").split("---", 2)[1]
-    )
+    orch_meta = yaml.safe_load(read("agents/orchestrator.md").split("---", 2)[1])
     orchestrator = orch_meta["permissions"]
-    assert {"action": "read", "resource": "*", "effect": "allow"} in (
-        orchestrator
-    )
+    assert {"action": "read", "resource": "*", "effect": "allow"} in (orchestrator)
     assert {
         "action": "read",
         "resource": "~/.config/opencode/schemas/**",
@@ -126,24 +123,20 @@ def test_structured_fixtures_conform_to_worker_result_schema(
     schema = load_worker_result_schema()
     content = read(f"scripts/python/tests/fixtures/worker_results/{name}")
     match = JSON_FENCE_RE.match(content)
-    assert match is not None, (
-        f"{name}: missing fenced JSON + ## Deliverable envelope"
-    )
-    payload = json.loads(match.group(1))
-    errors = list(jsonschema.Draft7Validator(schema).iter_errors(payload))
+    assert match is not None, f"{name}: missing fenced JSON + ## Deliverable envelope"
+    payload: object = json.loads(match.group(1))
+    errors = validate_draft7(payload, schema)
     assert not errors, f"{name}: {errors}"
 
 
 def test_malformed_status_fixture_fails_schema_validation() -> None:
     """Verify malformed-status.txt is rejected by worker-result.schema.json."""
     schema = load_worker_result_schema()
-    content = read(
-        "scripts/python/tests/fixtures/worker_results/malformed-status.txt"
-    )
+    content = read("scripts/python/tests/fixtures/worker_results/malformed-status.txt")
     match = JSON_FENCE_RE.match(content)
     assert match is not None
-    payload = json.loads(match.group(1))
-    errors = list(jsonschema.Draft7Validator(schema).iter_errors(payload))
+    payload: object = json.loads(match.group(1))
+    errors = validate_draft7(payload, schema)
     assert errors
 
 

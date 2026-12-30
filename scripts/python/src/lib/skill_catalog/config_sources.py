@@ -1,161 +1,111 @@
-"""Offline JSONC parser and OpenCode config skill-source discovery."""
+"""OpenCode config file discovery and local skill-source extraction."""
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Final, cast
+
+from lib.fs import FileReadError, read_utf8_text
 
 from .errors import ConfigSourceError
+from .jsonc import parse_jsonc
 
-_CONFIG_FILENAMES: tuple[str, ...] = ("opencode.json", "opencode.jsonc")
-
-
-def _strip_comments(text: str) -> str:
-    """Remove // and /* ... */ comments outside JSON double-quoted strings."""
-    out: list[str] = []
-    idx = 0
-    length = len(text)
-    in_string = False
-
-    while idx < length:
-        char = text[idx]
-        if in_string:
-            out.append(char)
-            if char == "\\" and idx + 1 < length:
-                idx += 1
-                out.append(text[idx])
-            elif char == '"':
-                in_string = False
-            idx += 1
-            continue
-
-        if char == '"':
-            in_string = True
-            out.append(char)
-            idx += 1
-            continue
-
-        if char == "/" and idx + 1 < length:
-            nxt = text[idx + 1]
-            if nxt == "/":
-                idx += 2
-                while idx < length and text[idx] not in ("\n", "\r"):
-                    idx += 1
-                continue
-            if nxt == "*":
-                end = text.find("*/", idx + 2)
-                if end == -1:
-                    raise ValueError("unterminated block comment")
-                newlines = text[idx + 2 : end].count("\n")
-                out.append("\n" * newlines if newlines else " ")
-                idx = end + 2
-                continue
-
-        out.append(char)
-        idx += 1
-
-    return "".join(out)
+_CONFIG_FILENAMES: Final[tuple[str, ...]] = ("opencode.json", "opencode.jsonc")
 
 
-def _strip_trailing_commas(text: str) -> str:
-    """Remove commas immediately preceding } or ] outside JSON strings."""
-    out: list[str] = []
-    idx = 0
-    length = len(text)
-    in_string = False
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfigSkillRoot:
+    """One local skill directory declared in an OpenCode configuration file.
 
-    while idx < length:
-        char = text[idx]
-        if in_string:
-            out.append(char)
-            if char == "\\" and idx + 1 < length:
-                idx += 1
-                out.append(text[idx])
-            elif char == '"':
-                in_string = False
-            idx += 1
-            continue
+    Attributes:
+        path: Resolved local filesystem path scheduled for skill scanning.
+        origin: Diagnostic origin label identifying the declaring config file.
+    """
 
-        if char == '"':
-            in_string = True
-            out.append(char)
-            idx += 1
-            continue
-
-        if char == ",":
-            lookahead = idx + 1
-            while lookahead < length and text[lookahead] in " \t\r\n":
-                lookahead += 1
-            if lookahead < length and text[lookahead] in ("}", "]"):
-                idx += 1
-                continue
-
-        out.append(char)
-        idx += 1
-
-    return "".join(out)
+    path: Path
+    origin: str
 
 
-def strip_jsonc(text: str) -> str:
-    """Convert JSONC text with comments and trailing commas into strict JSON."""
-    return _strip_trailing_commas(_strip_comments(text))
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfigSourceDiscovery:
+    """Immutable result of discovering local skill roots from OpenCode config files.
 
+    Attributes:
+        sources: Local skill roots extracted in OpenCode V2 config merge order.
+        diagnostics: Non-fatal messages for skipped remote URLs or missing paths.
+    """
 
-def parse_jsonc(text: str, *, config_path: Path) -> dict[str, Any]:
-    """Parse one JSON or JSONC config file into a top-level mapping."""
-    try:
-        parsed = json.loads(strip_jsonc(text))
-    except ValueError as exc:
-        raise ConfigSourceError(config_path, f"malformed JSONC: {exc}") from exc
-    if not isinstance(parsed, dict):
-        raise ConfigSourceError(
-            config_path,
-            f"root must be a JSON object (got {type(parsed).__name__})",
-        )
-    return parsed
+    sources: tuple[ConfigSkillRoot, ...]
+    diagnostics: tuple[str, ...]
 
 
 def _require_string_list(
-    value: object, *, field_name: str, config_path: Path
-) -> list[str]:
-    if not isinstance(value, list) or not all(
-        isinstance(item, str) and item.strip() for item in value
-    ):
+    value: object,
+    *,
+    field_name: str,
+    config_path: Path,
+) -> tuple[str, ...]:
+    if not isinstance(value, list):
         raise ConfigSourceError(
-            config_path, f"'{field_name}' must be a list of non-empty strings"
+            config_path,
+            f"'{field_name}' must be a list of non-empty strings",
         )
-    return list(value)
+    items = cast("list[object]", value)
+    strings: list[str] = []
+    for item in items:
+        if not isinstance(item, str) or not item.strip():
+            raise ConfigSourceError(
+                config_path,
+                f"'{field_name}' must be a list of non-empty strings",
+            )
+        strings.append(item)
+    return tuple(strings)
 
 
 def extract_skill_entries(
-    data: Mapping[str, Any], *, config_path: Path
-) -> list[str]:
-    """Extract V2 ``skills`` array or V1 ``skills.{paths,urls}`` entries."""
+    data: Mapping[str, object],
+    *,
+    config_path: Path,
+) -> tuple[str, ...]:
+    """Extract V2 `skills` array or V1 `skills.{paths,urls}` entries from config data.
+
+    Args:
+        data: Top-level parsed OpenCode config mapping.
+        config_path: Config file path attached to raised ConfigSourceError messages.
+
+    Returns:
+        Tuple of non-empty skill path or URL strings in declaration order.
+
+    Raises:
+        ConfigSourceError: If `skills` has an invalid shape or non-string entries.
+    """
     raw_skills = data.get("skills")
     if raw_skills is None:
-        return []
+        return ()
     if isinstance(raw_skills, list):
         return _require_string_list(
-            raw_skills, field_name="skills", config_path=config_path
+            cast("list[object]", raw_skills),
+            field_name="skills",
+            config_path=config_path,
         )
     if isinstance(raw_skills, Mapping):
+        raw_map = cast("Mapping[object, object]", raw_skills)
         entries: list[str] = []
         for key in ("paths", "urls"):
-            if key in raw_skills and raw_skills[key] is not None:
+            if key in raw_map and raw_map[key] is not None:
                 entries.extend(
                     _require_string_list(
-                        raw_skills[key],
+                        raw_map[key],
                         field_name=f"skills.{key}",
                         config_path=config_path,
                     )
                 )
-        return entries
+        return tuple(entries)
     raise ConfigSourceError(
         config_path,
-        "'skills' must be a list of paths/URLs or an object with "
-        "'paths'/'urls'",
+        "'skills' must be a list of paths/URLs or an object with 'paths'/'urls'",
     )
 
 
@@ -165,7 +115,6 @@ def _iter_config_files(
     config_dir: Path,
     system_dir: Path | None,
 ) -> list[Path]:
-    """Return existing config files in OpenCode V2 merge order."""
     candidate_dirs: list[Path] = [config_dir]
     candidate_dirs.extend(ancestors)
     candidate_dirs.extend(ancestor / ".opencode" for ancestor in ancestors)
@@ -188,7 +137,10 @@ def _iter_config_files(
 
 
 def _resolve_local_entry(
-    raw: str, *, project_root: Path, home_dir: Path
+    raw: str,
+    *,
+    project_root: Path,
+    home_dir: Path,
 ) -> Path:
     if raw == "~":
         return home_dir
@@ -207,37 +159,62 @@ def discover_config_skill_sources(
     ancestors: tuple[Path, ...],
     system_dir: Path | None,
     home_dir: Path,
-) -> tuple[tuple[tuple[Path, str], ...], tuple[str, ...]]:
-    """Load local skill roots declared in discovered ``opencode.json(c)``."""
-    resolved_paths: list[tuple[Path, str]] = []
+) -> ConfigSourceDiscovery:
+    """Load local skill roots declared in discovered `opencode.json(c)` files.
+
+    Args:
+        project_root: Resolved project root used to anchor relative config entries.
+        config_dir: Resolved global OpenCode configuration directory.
+        ancestors: Farthest-first ancestor directories ending at project_root.
+        system_dir: Optional system-level OpenCode configuration directory.
+        home_dir: Resolved user home directory used to expand leading `~`.
+
+    Returns:
+        ConfigSourceDiscovery containing extracted local roots and diagnostics.
+
+    Raises:
+        ConfigSourceError: If a discovered config file cannot be read or is invalid.
+    """
+    resolved_sources: list[ConfigSkillRoot] = []
     diagnostics: list[str] = []
 
     for cfg_file in _iter_config_files(
-        ancestors=ancestors, config_dir=config_dir, system_dir=system_dir
+        ancestors=ancestors,
+        config_dir=config_dir,
+        system_dir=system_dir,
     ):
         try:
-            text = cfg_file.read_text(encoding="utf-8")
-        except OSError as exc:
+            text = read_utf8_text(cfg_file)
+        except FileReadError as exc:
             raise ConfigSourceError(
-                cfg_file, f"cannot read config file: {exc}"
+                cfg_file,
+                f"cannot read config file: {exc.reason}",
             ) from exc
         parsed = parse_jsonc(text, config_path=cfg_file)
         for raw_entry in extract_skill_entries(parsed, config_path=cfg_file):
             if raw_entry.startswith(("http://", "https://")):
                 diagnostics.append(
-                    f"Skipped remote skill catalog URL in {cfg_file}: "
-                    f"{raw_entry}"
+                    f"Skipped remote skill catalog URL in {cfg_file}: {raw_entry}"
                 )
                 continue
             local_path = _resolve_local_entry(
-                raw_entry, project_root=project_root, home_dir=home_dir
+                raw_entry,
+                project_root=project_root,
+                home_dir=home_dir,
             )
+            # Let broken symlinks pass through to the scanner so they fail closed as
+            # SearchRootError instead of being downgraded to a missing-path warning.
             if not local_path.exists() and not local_path.is_symlink():
                 diagnostics.append(
                     f"Warning: configured skill path does not exist "
                     f"({cfg_file}): {local_path}"
                 )
                 continue
-            resolved_paths.append((local_path, f"config:{cfg_file}"))
+            resolved_sources.append(
+                ConfigSkillRoot(path=local_path, origin=f"config:{cfg_file}")
+            )
 
-    return tuple(resolved_paths), tuple(diagnostics)
+    return ConfigSourceDiscovery(
+        sources=tuple(resolved_sources),
+        diagnostics=tuple(diagnostics),
+    )

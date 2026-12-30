@@ -36,7 +36,8 @@ def test_plan_writer_workspace_layout_has_focused_references() -> None:
     }
 
     assert actual == expected
-    assert TARGET.is_dir() and not TARGET.is_symlink()
+    assert TARGET.is_dir()
+    assert not TARGET.is_symlink()
     assert not SOURCE.exists()
 
 
@@ -58,9 +59,7 @@ def test_collector_has_one_plan_writer_operation_and_no_plan_identity() -> None:
         text=True,
     )
     records = json.loads(result.stdout)
-    matches = [
-        record for record in records if record.get("name") == "plan-writer"
-    ]
+    matches = [record for record in records if record.get("name") == "plan-writer"]
 
     assert len(matches) == 1
     assert matches[0]["class"] == "operation"

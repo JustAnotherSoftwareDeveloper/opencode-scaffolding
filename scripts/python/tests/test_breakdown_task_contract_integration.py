@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import pytest
 
-from lib.shared import load_task_packet_schema, load_worker_result_schema
-from lib.task_packets import validate
+from lib.task_packets import load_task_packet_schema, validate
+from tests.helpers import load_worker_result_schema
 
 pytestmark = pytest.mark.integration
 
@@ -38,17 +39,16 @@ def _collect(skill_class: str) -> list[dict[str, object]]:
         capture_output=True,
         text=True,
     )
-    records = json.loads(result.stdout)
-    assert isinstance(records, list)
+    raw_records: object = json.loads(result.stdout)
+    assert isinstance(raw_records, list)
+    records = cast("list[dict[str, object]]", raw_records)
     assert all(record.get("class") == skill_class for record in records)
     return records
 
 
 def _sample_packet() -> dict[str, object]:
     return {
-        "summary": (
-            "Add --timeout flag to CLI client and cover with unit tests."
-        ),
+        "summary": ("Add --timeout flag to CLI client and cover with unit tests."),
         "slug": "add-cli-timeout",
         "planningContext": {
             "planningSkills": ["python-domain-planning"],
@@ -59,12 +59,10 @@ def _sample_packet() -> dict[str, object]:
             {
                 "taskId": "implement-timeout",
                 "purpose": (
-                    "Add --timeout CLI option, pass through client, "
-                    "and add unit tests."
+                    "Add --timeout CLI option, pass through client, and add unit tests."
                 ),
                 "context": (
-                    "Click CLI under src/cli.py. "
-                    "Non-goal: retry backoff changes."
+                    "Click CLI under src/cli.py. Non-goal: retry backoff changes."
                 ),
                 "contracts": [
                     "CLI option --timeout FLOAT (default 30.0, > 0)",
@@ -120,9 +118,7 @@ def test_breakdown_workflow_uses_canonical_collectors_and_schemas() -> None:
         assert required in text
 
 
-def test_collectors_return_planning_operation_and_documentation_records() -> (
-    None
-):
+def test_collectors_return_planning_operation_and_documentation_records() -> None:
     """Verify collect-skills returns planning, operation, and doc records."""
     planning = _collect("planning")
     operations = _collect("operation")

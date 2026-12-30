@@ -1,19 +1,29 @@
-"""CLI entry point for collect-skills."""
+"""Thin Click CLI adapter for collect-skills catalog discovery."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Final
 
 import click
 
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
+from lib.fs import atomic_write_text
 from lib.skill_catalog import CatalogDiscoveryError, SkillClass, collect_skills
 
-VALID_CLASS_NAMES = [member.value for member in SkillClass]
+VALID_CLASS_NAMES: Final[tuple[str, ...]] = tuple(member.value for member in SkillClass)
 _DIR_PATH = click.Path(
-    file_okay=False, dir_okay=True, readable=True, path_type=Path
+    file_okay=False,
+    dir_okay=True,
+    readable=True,
+    path_type=Path,
 )
+# Omit writable=True so Click does not reject output paths under not-yet-created
+# parent directories that atomic_write_text creates safely.
 _OUT_PATH = click.Path(
-    file_okay=True, dir_okay=False, writable=True, path_type=Path
+    file_okay=True,
+    dir_okay=False,
+    path_type=Path,
 )
 
 
@@ -21,7 +31,7 @@ def _default_config_dir() -> Path:
     return Path.home() / ".config" / "opencode"
 
 
-@click.command(name="collect-skills")
+@click.command(name="collect-skills", context_settings=CONTEXT_SETTINGS)
 @click.option(
     "--project-root",
     type=_DIR_PATH,
@@ -96,11 +106,11 @@ def main(
             include_archive=include_archive,
             include_config_sources=not no_config_sources,
             class_filters=class_filters,
-            output_path=output,
         )
+        if output is not None:
+            atomic_write_text(output, f"{result.json_text}\n")
     except (CatalogDiscoveryError, OSError) as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(1) from exc
+        emit_error_and_exit(exc, ExitCode.FAILURE, cause=exc)
 
     if output is None:
         click.echo(result.json_text)

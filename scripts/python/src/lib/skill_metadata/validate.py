@@ -1,70 +1,65 @@
-"""File-level frontmatter validation for ``SKILL.md`` files."""
+"""File-level frontmatter validation for canonical `SKILL.md` documents."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import TypedDict
+from typing import TYPE_CHECKING
 
-import yaml
+from lib.fs import FileBoundaryError, FileReadError, read_utf8_text
+from lib.markdown import FrontmatterError, parse_frontmatter
 
-from .models import SkillMetadataError
-from .parser import normalize_skill_metadata
+from .models import SkillValidationResult
+from .parser import collect_metadata_errors
 
-
-class ValidationResult(TypedDict):
-    """Result of validating one ``SKILL.md`` file's frontmatter."""
-
-    valid: bool
-    errors: list[str]
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
-def extract_frontmatter_text(text: str) -> str | None:
-    """Extract raw YAML frontmatter between leading ``---`` delimiters."""
-    if not text.startswith("---"):
-        return None
-    rest = text[3:]
-    end_idx = rest.find("\n---")
-    if end_idx == -1:
-        return None
-    return rest[:end_idx]
+def validate_frontmatter(data: object) -> tuple[str, ...]:
+    """Validate parsed frontmatter fields and return deterministic error messages.
+
+    Args:
+        data: Parsed YAML object to validate against the skill metadata contract.
+
+    Returns:
+        Tuple of error messages (empty when valid).
+    """
+    return collect_metadata_errors(data)
 
 
-def validate_frontmatter(data: object) -> list[str]:
-    """Validate parsed frontmatter fields and return error messages."""
+def validate_skill_file(
+    path: Path,
+    *,
+    root: Path | None = None,
+) -> SkillValidationResult:
+    """Read and validate one `SKILL.md` file against the canonical metadata contract.
+
+    File I/O, containment, and YAML errors are captured in the returned
+    SkillValidationResult rather than raised so callers can inspect batch results.
+
+    Args:
+        path: Path to the target `SKILL.md` file.
+        root: Optional enclosing root directory enforced during file reading.
+
+    Returns:
+        Immutable SkillValidationResult describing validity and any diagnostics.
+    """
     try:
-        normalize_skill_metadata(data)
-    except SkillMetadataError as exc:
-        return [str(exc)]
-    return []
-
-
-def validate_skill_file(path: Path) -> ValidationResult:
-    """Read and validate one ``SKILL.md`` file's YAML frontmatter."""
-    if not path.is_file():
-        return {"valid": False, "errors": [f"File not found: {path}"]}
+        text = read_utf8_text(path, root=root)
+    except (FileBoundaryError, FileReadError) as exc:
+        return SkillValidationResult(errors=(str(exc),))
 
     try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        return {"valid": False, "errors": [f"Cannot read file: {exc}"]}
+        parsed = parse_frontmatter(text)
+    except FrontmatterError as exc:
+        return SkillValidationResult(errors=(f"Frontmatter YAML error: {exc}",))
 
-    frontmatter = extract_frontmatter_text(text)
-    if frontmatter is None:
-        return {
-            "valid": False,
-            "errors": [
+    if parsed.data is None:
+        return SkillValidationResult(
+            errors=(
                 "File must start with '---' frontmatter delimiters "
-                "followed by '---' on a later line"
-            ],
-        }
+                "followed by '---' on a later line",
+            )
+        )
 
-    try:
-        parsed = yaml.safe_load(frontmatter)
-    except yaml.YAMLError as exc:
-        return {
-            "valid": False,
-            "errors": [f"Frontmatter YAML parse error: {exc}"],
-        }
-
-    errors = validate_frontmatter(parsed)
-    return {"valid": len(errors) == 0, "errors": errors}
+    errors = validate_frontmatter(parsed.data)
+    return SkillValidationResult(errors=errors)

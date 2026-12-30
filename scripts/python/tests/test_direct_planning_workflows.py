@@ -18,17 +18,11 @@ TASK_CONTRACT = ROOT / "skills/task-contract"
 def _collector_calls(workflow: str) -> list[tuple[str, ...]]:
     """Return class filters from bash/sh code blocks in order."""
     calls: list[tuple[str, ...]] = []
-    for block in re.finditer(
-        r"```(?:bash|sh)\s*\n(.*?)```", workflow, re.DOTALL
-    ):
+    for block in re.finditer(r"```(?:bash|sh)\s*\n(.*?)```", workflow, re.DOTALL):
         command_block = re.sub(r"\\\s*\n\s*", " ", block.group(1))
-        for invocation in re.finditer(
-            r"\bcollect-skills\b([^\n]*)", command_block
-        ):
+        for invocation in re.finditer(r"\bcollect-skills\b([^\n]*)", command_block):
             classes = tuple(
-                re.findall(
-                    r"--class(?:=|\s+)([a-z][\w-]*)", invocation.group(1)
-                )
+                re.findall(r"--class(?:=|\s+)([a-z][\w-]*)", invocation.group(1))
             )
             calls.append(classes)
     return calls
@@ -52,15 +46,15 @@ def test_breakdown_and_plan_writer_collect_all_three_classes_once() -> None:
 
 def test_shared_task_contract_owns_slicing_and_skill_assignment() -> None:
     """Verify task-contract owns cohesive slicing and assignment semantics."""
-    slicing = (
-        TASK_CONTRACT / "reference/slicing-and-granularity.md"
-    ).read_text(encoding="utf-8")
+    slicing = (TASK_CONTRACT / "reference/slicing-and-granularity.md").read_text(
+        encoding="utf-8"
+    )
     assignment = (TASK_CONTRACT / "reference/skill-assignment.md").read_text(
         encoding="utf-8"
     )
-    contracts = (
-        TASK_CONTRACT / "reference/contracts-and-handoffs.md"
-    ).read_text(encoding="utf-8")
+    contracts = (TASK_CONTRACT / "reference/contracts-and-handoffs.md").read_text(
+        encoding="utf-8"
+    )
     breakdown = BREAKDOWN.read_text(encoding="utf-8")
 
     assert "Tasks own their local verification" in slicing
@@ -81,16 +75,10 @@ def test_plan_preserves_sources_and_fail_closed_publication() -> None:
     assert "validate-task-structure" in text
 
 
-def test_dispatch_and_display_align_with_decomposer_and_reformed_schema() -> (
-    None
-):
+def test_dispatch_and_display_align_with_decomposer_and_reformed_schema() -> None:
     """Verify dispatch targets decomposer and display renders the table."""
-    dispatch = (ROOT / "skills/dispatch-decompose/SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    display = (ROOT / "skills/display-tasks/SKILL.md").read_text(
-        encoding="utf-8"
-    )
+    dispatch = (ROOT / "skills/dispatch-decompose/SKILL.md").read_text(encoding="utf-8")
+    display = (ROOT / "skills/display-tasks/SKILL.md").read_text(encoding="utf-8")
 
     assert "decomposer" in dispatch
     assert "## REQUEST" in dispatch

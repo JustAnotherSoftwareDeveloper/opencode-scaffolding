@@ -3,66 +3,94 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Final, cast
 
-import jsonschema
+from lib.json_schema import format_issues, validate_draft7
+
+from .dag import validate_task_graph
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lib.json_schema import SchemaIssue
+
+_PLACEHOLDER_PATTERN: Final[re.Pattern[str]] = re.compile(
+    r"<[^<>]+>|\$\{[^{}]+\}|\{\{[^{}]+\}\}"
+)
 
 
 def root_schema_errors(
-    packet: Any, schema: dict[str, Any]
-) -> list[jsonschema.ValidationError]:
-    """Return deterministic canonical-root schema errors for *packet*."""
-    validator = jsonschema.Draft7Validator(
-        schema, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER
-    )
-    return sorted(
-        validator.iter_errors(packet),
-        key=lambda error: (
-            tuple(str(part) for part in error.absolute_path),
-            error.message,
-        ),
-    )
+    packet: object,
+    schema: Mapping[str, object],
+) -> tuple[SchemaIssue, ...]:
+    """Return deterministic Draft-07 schema validation issues for a task packet.
+
+    Args:
+        packet: Candidate task-packet root value to validate.
+        schema: Parsed Draft-07 JSON Schema mapping.
+
+    Returns:
+        Deterministically sorted tuple of SchemaIssue objects.
+
+    Raises:
+        SchemaError: If schema is not a valid Draft-07 specification.
+    """
+    return validate_draft7(packet, schema)
 
 
-def format_root_errors(errors: list[jsonschema.ValidationError]) -> list[str]:
-    """Format JSON Schema errors into ``path: message`` strings."""
-    formatted: list[str] = []
-    for error in errors:
-        path = ".".join(str(part) for part in error.absolute_path) or "$"
-        formatted.append(f"{path}: {error.message}")
-    return formatted
+def format_root_errors(errors: Sequence[SchemaIssue]) -> list[str]:
+    """Format JSON Schema validation issues into path-prefixed strings.
+
+    Args:
+        errors: Sequence of SchemaIssue objects to format.
+
+    Returns:
+        List of canonical diagnostic strings preserving input order.
+    """
+    return list(format_issues(errors))
 
 
 def validate_root(
-    packet: Any, schema: dict[str, Any]
+    packet: object,
+    schema: Mapping[str, object],
 ) -> tuple[bool, list[str]]:
-    """Validate a complete task-packet root against its canonical schema."""
-    errors = root_schema_errors(packet, schema)
-    if errors:
-        return False, format_root_errors(errors)
+    """Validate a complete task-packet root against its canonical schema.
+
+    Args:
+        packet: Candidate task-packet root value to validate.
+        schema: Parsed Draft-07 JSON Schema mapping.
+
+    Returns:
+        Tuple of (is_valid, formatted_errors).
+
+    Raises:
+        SchemaError: If schema is not a valid Draft-07 specification.
+    """
+    issues = root_schema_errors(packet, schema)
+    if issues:
+        return False, format_root_errors(issues)
     return True, []
 
 
-def _diagnostic(level: str, criterion: str, path: str, message: str) -> str:
-    return f"{level} [{criterion}] {path}: {message}"
-
-
-def _validate_file_array(arr: list[Any], path: str, label: str) -> list[str]:
-    """Validate that a file array contains unique, non-empty, literal paths."""
+def _validate_file_array(
+    arr: Sequence[object],
+    path: str,
+    label: str,
+) -> list[str]:
     errors: list[str] = []
     seen: set[str] = set()
     for index, item in enumerate(arr):
         if not isinstance(item, str):
             errors.append(
-                f"{path}.{label}[{index}]: expected string, got "
-                f"{type(item).__name__}"
+                f"{path}.{label}[{index}]: expected string, got {type(item).__name__}"
             )
-        elif item == "":
+            continue
+        if item == "":
             errors.append(f"{path}.{label}[{index}]: empty string not allowed")
-        elif re.search(r"<[^<>]+>|\$\{[^{}]+\}|\{\{[^{}]+\}\}", item):
+        elif _PLACEHOLDER_PATTERN.search(item):
             errors.append(
-                f"{path}.{label}[{index}]: placeholder path not allowed: "
-                f"{item!r}"
+                f"{path}.{label}[{index}]: placeholder path not allowed: {item!r}"
             )
         elif item in seen:
             errors.append(f"{path}.{label}: duplicate entry: {item!r}")
@@ -71,12 +99,16 @@ def _validate_file_array(arr: list[Any], path: str, label: str) -> list[str]:
 
 
 def _validate_execution_steps(
-    steps: list[dict[str, Any]], path: str
+    steps: Sequence[object],
+    path: str,
 ) -> list[str]:
-    """Validate execution instruction steps are sequential starting at 1."""
     errors: list[str] = []
-    for expected_step, step in enumerate(steps, start=1):
-        step_num = step.get("step")
+    for expected_step, raw_step in enumerate(steps, start=1):
+        step_num: object = (
+            cast("Mapping[str, object]", raw_step).get("step")
+            if isinstance(raw_step, Mapping)
+            else None
+        )
         if step_num != expected_step:
             errors.append(
                 f"{path}.executionInstructions[{expected_step - 1}]: "
@@ -85,123 +117,64 @@ def _validate_execution_steps(
     return errors
 
 
-def _validate_cross_task_invariants(tasks: list[dict[str, Any]]) -> list[str]:
-    """Validate unique taskIds, acyclic dependencies, and serialized writes."""
-    diagnostics: list[str] = []
-    identities = [task["taskId"] for task in tasks]
-    known = set(identities)
+def validate_post_schema(packet: Mapping[str, object]) -> list[str]:
+    """Run structural, file-path, and cross-task DAG checks on a parsed root.
 
-    for identity in sorted(known):
-        if identities.count(identity) > 1:
-            diagnostics.append(
-                _diagnostic(
-                    "ERROR",
-                    "identity",
-                    "tasks",
-                    f"taskId {identity!r} is duplicated; assign unique task "
-                    "identities.",
-                )
-            )
+    Args:
+        packet: Task-packet root mapping that has already passed schema validation.
 
-    graph: dict[str, list[str]] = {identity: [] for identity in identities}
-    for index, task in enumerate(tasks):
+    Returns:
+        List of formatted structural and DAG error lines (empty when valid).
+    """
+    raw_tasks = packet.get("tasks")
+    if not isinstance(raw_tasks, list):
+        return ["tasks: expected a list of task objects"]
+    tasks = cast("list[object]", raw_tasks)
+    errors: list[str] = []
+    for index, raw_task in enumerate(tasks):
+        if not isinstance(raw_task, Mapping):
+            continue
+        task = cast("Mapping[str, object]", raw_task)
         path = f"tasks[{index}]"
-        for edge_index, edge in enumerate(task.get("dependencies", [])):
-            target = edge.get("taskId")
-            edge_path = f"{path}.dependencies[{edge_index}]"
-            if target not in known:
-                diagnostics.append(
-                    _diagnostic(
-                        "ERROR",
-                        "dependency-reference",
-                        edge_path,
-                        f"unknown taskId {target!r}; use one of "
-                        f"{sorted(known)!r}.",
-                    )
-                )
-            elif target == identities[index]:
-                diagnostics.append(
-                    _diagnostic(
-                        "ERROR",
-                        "dependency-cycle",
-                        edge_path,
-                        "self-reference creates a cycle; "
-                        "reference a prior or independent task.",
-                    )
-                )
-            else:
-                graph[identities[index]].append(target)
-
-    visiting: set[str] = set()
-    visited: set[str] = set()
-
-    def visit(node: str) -> None:
-        if node in visiting:
-            diagnostics.append(
-                _diagnostic(
-                    "ERROR",
-                    "dependency-cycle",
-                    "tasks",
-                    f"dependency graph contains a cycle involving {node!r}; "
-                    "remove an edge.",
-                )
+        raw_steps = task.get("executionInstructions")
+        if isinstance(raw_steps, list):
+            errors.extend(
+                _validate_execution_steps(cast("list[object]", raw_steps), path)
             )
-            return
-        if node in visited:
-            return
-        visiting.add(node)
-        for target in graph[node]:
-            visit(target)
-        visiting.remove(node)
-        visited.add(node)
-
-    for identity in identities:
-        visit(identity)
-
-    owners: dict[str, int] = {}
-    for index, task in enumerate(tasks):
-        for target in task.get("filesToWrite", []):
-            previous = owners.get(target)
-            if previous is None:
-                owners[target] = index
-                continue
-            serialized = any(
-                edge.get("taskId") == identities[previous]
-                for edge in task.get("dependencies", [])
-            )
-            if not serialized:
-                diagnostics.append(
-                    _diagnostic(
-                        "ERROR",
-                        "write-target-conflict",
-                        f"tasks[{index}].filesToWrite",
-                        f"write target {target!r} is also owned by "
-                        f"tasks[{previous}]; split the target or add a "
-                        "dependency edge to serialize the writes.",
+        for field_name in ("filesToRead", "filesToWrite"):
+            raw_arr = task.get(field_name)
+            if isinstance(raw_arr, list):
+                errors.extend(
+                    _validate_file_array(
+                        cast("list[object]", raw_arr), path, field_name
                     )
                 )
-            else:
-                owners[target] = index
-    return diagnostics
+
+    errors.extend(diag.formatted for diag in validate_task_graph(tasks))
+    return errors
 
 
-def validate(packet: Any, schema: dict[str, Any]) -> tuple[bool, list[str]]:
-    """Validate a complete canonical task packet against *schema* and rules."""
+def validate(
+    packet: object,
+    schema: Mapping[str, object],
+) -> tuple[bool, list[str]]:
+    """Validate a complete canonical task packet against schema and invariants.
+
+    Args:
+        packet: Candidate task-packet root value to validate.
+        schema: Parsed Draft-07 JSON Schema mapping.
+
+    Returns:
+        Tuple of (is_valid, formatted_errors).
+
+    Raises:
+        SchemaError: If schema is not a valid Draft-07 specification.
+    """
     root_valid, root_errors = validate_root(packet, schema)
     if not root_valid:
         return False, root_errors
+    if not isinstance(packet, Mapping):
+        return False, ["<root>: task packet must be a JSON object"]
 
-    tasks: list[dict[str, Any]] = packet["tasks"]
-    errors: list[str] = []
-    for index, task in enumerate(tasks):
-        path = f"tasks[{index}]"
-        steps = task.get("executionInstructions")
-        if steps:
-            errors.extend(_validate_execution_steps(steps, path))
-        for field_name in ("filesToRead", "filesToWrite"):
-            arr = task.get(field_name)
-            if isinstance(arr, list):
-                errors.extend(_validate_file_array(arr, path, field_name))
-
-    errors.extend(_validate_cross_task_invariants(tasks))
+    errors = validate_post_schema(cast("Mapping[str, object]", packet))
     return len(errors) == 0, errors

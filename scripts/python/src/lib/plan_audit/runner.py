@@ -2,28 +2,29 @@
 
 from __future__ import annotations
 
-import time
-from collections.abc import Callable
-from datetime import UTC, datetime
+from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from lib.shared.files import is_within, sha256_json
+from lib.fs import SystemClock, is_within
 
+from .errors import AuditInputError, AuditOutputBoundaryError
 from .manifest import (
     build_tree_manifest,
     check_snapshot_drift,
     combine_manifests,
+    sha256_json,
 )
-from .models import (
-    AuditInputError,
-    AuditResult,
-    CollectorResult,
-    rollup_status,
-)
-from .proposal_checks import check_proposal
+from .models import AuditResult, rollup_status
+from .proposal_structure import check_proposal
 from .render import render_audit_markdown, write_audit_report
 from .skill_checks import check_skills, run_fresh_collector
 from .task_checks import check_tasks
+
+if TYPE_CHECKING:
+    from lib.fs import Clock
+
+    from .protocols import SkillCollectorProtocol
 
 
 def audit_plan(
@@ -32,15 +33,42 @@ def audit_plan(
     proposal_dir: Path,
     output_path: Path | None = None,
     workspace_root: Path | None = None,
-    collector_runner: Callable[[Path], CollectorResult] | None = None,
+    collector: SkillCollectorProtocol | None = None,
+    clock: Clock | None = None,
     write_report: bool = False,
     repo_root: Path | None = None,
 ) -> AuditResult:
-    """Run deterministic read-only checks on one plan/proposal snapshot."""
+    """Run deterministic read-only checks on one proposal-linked plan snapshot.
+
+    Hashes both audited directories before and after verification to detect
+    mid-audit mutation, enforces `.audit/` output containment, and writes new
+    Markdown reports atomically via exclusive file creation.
+
+    Args:
+        plan_dir: Plan snapshot directory containing `tasks.json`.
+        proposal_dir: Authoritative proposal baseline directory containing
+            `PROPOSAL.md`.
+        output_path: Optional destination report path under repository `.audit/`.
+        workspace_root: Optional repository root directory (defaults to CWD).
+        collector: Optional injectable fresh skill collector protocol.
+        clock: Optional injectable UTC clock for deterministic timestamps and
+            auto-named report filenames.
+        write_report: When True, render and exclusively write the Markdown report.
+        repo_root: Optional OpenCode repository root override for schema loading.
+
+    Returns:
+        Immutable AuditResult summarizing all checks, integrity findings,
+        manifest entries, and optional rendered report Markdown.
+
+    Raises:
+        AuditInputError: If input directories are missing or the target report
+            file already exists.
+        AuditOutputBoundaryError: If output_path escapes repository `.audit/`
+            or lies inside either audited directory.
+        AuditIOError: If snapshot hashing or report writing fails unexpectedly.
+    """
     root = (workspace_root or Path.cwd()).resolve()
-    resolved_plan = (
-        plan_dir if plan_dir.is_absolute() else root / plan_dir
-    ).resolve()
+    resolved_plan = (plan_dir if plan_dir.is_absolute() else root / plan_dir).resolve()
     resolved_proposal = (
         proposal_dir if proposal_dir.is_absolute() else root / proposal_dir
     ).resolve()
@@ -48,10 +76,9 @@ def audit_plan(
     if not resolved_plan.is_dir():
         raise AuditInputError(f"plan directory not found: {resolved_plan}")
     if not resolved_proposal.is_dir():
-        raise AuditInputError(
-            f"proposal directory not found: {resolved_proposal}"
-        )
+        raise AuditInputError(f"proposal directory not found: {resolved_proposal}")
 
+    active_clock: Clock = clock if clock is not None else SystemClock()
     audit_root = (root / ".audit").resolve()
     resolved_output: Path | None = None
     if output_path is not None:
@@ -59,24 +86,19 @@ def audit_plan(
             output_path if output_path.is_absolute() else root / output_path
         ).resolve()
     elif write_report:
-        epoch_ms = time.time_ns() // 1_000_000
+        epoch_ms = active_clock.now_epoch_ms()
         resolved_output = audit_root / f"{epoch_ms}-{resolved_plan.name}.md"
 
     if resolved_output is not None:
         if not is_within(resolved_output, audit_root):
-            raise AuditInputError(
-                f"audit output must resolve under {audit_root}: "
-                f"{resolved_output}"
+            raise AuditOutputBoundaryError(
+                f"audit output must resolve under {audit_root}: {resolved_output}"
             )
         if is_within(resolved_output, resolved_plan) or is_within(
             resolved_output, resolved_proposal
         ):
-            raise AuditInputError(
+            raise AuditOutputBoundaryError(
                 "audit output cannot lie inside audited trees"
-            )
-        if resolved_output.exists():
-            raise AuditInputError(
-                f"audit output already exists: {resolved_output}"
             )
 
     before_plan = build_tree_manifest(resolved_plan, "plan")
@@ -87,12 +109,10 @@ def audit_plan(
         resolved_proposal, before_plan, before_proposal
     )
     task_check, packet = check_tasks(resolved_plan, repo_root=repo_root)
-    collector = (
-        collector_runner(root)
-        if collector_runner is not None
-        else run_fresh_collector(root)
+    collector_result = (
+        collector(root) if collector is not None else run_fresh_collector(root)
     )
-    skill_check = check_skills(packet, collector)
+    skill_check = check_skills(packet, collector_result)
 
     after_all = combine_manifests(
         build_tree_manifest(resolved_plan, "plan"),
@@ -100,32 +120,33 @@ def audit_plan(
     )
     integrity = check_snapshot_drift(before_all, after_all)
 
-    checks = [proposal_check, task_check, skill_check]
+    checks = (proposal_check, task_check, skill_check)
     overall = rollup_status(
-        [*(c.status for c in checks), *(d.status for d in integrity)]
+        [*(check.status for check in checks), *(diag.status for diag in integrity)]
     )
-    audit_id = f"audit-{sha256_json([before_all, collector.digest])[:12]}"
-    timestamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    before_wire = [entry.to_dict() for entry in before_all]
+    audit_id = f"audit-{sha256_json([before_wire, collector_result.digest])[:12]}"
+    timestamp = active_clock.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
 
     result = AuditResult(
         audit_id=audit_id,
         timestamp=timestamp,
         plan_dir=str(resolved_plan),
         proposal_dir=str(resolved_proposal),
-        output_path=str(resolved_output) if resolved_output else None,
+        output_path=str(resolved_output) if resolved_output is not None else None,
         overall=overall,
         proposal_metadata=metadata,
         checks=checks,
         integrity=integrity,
         manifest=before_all,
-        collector_digest=collector.digest,
-        collector_count=len(collector.items),
+        collector_digest=collector_result.digest,
+        collector_count=len(collector_result.items),
         evidence_gaps=evidence_gaps,
     )
 
     if write_report and resolved_output is not None:
         markdown = render_audit_markdown(result)
         write_audit_report(resolved_output, markdown)
-        result = AuditResult(**{**result.__dict__, "report_markdown": markdown})
+        result = replace(result, report_markdown=markdown)
 
     return result

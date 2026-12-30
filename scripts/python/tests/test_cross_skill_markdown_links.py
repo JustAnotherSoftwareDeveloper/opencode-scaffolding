@@ -22,8 +22,7 @@ def test_skill_workspace_links_do_not_target_other_skill_directories() -> None:
             continue
         for source in skill_dir.rglob("*.md"):
             if any(
-                part.startswith(".")
-                for part in source.relative_to(skill_dir).parts
+                part.startswith(".") for part in source.relative_to(skill_dir).parts
             ):
                 continue
             content = source.read_text(encoding="utf-8")
@@ -32,11 +31,7 @@ def test_skill_workspace_links_do_not_target_other_skill_directories() -> None:
                 *REFERENCE_DEFINITION.finditer(content),
             ):
                 destination = match.group(1).split("#", 1)[0].strip("<>")
-                if (
-                    not destination
-                    or ":" in destination
-                    or destination.startswith("/")
-                ):
+                if not destination or ":" in destination or destination.startswith("/"):
                     continue
                 target = (source.parent / destination).resolve()
                 if target.is_relative_to(SKILLS) and not target.is_relative_to(
@@ -46,6 +41,4 @@ def test_skill_workspace_links_do_not_target_other_skill_directories() -> None:
                     violations.append(
                         f"{source.relative_to(SKILLS)}:{line} -> {destination}"
                     )
-    assert not violations, "Cross-skill Markdown links: " + ", ".join(
-        violations
-    )
+    assert not violations, "Cross-skill Markdown links: " + ", ".join(violations)

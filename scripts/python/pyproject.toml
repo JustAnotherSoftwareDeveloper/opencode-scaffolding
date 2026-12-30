@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -11,6 +11,7 @@ dependencies = [
     "PyYAML>=6.0",
     "click>=8.4.2",
     "jsonschema>=4.0",
+    "pydantic>=2.10",
 ]
 
 [project.scripts]
@@ -40,22 +41,37 @@ exclude = ["/.coverage*", "/.tasks/*.json"]
 package = true
 
 [tool.coverage.run]
-branch = false
+branch = true
 data_file = ".coverage.full"
 source = ["cli", "lib"]
 
 [tool.coverage.report]
+show_missing = true
+precision = 1
 fail_under = 100
-exclude_lines = [
+exclude_also = [
     "if __name__ == .__main__.:",
     "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
     "@overload",
+    "assert_never\\(",
+    "raise NotImplementedError",
     "^\\s*\\.\\.\\.\\s*$",
 ]
 
 [tool.pytest.ini_options]
-addopts = "--cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100"
+minversion = "8.0"
+testpaths = ["tests"]
+strict_markers = true
+strict_config = true
+xfail_strict = true
+filterwarnings = [
+    "error",
+]
+addopts = "--import-mode=importlib --cov=cli --cov=lib --cov-config=pyproject.toml --cov-report=term-missing --cov-fail-under=100"
 markers = [
-    "unit: Direct-call unit test included in the complete unit coverage run",
-    "integration: CLI, entry-point, subprocess, or workflow integration test",
+    "unit: Fast hermetic unit test included in the 100% unit branch coverage gate",
+    "contract: Schema, architecture-boundary, and protocol contract test",
+    "integration: CLI, entry-point, subprocess, or multi-step workflow integration test",
 ]

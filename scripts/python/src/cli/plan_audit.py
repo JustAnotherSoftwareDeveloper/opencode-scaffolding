@@ -1,16 +1,21 @@
-"""CLI entry point for plan-audit."""
+"""Thin Click CLI adapter for deterministic plan-audit verification."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import click
 
-from lib.plan_audit import AuditInputError, audit_plan
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit, format_json
+from lib.plan_audit import (
+    AuditInputError,
+    AuditStatus,
+    PlanAuditError,
+    audit_plan,
+)
 
 
-@click.command(name="plan-audit")
+@click.command(name="plan-audit", context_settings=CONTEXT_SETTINGS)
 @click.option(
     "--plan-dir",
     type=click.Path(file_okay=False, path_type=Path),
@@ -60,18 +65,19 @@ def main(
             write_report=not json_output,
         )
     except AuditInputError as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(2) from exc
+        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
+    except PlanAuditError as exc:
+        emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
 
     if json_output:
-        click.echo(json.dumps(result.to_dict(), indent=2))
+        click.echo(format_json(result.to_dict(), indent=2))
     else:
-        click.echo(result.output_path or result.overall)
+        click.echo(result.output_path or str(result.overall))
 
-    if result.overall == "BLOCKED":
-        raise SystemExit(2)
-    if result.overall == "FAIL":
-        raise SystemExit(1)
+    if result.overall is AuditStatus.BLOCKED:
+        raise SystemExit(int(ExitCode.USAGE))
+    if result.overall is AuditStatus.FAIL:
+        raise SystemExit(int(ExitCode.FAILURE))
 
 
 if __name__ == "__main__":

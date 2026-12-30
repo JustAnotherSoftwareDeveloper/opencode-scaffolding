@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 
-from lib.shared import load_worker_result_schema
+from tests.helpers import load_worker_result_schema
 
 pytestmark = pytest.mark.integration
 
@@ -15,9 +16,7 @@ ROOT = Path(__file__).parents[3]
 
 def normalized(relative: str) -> str:
     """Read repository prose with case and whitespace normalized."""
-    return " ".join(
-        (ROOT / relative).read_text(encoding="utf-8").split()
-    ).casefold()
+    return " ".join((ROOT / relative).read_text(encoding="utf-8").split()).casefold()
 
 
 def test_worker_is_execution_focused_without_breakdown_internals() -> None:
@@ -39,7 +38,10 @@ def test_decomposer_owns_breakdown_and_planning_skills() -> None:
     schema = load_worker_result_schema()
     assert "breakdown-tasks" in decomposer
     assert "skillsloaded.planning" in decomposer
-    assert "planning" in schema["properties"]["skillsLoaded"]["properties"]
+    props = cast("dict[str, object]", schema["properties"])
+    skills_loaded = cast("dict[str, object]", props["skillsLoaded"])
+    nested_props = cast("dict[str, object]", skills_loaded["properties"])
+    assert "planning" in nested_props
 
 
 def test_task_delegation_uses_schema_envelope_and_async_continuation() -> None:

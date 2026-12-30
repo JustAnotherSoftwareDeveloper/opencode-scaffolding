@@ -117,8 +117,7 @@ def test_audit_and_correction_lifecycle_keeps_audit_optional() -> None:
 def test_evidence_and_traceability_covers_all_labels_and_readiness() -> None:
     """Verify traceability rules preserve labels without decision-owner."""
     text = _text(
-        "skills/planning-pipeline-architecture/reference/"
-        "evidence-and-traceability.md"
+        "skills/planning-pipeline-architecture/reference/evidence-and-traceability.md"
     )
     for label in (
         "Source-derived:",

@@ -1,71 +1,61 @@
-"""Shared fixtures for all tests in scripts/python.
-
-When pytest collects tests, the project root (``scripts/python/``) is not
-automatically on ``sys.path`` the way the runtime wrapper inserts it during
-normal execution.  This file prepends ``src/`` so that imports resolve
-correctly against the ``src/lib/`` and ``src/cli/`` layouts.
-"""
+"""Shared pytest configuration, marker enforcement, and fixtures for scripts/python."""
 
 from __future__ import annotations
 
-import sys
-from collections.abc import Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from click.testing import CliRunner
+
+pytest.register_assert_rewrite("tests.helpers")
 
 if TYPE_CHECKING:
-    from click.testing import CliRunner
+    from pathlib import Path
 
-_PROJECT_SRC = Path(__file__).resolve().parents[1] / "src"
-if str(_PROJECT_SRC) not in sys.path:
-    sys.path.insert(0, str(_PROJECT_SRC))
+_CLASSIFICATION_MARKERS = frozenset({"unit", "integration", "contract"})
 
 
-def _classification_errors(items: list[pytest.Item]) -> list[str]:
-    """Return collected tests that lack exactly one test classification."""
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Reject any test missing a single unit/integration/contract classification."""
     errors: list[str] = []
     for item in items:
-        is_unit = item.get_closest_marker("unit") is not None
-        is_integration = item.get_closest_marker("integration") is not None
-        if is_unit == is_integration:
-            errors.append(item.nodeid)
-    return errors
-
-
-@pytest.hookimpl(hookwrapper=True, tryfirst=True)
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> Iterator[None]:
-    """Reject missing or conflicting classifications before marker selection."""
-    errors = _classification_errors(items)
-    yield
-    if errors:
-        details = ", ".join(errors)
-        raise pytest.UsageError(
-            "Every collected test must have exactly one of 'unit' or "
-            f"'integration'; invalid tests: {details}"
+        found = sorted(
+            name
+            for name in _CLASSIFICATION_MARKERS
+            if item.get_closest_marker(name) is not None
         )
+        if not found:
+            errors.append(
+                f"{item.nodeid}: missing @pytest.mark.unit, "
+                "@pytest.mark.integration, or @pytest.mark.contract"
+            )
+        elif len(found) > 1:
+            joined = ", ".join(found)
+            errors.append(
+                f"{item.nodeid}: multiple classification markers ({joined}); "
+                "assign exactly one"
+            )
+    if errors:
+        raise pytest.UsageError("\n".join(errors))
 
 
 @pytest.fixture
 def runner() -> CliRunner:
-    """Provide a CliRunner instance for CLI integration tests."""
-    from click.testing import CliRunner
-
+    """Provide an isolated Click CliRunner with separated stdout and stderr."""
     return CliRunner()
 
 
 @pytest.fixture
 def sample_text(tmp_path: Path) -> Path:
-    """Create a sample text file and return its path."""
-    data_path = tmp_path / "sample.txt"
-    data_path.write_text("hello world foo bar baz")
-    return data_path
+    """Provide a temporary UTF-8 sample text file for filesystem tests."""
+    path = tmp_path / "sample.txt"
+    path.write_text("alpha\nbeta\ngamma\n", encoding="utf-8")
+    return path
 
 
 @pytest.fixture
 def empty_file(tmp_path: Path) -> Path:
-    """Create an empty file and return its path."""
-    data_path = tmp_path / "empty.txt"
-    data_path.write_text("")
-    return data_path
+    """Provide an empty temporary file for boundary tests."""
+    path = tmp_path / "empty.txt"
+    path.write_text("", encoding="utf-8")
+    return path

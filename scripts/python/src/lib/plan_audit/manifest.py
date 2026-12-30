@@ -1,58 +1,139 @@
-"""Sorted SHA-256 tree manifests and snapshot drift verification."""
+"""Deterministic SHA-256 hashing, sorted tree manifests, and drift checks."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
+import hashlib
+import json
+from typing import TYPE_CHECKING
 
-from lib.shared.files import sha256_bytes, sha256_json
+from lib.fs import FileReadError, sha256_file
 
-from .models import AuditDiagnostic, make_diagnostic
+from .errors import AuditIOError
+from .models import (
+    CheckFamily,
+    FindingStatus,
+    ManifestEntry,
+    make_diagnostic,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from .models import AuditDiagnostic
 
 
-def build_tree_manifest(root: Path, label: str) -> list[dict[str, Any]]:
-    """Compute deterministic SHA-256 entries for regular files under *root*."""
-    entries: list[dict[str, Any]] = []
+def sha256_bytes(data: bytes) -> str:
+    """Compute the lowercase hexadecimal SHA-256 digest of raw bytes.
+
+    Args:
+        data: Byte buffer to hash.
+
+    Returns:
+        64-character lowercase hexadecimal SHA-256 digest.
+    """
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_json(value: object) -> str:
+    """Compute the canonical SHA-256 hexadecimal digest of a JSON-serializable value.
+
+    Args:
+        value: JSON-serializable payload encoded with sorted keys and compact
+            separators.
+
+    Returns:
+        64-character lowercase hexadecimal SHA-256 digest.
+    """
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return sha256_bytes(raw)
+
+
+def build_tree_manifest(root: Path, label: str) -> tuple[ManifestEntry, ...]:
+    """Compute deterministic SHA-256 manifest entries for regular files under root.
+
+    Symlinks and directories are ignored. Files are hashed via streaming I/O so
+    large or non-UTF-8 binary files are hashed safely without loading into memory.
+
+    Args:
+        root: Snapshot root directory to traverse.
+        label: Tree label assigned to every emitted entry (`plan` or `proposal`).
+
+    Returns:
+        Sorted immutable tuple of ManifestEntry records.
+
+    Raises:
+        AuditIOError: If any regular file cannot be stat'd or read for hashing.
+    """
+    entries: list[ManifestEntry] = []
     for path in sorted(root.rglob("*"), key=lambda item: item.as_posix()):
         if path.is_file() and not path.is_symlink():
-            data = path.read_bytes()
+            try:
+                size = path.stat().st_size
+                digest = sha256_file(path)
+            except (FileReadError, OSError) as exc:
+                raise AuditIOError(
+                    f"failed to hash snapshot file {path}: {exc}"
+                ) from exc
             entries.append(
-                {
-                    "label": label,
-                    "path": path.relative_to(root).as_posix(),
-                    "bytes": len(data),
-                    "sha256": sha256_bytes(data),
-                }
+                ManifestEntry(
+                    label=label,
+                    path=path.relative_to(root).as_posix(),
+                    bytes=size,
+                    sha256=digest,
+                )
             )
-    return entries
+    return tuple(entries)
 
 
 def combine_manifests(
-    plan_manifest: list[dict[str, Any]],
-    proposal_manifest: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Return a sorted combined manifest across plan and proposal snapshots."""
-    return sorted(
-        plan_manifest + proposal_manifest,
-        key=lambda entry: (entry["label"], entry["path"]),
+    plan_manifest: Sequence[ManifestEntry],
+    proposal_manifest: Sequence[ManifestEntry],
+) -> tuple[ManifestEntry, ...]:
+    """Combine and sort plan and proposal manifests into one immutable sequence.
+
+    Args:
+        plan_manifest: Manifest entries hashed from the plan snapshot tree.
+        proposal_manifest: Manifest entries hashed from the proposal baseline tree.
+
+    Returns:
+        Sorted immutable tuple ordered by `(label, path)`.
+    """
+    return tuple(
+        sorted(
+            (*plan_manifest, *proposal_manifest),
+            key=lambda entry: (entry.label, entry.path),
+        )
     )
 
 
 def check_snapshot_drift(
-    before: list[dict[str, Any]],
-    after: list[dict[str, Any]],
-) -> list[AuditDiagnostic]:
-    """Emit a ``BLOCKED`` integrity diagnostic if input digests drifted."""
-    if before == after:
-        return []
-    return [
+    before: Sequence[ManifestEntry],
+    after: Sequence[ManifestEntry],
+) -> tuple[AuditDiagnostic, ...]:
+    """Emit a BLOCKED integrity diagnostic if audited file digests drifted.
+
+    Args:
+        before: Combined snapshot manifest captured before verification checks.
+        after: Combined snapshot manifest captured after verification checks.
+
+    Returns:
+        Empty tuple when snapshots match, or a single INPUT-DRIFT diagnostic.
+    """
+    before_tuple = tuple(before)
+    after_tuple = tuple(after)
+    if before_tuple == after_tuple:
+        return ()
+    before_wire = [entry.to_dict() for entry in before_tuple]
+    after_wire = [entry.to_dict() for entry in after_tuple]
+    return (
         make_diagnostic(
-            "INT",
-            "BLOCKED",
+            CheckFamily.INTEGRITY,
+            FindingStatus.BLOCKED,
             "INPUT-DRIFT",
             "snapshot",
-            sha256_json(before)[:12],
-            sha256_json(after)[:12],
+            sha256_json(before_wire)[:12],
+            sha256_json(after_wire)[:12],
             "audited files changed during verification",
-        )
-    ]
+        ),
+    )

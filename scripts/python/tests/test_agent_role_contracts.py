@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import yaml
@@ -35,9 +35,10 @@ def _text(name: str) -> str:
 
 def _frontmatter(name: str) -> dict[str, Any]:
     raw = _text(name).split("---", 2)[1]
-    data = yaml.safe_load(raw)
+    data: object = yaml.safe_load(raw)
     assert isinstance(data, dict)
-    return data
+    raw_dict = cast("dict[object, Any]", data)
+    return {str(k): v for k, v in raw_dict.items()}
 
 
 def _rule(action: str, resource: str, effect: str) -> dict[str, str]:
@@ -50,8 +51,10 @@ def test_all_agents_use_clean_native_v2_frontmatter() -> None:
         meta = _frontmatter(path.name)
         assert not (FORBIDDEN_FRONTMATTER_KEYS & set(meta)), path.name
         assert meta["mode"] in {"primary", "subagent", "all"}, path.name
-        assert isinstance(meta["description"], str) and meta["description"]
-        assert isinstance(meta["permissions"], list) and meta["permissions"]
+        assert isinstance(meta["description"], str)
+        assert meta["description"]
+        assert isinstance(meta["permissions"], list)
+        assert meta["permissions"]
 
 
 def test_orchestrator_is_read_only_supervisor() -> None:
@@ -266,8 +269,6 @@ def test_live_opencode_json_uses_native_v2_schema() -> None:
 def test_orchestrator_inline_skills_do_not_require_denied_skills() -> None:
     """Verify inline skills run by orchestrator never demand denied skills."""
     for skill in ("dispatch-decompose", "task-delegation"):
-        text = (ROOT / "skills" / skill / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
+        text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
         assert "markdown-writing-guide" not in text
         assert "functions.subagent" not in text

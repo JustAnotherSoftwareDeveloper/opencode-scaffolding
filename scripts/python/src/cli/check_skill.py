@@ -1,28 +1,39 @@
-"""CLI entry point for check-skill."""
+"""CLI adapter for check-skill workspace validation and selected-path emission."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import click
 
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
 from lib.skill_validator import (
-    Diagnostic,
     InvalidInputError,
-    ProducerError,
-    SelectionError,
+    SkillValidatorError,
     ValidationFailureError,
     run_adapter,
 )
 
+if TYPE_CHECKING:
+    from lib.skill_validator import Diagnostic
+
 
 def format_diagnostic(value: Diagnostic) -> str:
-    """Format one diagnostic for a human-readable stderr line."""
+    """Format one diagnostic as a single human-readable stderr line.
+
+    Args:
+        value: Rule diagnostic emitted by the skill validator.
+
+    Returns:
+        Formatted diagnostic string (`path[:line]: RULE severity: message`).
+    """
     location = value.path
     if value.line is not None:
         location = f"{location}:{value.line}"
     return f"{location}: {value.rule} {value.severity}: {value.message}"
 
 
-@click.command(name="check-skill")
+@click.command(name="check-skill", context_settings=CONTEXT_SETTINGS)
 @click.option(
     "--root",
     "root",
@@ -53,22 +64,23 @@ def main(
     require_list: str | None,
     selected_paths: str,
 ) -> None:
-    """Validate one skill and write its selected document path stream."""
+    """Validate one skill workspace and write its selected document path stream."""
     try:
         result = run_adapter(root, skill, require_list, selected_paths)
     except InvalidInputError as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(2) from exc
+        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
     except ValidationFailureError as exc:
         for diagnostic in exc.diagnostics:
             click.echo(format_diagnostic(diagnostic), err=True)
-        raise SystemExit(1) from exc
-    except (SelectionError, ProducerError) as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(1) from exc
-    except Exception as exc:  # noqa: BLE001 - fail closed on producer errors
-        click.echo(f"Error: unexpected adapter failure: {exc}", err=True)
-        raise SystemExit(1) from exc
+        raise SystemExit(int(ExitCode.FAILURE)) from exc
+    except SkillValidatorError as exc:
+        emit_error_and_exit(exc, ExitCode.FAILURE, cause=exc)
+    except OSError as exc:
+        emit_error_and_exit(
+            f"filesystem error during skill validation: {exc}",
+            ExitCode.FAILURE,
+            cause=exc,
+        )
 
     for diagnostic in result.warnings:
         click.echo(format_diagnostic(diagnostic), err=True)

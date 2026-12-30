@@ -83,10 +83,7 @@ def write_workspace(
     """Write one valid workspace entrypoint and optional documents."""
     root.mkdir(parents=True, exist_ok=True)
     (root / "SKILL.md").write_text(
-        "---\n"
-        + yaml.safe_dump(profile_data(name), sort_keys=False)
-        + "---"
-        + body,
+        "---\n" + yaml.safe_dump(profile_data(name), sort_keys=False) + "---" + body,
         encoding="utf-8",
     )
     for relative, content in (files or {}).items():
@@ -132,9 +129,7 @@ def path_without(*names: str, root: Path) -> str:
         if real_dir in seen_realdirs or not os.path.isdir(real_dir):
             continue
         seen_realdirs.add(real_dir)
-        if not any(
-            os.path.exists(os.path.join(real_dir, name)) for name in excluded
-        ):
+        if not any(os.path.exists(os.path.join(real_dir, name)) for name in excluded):
             entries.append(raw_entry)
             continue
         shim_dir = root / f"filtered-path-{shim_index}"
@@ -227,9 +222,7 @@ def test_routed_disclosure_table_blocks(checkout: Path) -> None:
         "tablecheck",
         body="\n1. Apply the rule.\n\n[detail](reference/detail.md)\n",
         files={
-            "reference/detail.md": (
-                "# Detail\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
-            )
+            "reference/detail.md": ("# Detail\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")
         },
     )
     result = run_gate(
@@ -371,9 +364,7 @@ def test_no_unrelated_or_generic_scan(checkout: Path) -> None:
         ),
         files={
             "reference/detail.md": ("# Detail\n\n## Repeated\n\n## Repeated\n"),
-            "templates/sample.md": (
-                "# Sample\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
-            ),
+            "templates/sample.md": ("# Sample\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"),
         },
     )
     (checkout / "unrelated.md").write_text(

@@ -1,6 +1,9 @@
 {
     "venvPath": ".",
     "venv": ".venv",
-    "typeCheckingMode": "standard",
-    "include": ["src", "tests"]
+    "pythonVersion": "3.12",
+    "typeCheckingMode": "strict",
+    "reportUnnecessaryTypeIgnoreComment": "error",
+    "include": ["src", "tests"],
+    "exclude": ["**/__pycache__", ".venv", "dist", "build"]
 }

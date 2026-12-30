@@ -85,14 +85,10 @@ def _packet(*, proposal_linked: bool) -> dict[str, Any]:
                 "executionInstructions": [
                     {
                         "step": 1,
-                        "action": (
-                            "Read the copied source and record its facts."
-                        ),
+                        "action": ("Read the copied source and record its facts."),
                     }
                 ],
-                "verification": [
-                    "The facts note records the adopted direction."
-                ],
+                "verification": ["The facts note records the adopted direction."],
                 "expectedOutput": "A facts note in the plan workspace.",
                 "dependencies": [],
             },
@@ -110,9 +106,7 @@ def _packet(*, proposal_linked: bool) -> dict[str, Any]:
                         "action": "Render the projection from the task JSON.",
                     }
                 ],
-                "verification": [
-                    "The projection exposes task IDs and dependencies."
-                ],
+                "verification": ["The projection exposes task IDs and dependencies."],
                 "expectedOutput": "A regenerated tasks.md projection.",
                 "dependencies": [
                     {
@@ -166,10 +160,7 @@ def _assert_ids_and_dependencies(content: str, packet: dict[str, Any]) -> None:
     for index, task in enumerate(packet["tasks"], start=1):
         assert f"## Task {index} — {task['taskId']}" in content
         for dependency in task["dependencies"]:
-            assert (
-                f"- `{dependency['taskId']}` - {dependency['handoff']}"
-                in content
-            )
+            assert f"- `{dependency['taskId']}` - {dependency['handoff']}" in content
 
 
 def _assert_no_audit_inputs(plan_dir: Path) -> None:
@@ -265,16 +256,12 @@ def test_proposal_linked_correction_preserves_sources_and_authority(
     assert proposal.read_bytes() == proposal_bytes
     assert source.read_bytes() == source_bytes
     assert "Status: accepted" in proposal_bytes.decode("utf-8")
-    assert "Decision-owner: architecture-owner" in proposal_bytes.decode(
-        "utf-8"
-    )
+    assert "Decision-owner: architecture-owner" in proposal_bytes.decode("utf-8")
     assert "Planning authorization: explicit" in proposal_bytes.decode("utf-8")
 
     saved = json.loads((plan_dir / "tasks.json").read_text(encoding="utf-8"))
     assert saved["slug"] == "plan-correction-modes"
     assert saved["tasks"][1] == before["tasks"][1]
-    assert (
-        saved["tasks"][1]["dependencies"] == before["tasks"][1]["dependencies"]
-    )
+    assert saved["tasks"][1]["dependencies"] == before["tasks"][1]["dependencies"]
     assert saved["planningContext"] == before["planningContext"]
     _assert_no_audit_inputs(plan_dir)

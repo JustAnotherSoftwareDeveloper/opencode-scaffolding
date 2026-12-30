@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
-import jsonschema
 import pytest
 
-from lib.shared import load_schema
+from lib.json_schema import load_schema, validate_draft7
 
 pytestmark = pytest.mark.unit
 
@@ -28,35 +28,22 @@ def _planning_context(**overrides: object) -> dict[str, object]:
 
 
 @pytest.fixture(scope="module")
-def schema_dict() -> dict:
+def schema_dict() -> dict[str, object]:
     """Load the canonical task-packet schema once per module."""
     return load_schema(SCHEMA_PATH)
 
 
 @pytest.fixture(scope="module")
-def root_validator(schema_dict: dict) -> jsonschema.Draft7Validator:
-    """Draft7Validator for the root TaskPacketDocument schema."""
-    return jsonschema.Draft7Validator(
-        schema_dict,
-        format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER,
-    )
-
-
-@pytest.fixture(scope="module")
-def task_validator(schema_dict: dict) -> jsonschema.Draft7Validator:
-    """Draft7Validator for the TaskPacket definition."""
-    task_schema = {
+def task_schema(schema_dict: dict[str, object]) -> dict[str, object]:
+    """Draft-07 schema targeting the TaskPacket definition directly."""
+    return {
         "$ref": "#/definitions/TaskPacket",
         "definitions": schema_dict["definitions"],
     }
-    return jsonschema.Draft7Validator(
-        task_schema,
-        format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER,
-    )
 
 
 @pytest.fixture
-def minimal_task() -> dict:
+def minimal_task() -> dict[str, object]:
     """A minimal valid task packet with all required fields."""
     return {
         "taskId": "minimal",
@@ -80,7 +67,7 @@ def minimal_task() -> dict:
 
 
 @pytest.fixture
-def full_task() -> dict:
+def full_task() -> dict[str, object]:
     """A full valid task packet with contracts, dependencies, and steps."""
     return {
         "taskId": "full",
@@ -121,100 +108,95 @@ class TestValidPackets:
 
     def test_minimal_and_full_tasks_validate(
         self,
-        task_validator: jsonschema.Draft7Validator,
-        minimal_task: dict,
-        full_task: dict,
+        task_schema: dict[str, object],
+        minimal_task: dict[str, object],
+        full_task: dict[str, object],
     ) -> None:
-        """Verify minimal and full task objects satisfy TaskPacket."""
-        task_validator.validate(minimal_task)
-        task_validator.validate(full_task)
+        assert validate_draft7(minimal_task, task_schema) == ()
+        assert validate_draft7(full_task, task_schema) == ()
 
     def test_multiple_tasks_in_root(
         self,
-        root_validator: jsonschema.Draft7Validator,
-        minimal_task: dict,
-        full_task: dict,
+        schema_dict: dict[str, object],
+        minimal_task: dict[str, object],
+        full_task: dict[str, object],
     ) -> None:
-        """Verify multiple tasks validate under the root schema."""
-        packet = {
+        packet: dict[str, object] = {
             "summary": "Implement cache feature with schema checks.",
             "slug": "cache-feature",
             "planningContext": _planning_context(),
             "tasks": [minimal_task, full_task],
         }
-        root_validator.validate(packet)
+        assert validate_draft7(packet, schema_dict) == ()
 
     def test_non_ascii_summary_is_valid_when_slug_is_supplied(
         self,
-        root_validator: jsonschema.Draft7Validator,
-        minimal_task: dict,
+        schema_dict: dict[str, object],
+        minimal_task: dict[str, object],
     ) -> None:
-        """Verify non-ASCII summary is valid with an ASCII kebab slug."""
-        packet = {
+        packet: dict[str, object] = {
             "summary": "公開用の計画 — naïve café",
             "slug": "published-plan",
             "planningContext": _planning_context(planningSkills=[]),
             "tasks": [minimal_task],
         }
-        root_validator.validate(packet)
+        assert validate_draft7(packet, schema_dict) == ()
 
 
 class TestInvalidPackets:
     """Packets rejected by the reformed schema."""
 
     def test_extra_unknown_task_field_rejected(
-        self, task_validator: jsonschema.Draft7Validator, minimal_task: dict
+        self,
+        task_schema: dict[str, object],
+        minimal_task: dict[str, object],
     ) -> None:
-        """Verify unknown properties on TaskPacket are rejected."""
-        task = dict(minimal_task, unknownField="nope")
-        with pytest.raises(jsonschema.ValidationError):
-            task_validator.validate(task)
+        task = {**minimal_task, "unknownField": "nope"}
+        assert validate_draft7(task, task_schema)
 
     def test_flat_array_rejected(
-        self, root_validator: jsonschema.Draft7Validator, minimal_task: dict
+        self,
+        schema_dict: dict[str, object],
+        minimal_task: dict[str, object],
     ) -> None:
-        """Verify rootless task arrays are rejected."""
-        with pytest.raises(jsonschema.ValidationError):
-            root_validator.validate([minimal_task])
+        assert validate_draft7([minimal_task], schema_dict)
 
     def test_empty_task_array_rejected(
-        self, root_validator: jsonschema.Draft7Validator
+        self,
+        schema_dict: dict[str, object],
     ) -> None:
-        """Verify an empty tasks array is rejected."""
-        packet = {
+        packet: dict[str, object] = {
             "summary": "No tasks.",
             "slug": "no-tasks",
             "planningContext": _planning_context(),
             "tasks": [],
         }
-        with pytest.raises(
-            jsonschema.ValidationError, match=r"\[\] should be non-empty"
-        ):
-            root_validator.validate(packet)
+        issues = validate_draft7(packet, schema_dict)
+        assert any("should be non-empty" in issue.message for issue in issues)
 
     def test_missing_planning_context_rejected(
-        self, root_validator: jsonschema.Draft7Validator, minimal_task: dict
+        self,
+        schema_dict: dict[str, object],
+        minimal_task: dict[str, object],
     ) -> None:
-        """Verify missing planningContext is rejected."""
-        packet = {
+        packet: dict[str, object] = {
             "summary": "Missing planning context.",
             "slug": "missing-planning-context",
             "tasks": [minimal_task],
         }
-        with pytest.raises(
-            jsonschema.ValidationError, match="'planningContext' is a required"
-        ):
-            root_validator.validate(packet)
+        issues = validate_draft7(packet, schema_dict)
+        assert any(
+            "'planningContext' is a required" in issue.message for issue in issues
+        )
 
     def test_dependency_without_handoff_rejected(
-        self, task_validator: jsonschema.Draft7Validator, minimal_task: dict
+        self,
+        task_schema: dict[str, object],
+        minimal_task: dict[str, object],
     ) -> None:
-        """Verify dependency edges require handoff."""
-        task = dict(minimal_task, dependencies=[{"taskId": "prior"}])
-        with pytest.raises(
-            jsonschema.ValidationError, match="'handoff' is a required"
-        ):
-            task_validator.validate(task)
+        task = {**minimal_task, "dependencies": [{"taskId": "prior"}]}
+        issues = validate_draft7(task, task_schema)
+        assert any("'handoff' is a required" in issue.message for issue in issues)
 
     @pytest.mark.parametrize(
         "invalid_slug",
@@ -222,28 +204,26 @@ class TestInvalidPackets:
     )
     def test_invalid_slugs_rejected(
         self,
-        root_validator: jsonschema.Draft7Validator,
-        minimal_task: dict,
+        schema_dict: dict[str, object],
+        minimal_task: dict[str, object],
         invalid_slug: str,
     ) -> None:
-        """Verify malformed packet slugs are rejected."""
-        packet = {
+        packet: dict[str, object] = {
             "summary": "Bad slug.",
             "slug": invalid_slug,
             "planningContext": _planning_context(),
             "tasks": [minimal_task],
         }
-        with pytest.raises(jsonschema.ValidationError):
-            root_validator.validate(packet)
+        assert validate_draft7(packet, schema_dict)
 
 
 class TestSchemaStructuralInvariants:
     """Structural invariants of schemas/task-packet.schema.json."""
 
     def test_root_required_fields_and_closed_object(
-        self, schema_dict: dict
+        self,
+        schema_dict: dict[str, object],
     ) -> None:
-        """Verify root required fields and closed object constraints."""
         assert schema_dict["required"] == [
             "summary",
             "slug",
@@ -252,13 +232,16 @@ class TestSchemaStructuralInvariants:
         ]
         assert schema_dict.get("additionalProperties") is False
         assert schema_dict.get("title") == "TaskPacketDocument"
-        assert "draft-07" in schema_dict["$schema"]
+        schema_uri = schema_dict["$schema"]
+        assert isinstance(schema_uri, str)
+        assert "draft-07" in schema_uri
 
     def test_task_packet_required_fields_and_limits(
-        self, schema_dict: dict
+        self,
+        schema_dict: dict[str, object],
     ) -> None:
-        """Verify TaskPacket required fields, step cap, and skill bounds."""
-        task_def = schema_dict["definitions"]["TaskPacket"]
+        defs = cast("dict[str, dict[str, object]]", schema_dict["definitions"])
+        task_def = defs["TaskPacket"]
         expected = {
             "taskId",
             "purpose",
@@ -272,9 +255,12 @@ class TestSchemaStructuralInvariants:
             "expectedOutput",
             "dependencies",
         }
-        assert set(task_def["required"]) == expected
-        assert set(task_def["properties"]) == expected
+        required = cast("list[str]", task_def["required"])
+        task_props = cast("dict[str, dict[str, object]]", task_def["properties"])
+        root_props = cast("dict[str, dict[str, object]]", schema_dict["properties"])
+        assert set(required) == expected
+        assert set(task_props) == expected
         assert task_def.get("additionalProperties") is False
-        assert task_def["properties"]["executionInstructions"]["maxItems"] == 10
-        assert task_def["properties"]["skills"]["maxItems"] == 4
-        assert "maxItems" not in schema_dict["properties"]["tasks"]
+        assert task_props["executionInstructions"]["maxItems"] == 10
+        assert task_props["skills"]["maxItems"] == 4
+        assert "maxItems" not in root_props["tasks"]

@@ -10,9 +10,7 @@ import pytest
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[3]
-ASSIGNMENT = (
-    ROOT / "skills" / "task-contract" / "reference" / "skill-assignment.md"
-)
+ASSIGNMENT = ROOT / "skills" / "task-contract" / "reference" / "skill-assignment.md"
 WORKFLOW = ROOT / "skills" / "breakdown-tasks" / "SKILL.md"
 SCHEMA = ROOT / "schemas" / "task-packet.schema.json"
 PLAN_WRITER = ROOT / "skills" / "plan-writer" / "SKILL.md"
@@ -39,10 +37,7 @@ def test_shared_assignment_requires_one_operation_plus_optional_docs() -> None:
 
     assert "task-contract -> reference/skill-assignment.md" in workflow
     assert "exactly one `class: operation` owner" in workflow
-    assert (
-        "zero to three materially relevant `class: documentation` skills"
-        in workflow
-    )
+    assert "zero to three materially relevant `class: documentation` skills" in workflow
     assert "never in any task's `skills` array" in workflow
 
 
@@ -69,9 +64,7 @@ def test_worker_cannot_silently_acquire_second_operation_owner() -> None:
     assert "second `operation` owner" in delegation
 
 
-def test_schema_keeps_compatible_flat_one_to_four_skill_representation() -> (
-    None
-):
+def test_schema_keeps_compatible_flat_one_to_four_skill_representation() -> None:
     """Verify the schema retains its 1..4 unique string skills array."""
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     skills = schema["definitions"]["TaskPacket"]["properties"]["skills"]

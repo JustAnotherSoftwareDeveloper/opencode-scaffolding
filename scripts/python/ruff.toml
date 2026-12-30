@@ -1,18 +1,80 @@
+# Standalone Ruff configuration following python-tooling-guide house conventions.
 target-version = "py312"
-line-length = 80
+line-length = 88
 
 [lint]
-select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "ARG"]
-extend-select = ["D", "D400"]
-# Keep E501 active; any permitted overlength lines require narrow review.
-# Avoid only the Ruff formatter-conflicting rules listed by the locked version.
-ignore = ["E111", "E114", "E117", "W191", "D206", "D300"]
-
-[lint.pycodestyle]
-max-line-length = 80
+select = [
+    "E",     # pycodestyle errors (88-char line length)
+    "W",     # pycodestyle warnings
+    "F",     # Pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade (Python 3.12+)
+    "B",     # flake8-bugbear
+    "S",     # flake8-bandit (SAST, bans runtime assert S101)
+    "ASYNC", # flake8-async
+    "DTZ",   # flake8-datetimez
+    "TRY",   # tryceratops (exception hygiene)
+    "PT",    # flake8-pytest-style
+    "SIM",   # flake8-simplify
+    "ARG",   # flake8-unused-arguments
+    "TC",    # flake8-type-checking
+    "ERA",   # eradicate (no commented-out dead code)
+    "PERF",  # perflint
+    "PLC",   # Pylint convention
+    "PLE",   # Pylint error
+    "PLW",   # Pylint warning
+    "RUF",   # Ruff-native rules (RUF100 bans stale noqa)
+    "FBT",   # flake8-boolean-trap
+    "TID",   # flake8-tidy-imports
+    "TD",    # flake8-todos
+    "D",     # pydocstyle (Google convention)
+]
+# Google convention disables D400, D401, and D404; re-enable house summary rules.
+extend-select = ["D400", "D401", "D404"]
+ignore = [
+    # Formatter-conflict rules explicitly disabled alongside `ruff format`.
+    "W191",
+    "E111",
+    "E114",
+    "E117",
+    "D206",
+    "D300",
+    "COM812",
+    "ISC001",
+    "ISC002",
+    # Pragmatic house override: allow concise inline exception messages.
+    "TRY003",
+]
 
 [lint.pydocstyle]
 convention = "google"
+
+[lint.flake8-type-checking]
+strict = true
+runtime-evaluated-base-classes = [
+    "pydantic.BaseModel",
+]
+
+[lint.flake8-tidy-imports.banned-api]
+"lib.shared".msg = "Legacy shared/ grab-bag is retired; import from lib.fs, lib.markdown, lib.json_schema, or cli.runtime."
+"yaml.load".msg = "Use lib.markdown or yaml.safe_load instead of unsafe yaml.load."
+"pkg_resources".msg = "Use importlib.resources or importlib.metadata instead of deprecated pkg_resources."
+
+[lint.per-file-ignores]
+# Click injects @click.option(is_flag=True) options as positional parameters.
+"src/cli/*.py" = ["FBT001"]
+"tests/**/*" = [
+    "S101",
+    "S105",
+    "S106",
+    "S603",
+    "S607",
+    "PLR2004",
+    "FBT001",
+    "FBT003",
+    "D",
+]
 
 [format]
 docstring-code-format = false

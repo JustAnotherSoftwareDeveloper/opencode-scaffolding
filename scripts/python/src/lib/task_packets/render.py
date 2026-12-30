@@ -2,105 +2,147 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
-from lib.shared.files import atomic_write_text, create_exclusive_text
-from lib.shared.schema import load_task_packet_schema, validate_json_schema
+from pydantic import ValidationError
 
-from .models import RenderValidationError
+from lib.fs import atomic_write_text, create_exclusive_text
+from lib.json_schema import format_issues, validate_draft7
+
+from .errors import RenderValidationError
+from .models import TaskPacketDocument
+from .schema import load_task_packet_schema
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 
 def inline_text(value: str) -> str:
-    """Render one single-line value without introducing Markdown line breaks."""
+    """Render one single-line value without introducing Markdown line breaks.
+
+    Args:
+        value: Raw string value to normalize onto a single Markdown line.
+
+    Returns:
+        Single-line string with backslashes escaped and CR/LF replaced by spaces.
+    """
     return value.replace("\\", "\\\\").replace("\r", " ").replace("\n", " ")
 
 
-def render_markdown_text(data: dict[str, Any]) -> str:
-    """Return the deterministic Markdown representation of *data*."""
-    lines = ["# Task Plan", "", "## Summary", "", data["summary"]]
-    planning = data["planningContext"]
+def render_markdown_text(data: Mapping[str, object]) -> str:
+    """Render a validated canonical task packet as deterministic Markdown text.
+
+    Args:
+        data: Canonical task-packet mapping conforming to TaskPacketDocument.
+
+    Returns:
+        LF-terminated Markdown projection of the task plan.
+
+    Raises:
+        RenderValidationError: If data cannot be parsed into TaskPacketDocument.
+    """
+    try:
+        doc = TaskPacketDocument.model_validate(data)
+    except ValidationError as exc:
+        raise RenderValidationError(
+            f"input failed TaskPacketDocument model: {exc}"
+        ) from exc
+
+    lines = ["# Task Plan", "", "## Summary", "", doc.summary]
+    planning = doc.planning_context
     lines.extend(["", "## Planning Context"])
-    for label, key in (
-        ("Planning Skills", "planningSkills"),
-        ("Assumptions", "assumptions"),
-        ("Shared Contracts", "sharedContracts"),
+    for label, values in (
+        ("Planning Skills", planning.planning_skills),
+        ("Assumptions", planning.assumptions),
+        ("Shared Contracts", planning.shared_contracts),
     ):
         lines.extend(["", f"### {label}", ""])
-        values = planning[key]
-        lines.extend(
-            [f"- {inline_text(item)}" for item in values] or ["- None."]
-        )
+        lines.extend([f"- {inline_text(item)}" for item in values] or ["- None."])
 
-    for index, task in enumerate(data["tasks"], start=1):
+    for index, task in enumerate(doc.tasks, start=1):
+        # Flatten purpose with inline_text so plan-audit tasks.md parity always matches.
         lines.extend(
             [
                 "",
-                f"## Task {index} — {task['taskId']}",
+                f"## Task {index} — {task.task_id}",
                 "",
-                f"Purpose: {task['purpose']}",
+                f"Purpose: {inline_text(task.purpose)}",
                 "",
                 f"### Task {index} Context",
                 "",
-                task["context"],
+                task.context,
                 "",
                 f"### Task {index} Contracts",
                 "",
             ]
         )
         lines.extend(
-            [f"- {inline_text(item)}" for item in task["contracts"]]
-            or ["- None."]
+            [f"- {inline_text(item)}" for item in task.contracts] or ["- None."]
         )
         lines.extend(["", f"### Task {index} Dependencies", ""])
-        for dependency in task["dependencies"]:
-            lines.append(
-                f"- `{dependency['taskId']}` - "
-                f"{inline_text(dependency['handoff'])}"
-            )
-        if not task["dependencies"]:
-            lines.append("- None.")
-        for heading, key in (
-            ("Files To Read", "filesToRead"),
-            ("Files To Write", "filesToWrite"),
-            ("Skills", "skills"),
+        lines.extend(
+            [
+                f"- `{dependency.task_id}` - {inline_text(dependency.handoff)}"
+                for dependency in task.dependencies
+            ]
+            or ["- None."]
+        )
+        for heading, items in (
+            ("Files To Read", task.files_to_read),
+            ("Files To Write", task.files_to_write),
+            ("Skills", task.skills),
         ):
             lines.extend(["", f"### Task {index} {heading}", ""])
-            lines.extend([f"- `{item}`" for item in task[key]] or ["- None."])
+            lines.extend([f"- `{item}`" for item in items] or ["- None."])
         lines.extend(["", f"### Task {index} Execution Instructions", ""])
-        for step in task["executionInstructions"]:
-            lines.append(f"{step['step']}. {inline_text(step['action'])}")
-            if "verification" in step:
-                lines.append(
-                    f"   Verification: {inline_text(step['verification'])}"
-                )
+        for step in task.execution_instructions:
+            lines.append(f"{step.step}. {inline_text(step.action)}")
+            if step.verification is not None:
+                lines.append(f"   Verification: {inline_text(step.verification)}")
         lines.extend(["", f"### Task {index} Verification", ""])
-        lines.extend(f"- {inline_text(item)}" for item in task["verification"])
+        lines.extend(f"- {inline_text(item)}" for item in task.verification)
         lines.extend(
             [
                 "",
                 f"### Task {index} Expected Output",
                 "",
-                task["expectedOutput"],
+                task.expected_output,
             ]
         )
     return "\n".join(lines) + "\n"
 
 
 def render_task_markdown(
-    data: dict[str, Any],
+    data: Mapping[str, object],
     output_file: Path,
     *,
     overwrite: bool = False,
     repo_root: Path | None = None,
 ) -> Path:
-    """Validate *data* against the canonical schema and write *output_file*."""
-    errors = validate_json_schema(
-        data, load_task_packet_schema(repo_root=repo_root)
-    )
-    if errors:
+    """Validate a canonical task packet and write its Markdown projection.
+
+    Args:
+        data: Canonical task-packet mapping to validate and render.
+        output_file: Destination `.md` file path.
+        overwrite: When True, atomically replace an existing output file.
+        repo_root: Optional repository root for locating the canonical schema.
+
+    Returns:
+        Destination Path written on disk.
+
+    Raises:
+        TaskPacketSchemaError: If the canonical task-packet schema cannot be loaded.
+        RenderValidationError: If data fails Draft-07 validation or output_file
+            does not use a `.md` suffix.
+        FileExistsError: If output_file already exists and overwrite is False.
+        OSError: If writing the output file fails.
+    """
+    schema = load_task_packet_schema(repo_root=repo_root)
+    issues = validate_draft7(data, schema)
+    if issues:
         raise RenderValidationError(
-            f"input failed TaskPacketDocument schema: {errors}"
+            f"input failed TaskPacketDocument schema: {list(format_issues(issues))}"
         )
     if output_file.suffix != ".md":
         raise RenderValidationError("output file must use a .md suffix")
@@ -109,5 +151,8 @@ def render_task_markdown(
     if overwrite:
         atomic_write_text(output_file, markdown)
     else:
-        create_exclusive_text(output_file, markdown)
+        try:
+            create_exclusive_text(output_file, markdown)
+        except FileExistsError as exc:
+            raise FileExistsError(f"destination already exists: {output_file}") from exc
     return output_file

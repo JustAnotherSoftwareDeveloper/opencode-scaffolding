@@ -4,20 +4,16 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import NoReturn
 
 import click
 
-from lib.shared import load_schema
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit, format_json
+from lib.fs import FileReadError, read_utf8_text
+from lib.json_schema import SchemaError, load_schema
 from lib.task_packets import auto_fix_task_structure, validate
 
 
-def _fail(message: str, code: int) -> NoReturn:
-    click.echo(f"Error: {message}", err=True)
-    raise SystemExit(code)
-
-
-@click.command(name="validate-task-structure")
+@click.command(name="validate-task-structure", context_settings=CONTEXT_SETTINGS)
 @click.argument(
     "file_path",
     type=click.Path(exists=True, dir_okay=False, readable=True),
@@ -55,55 +51,93 @@ def main(
     schema: str,
 ) -> None:
     """Validate canonical task-packet roots against a JSON Schema."""
-    if state_file and (stdin or file_path):
-        _fail(
-            "--state-file is mutually exclusive with file_path and --stdin.", 2
+    if state_file is not None and (stdin or file_path is not None):
+        emit_error_and_exit(
+            "--state-file is mutually exclusive with file_path and --stdin.",
+            ExitCode.USAGE,
         )
-    if stdin and file_path:
-        _fail("specify either a file path or --stdin, not both.", 2)
-    if not state_file and not stdin and file_path is None:
-        _fail("provide a file path, --stdin, or --state-file.", 2)
-    if auto_fix and not state_file:
-        _fail("--auto-fix requires --state-file.", 2)
+    if stdin and file_path is not None:
+        emit_error_and_exit(
+            "specify either a file path or --stdin, not both.",
+            ExitCode.USAGE,
+        )
+    if state_file is None and not stdin and file_path is None:
+        emit_error_and_exit(
+            "provide a file path, --stdin, or --state-file.",
+            ExitCode.USAGE,
+        )
+    if auto_fix and state_file is None:
+        emit_error_and_exit(
+            "--auto-fix requires --state-file.",
+            ExitCode.USAGE,
+        )
 
     try:
         schema_dict = load_schema(Path(schema))
-    except Exception as exc:
-        _fail(f"failed to load schema: {exc}", 3)
+    except (SchemaError, OSError) as exc:
+        emit_error_and_exit(
+            f"failed to load schema: {exc}",
+            ExitCode.ENVIRONMENT,
+            cause=exc,
+        )
 
-    if auto_fix:
-        assert state_file is not None
+    if auto_fix and state_file is not None:
         try:
             fix_result = auto_fix_task_structure(Path(state_file), schema_dict)
-        except Exception as exc:
-            _fail(f"auto-fix failed: {exc}", 2)
-        click.echo(json.dumps(fix_result))
-        if not fix_result.get("valid"):
-            raise SystemExit(1)
+        except json.JSONDecodeError as exc:
+            emit_error_and_exit(
+                f"auto-fix failed: {exc}",
+                ExitCode.USAGE,
+                cause=exc,
+            )
+        except (FileReadError, SchemaError, OSError) as exc:
+            emit_error_and_exit(
+                f"auto-fix failed: {exc}",
+                ExitCode.ENVIRONMENT,
+                cause=exc,
+            )
+        click.echo(format_json(fix_result.to_payload()))
+        if not fix_result.valid:
+            raise SystemExit(int(ExitCode.FAILURE))
         return
 
     try:
-        if state_file:
-            raw = Path(state_file).read_text(encoding="utf-8")
-        elif stdin:
-            raw = click.get_text_stream("stdin").read()
+        if state_file is not None:
+            raw = read_utf8_text(Path(state_file))
+        elif file_path is not None:
+            raw = read_utf8_text(Path(file_path))
         else:
-            assert file_path is not None
-            raw = Path(file_path).read_text(encoding="utf-8")
-    except Exception as exc:
-        _fail(f"failed to read input: {exc}", 3)
+            raw = click.get_text_stream("stdin").read()
+    except (FileReadError, OSError, UnicodeDecodeError) as exc:
+        emit_error_and_exit(
+            f"failed to read input: {exc}",
+            ExitCode.ENVIRONMENT,
+            cause=exc,
+        )
 
     try:
-        parsed = json.loads(raw)
+        parsed: object = json.loads(raw)
     except json.JSONDecodeError as exc:
-        _fail(f"invalid JSON input: {exc}", 2)
+        emit_error_and_exit(
+            f"invalid JSON input: {exc}",
+            ExitCode.USAGE,
+            cause=exc,
+        )
 
-    valid, errors = validate(parsed, schema_dict)
+    try:
+        valid, errors = validate(parsed, schema_dict)
+    except SchemaError as exc:
+        emit_error_and_exit(
+            f"failed to load schema: {exc}",
+            ExitCode.ENVIRONMENT,
+            cause=exc,
+        )
+
     if valid:
-        click.echo(json.dumps({"valid": True}))
+        click.echo(format_json({"valid": True}))
     else:
-        click.echo(json.dumps({"valid": False, "errors": errors}))
-        raise SystemExit(1)
+        click.echo(format_json({"valid": False, "errors": errors}))
+        raise SystemExit(int(ExitCode.FAILURE))
 
 
 if __name__ == "__main__":

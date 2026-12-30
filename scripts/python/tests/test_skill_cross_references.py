@@ -34,20 +34,14 @@ def test_cross_references_resolve_within_the_named_passive_skill(
 ) -> None:
     """Verify each skill reference resolves within its named workspace."""
     source = SKILLS / consumer / "SKILL.md"
-    references = list(
-        CROSS_REFERENCE.finditer(source.read_text(encoding="utf-8"))
-    )
-    assert references, (
-        f"{source}: expected explicit skill-to-document references"
-    )
+    references = list(CROSS_REFERENCE.finditer(source.read_text(encoding="utf-8")))
+    assert references, f"{source}: expected explicit skill-to-document references"
 
     for match in references:
         name, destination = match.groups()
         workspace = SKILLS / name
         entry_point = workspace / "SKILL.md"
-        assert entry_point.is_file(), (
-            f"{source}: unknown referenced skill {name}"
-        )
+        assert entry_point.is_file(), f"{source}: unknown referenced skill {name}"
         entry_text = entry_point.read_text(encoding="utf-8")
         metadata = yaml.safe_load(entry_text.split("---", 2)[1])
         assert metadata["name"] == name
@@ -56,16 +50,16 @@ def test_cross_references_resolve_within_the_named_passive_skill(
         document, separator, fragment = destination.partition("#")
         if document:
             path = Path(document)
-            assert not path.is_absolute() and ".." not in path.parts
+            assert not path.is_absolute()
+            assert ".." not in path.parts
             assert path.suffix == ".md"
             target = (workspace / path).resolve()
             assert target.is_relative_to(workspace.resolve())
-            assert target.is_file(), (
-                f"{source}: missing destination {destination}"
-            )
+            assert target.is_file(), f"{source}: missing destination {destination}"
             target_text = target.read_text(encoding="utf-8")
         else:
-            assert separator and fragment
+            assert separator
+            assert fragment
             target_text = entry_text
 
         if separator:
@@ -74,9 +68,7 @@ def test_cross_references_resolve_within_the_named_passive_skill(
                 re.sub(r"[^\w-]", "", heading.lower().replace(" ", "-"))
                 for heading in headings
             }
-            assert fragment in anchors, (
-                f"{source}: missing heading {destination}"
-            )
+            assert fragment in anchors, f"{source}: missing heading {destination}"
 
 
 def test_plan_writer_loads_shared_semantics_and_planning_skills() -> None:
@@ -102,26 +94,20 @@ def test_breakdown_tasks_loads_planning_skills_via_skill_tool() -> None:
     assert "block on an absent winner, stale path, or load failure" in lowered
 
 
-def test_cross_reference_policy_is_indexed_and_loads_before_resolution() -> (
-    None
-):
+def test_cross_reference_policy_is_indexed_and_loads_before_resolution() -> None:
     """Verify cross-reference guidance is indexed and loaded before use."""
     policy = SKILLS / "skill-authoring-guide/reference/cross-references.md"
     text = policy.read_text(encoding="utf-8")
-    index = (SKILLS / "skill-authoring-guide/SKILL.md").read_text(
-        encoding="utf-8"
-    )
+    index = (SKILLS / "skill-authoring-guide/SKILL.md").read_text(encoding="utf-8")
     assert "./reference/cross-references.md" in index
     assert (
-        "Load that skill through the skill tool before relying on its guidance"
-        in text
+        "Load that skill through the skill tool before relying on its guidance" in text
     )
     assert "does not satisfy this step" in text
     assert "does not load transitively" in text
     assert "heading fragment" in text
     assert (
-        "Do not use relative Markdown hyperlinks into sibling skill directories"
-        in text
+        "Do not use relative Markdown hyperlinks into sibling skill directories" in text
     )
 
 
@@ -153,19 +139,14 @@ def test_skill_review_reports_use_the_audit_directory() -> None:
 
 def test_generic_analysis_and_generic_audit_have_separate_routes() -> None:
     """Verify generic-analysis uses .analysis/ and generic-audit uses .audit."""
-    analysis = (SKILLS / "generic-analysis/SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    assert (
-        "$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md" in analysis
-    )
+    analysis = (SKILLS / "generic-analysis/SKILL.md").read_text(encoding="utf-8")
+    assert "$CWD/.analysis/<unix-epoch-milliseconds>-<summary-slug>.md" in analysis
     assert "generic-audit" in analysis
     assert ".audit/<" not in analysis
 
     audit = (SKILLS / "generic-audit/SKILL.md").read_text(encoding="utf-8")
     assert (
-        "repository-root `.audit/<unix-epoch-milliseconds>-<summary-slug>.md`"
-        in audit
+        "repository-root `.audit/<unix-epoch-milliseconds>-<summary-slug>.md`" in audit
     )
     assert "read-only" in audit.lower()
     assert "plan-audit" in audit

@@ -4,30 +4,32 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 import click
 
-from lib.task_packets import RenderValidationError, render_task_markdown
+from cli.runtime import CONTEXT_SETTINGS, ExitCode, emit_error_and_exit
+from lib.fs import FileReadError, is_within, read_utf8_text
+from lib.task_packets import (
+    RenderValidationError,
+    TaskPacketSchemaError,
+    render_task_markdown,
+)
 
 
-def _require_local_output(path: Path) -> None:
-    """Reject an output path outside the current working directory."""
-    if not path.is_relative_to(Path.cwd()):
-        raise ValueError(
-            "--output must be within the current working directory"
-        )
+def _require_local_output(path: Path, resolved_cwd: Path) -> None:
+    if not is_within(path, resolved_cwd):
+        raise ValueError("--output must be within the current working directory")
 
 
-def _read_json(input_file: Path) -> dict[str, Any]:
-    """Read one JSON object from *input_file*."""
-    data = json.loads(input_file.read_text(encoding="utf-8"))
+def _read_json(input_file: Path) -> dict[str, object]:
+    data: object = json.loads(read_utf8_text(input_file))
     if not isinstance(data, dict):
-        raise ValueError("input JSON must be an object")
-    return data
+        raise RenderValidationError("input JSON must be an object")
+    return cast("dict[str, object]", data)
 
 
-@click.command(name="render-task-markdown")
+@click.command(name="render-task-markdown", context_settings=CONTEXT_SETTINGS)
 @click.option(
     "--input",
     "input_file",
@@ -49,17 +51,17 @@ def _read_json(input_file: Path) -> dict[str, Any]:
 )
 def main(input_file: Path, output_file: Path, overwrite: bool) -> None:
     """Render validated INPUT task JSON as OUTPUT Markdown."""
+    # Resolve CWD symlinks so containment matches Click's resolve_path=True output.
+    resolved_cwd = Path.cwd().resolve()
     try:
-        _require_local_output(output_file)
+        _require_local_output(output_file, resolved_cwd)
         data = _read_json(input_file)
         result = render_task_markdown(data, output_file, overwrite=overwrite)
-    except OSError as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(3) from exc
+    except (OSError, FileReadError, TaskPacketSchemaError) as exc:
+        emit_error_and_exit(exc, ExitCode.ENVIRONMENT, cause=exc)
     except (ValueError, json.JSONDecodeError, RenderValidationError) as exc:
-        click.echo(f"Error: {exc}", err=True)
-        raise SystemExit(2) from exc
-    click.echo(str(result.relative_to(Path.cwd())))
+        emit_error_and_exit(exc, ExitCode.USAGE, cause=exc)
+    click.echo(str(result.resolve().relative_to(resolved_cwd)))
 
 
 if __name__ == "__main__":
