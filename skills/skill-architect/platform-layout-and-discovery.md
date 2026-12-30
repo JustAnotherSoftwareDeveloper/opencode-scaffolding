@@ -24,8 +24,8 @@ package management, shared libraries, linters, typecheckers, and 100% unit-cover
 stay unified:
 
 - **Python (default):** `scripts/python/` — `uv` + hatchling workspace with
-  `src/{lib,cli}` (`src/lib/<capability>/__init__.py`, `src/lib/shared/__init__.py`,
-  thin per-CLI `src/cli/<snake_name>.py`) and `tests/`.
+  `src/{lib,cli}` (cohesive `src/lib/<capability>/__init__.py` packages, thin per-CLI
+  `src/cli/<snake_name>.py`, and `src/cli/runtime.py`) and `tests/`.
 - **Bun + TypeScript (ecosystem-only):** `scripts/node/` — Bun + TypeScript workspace
   with `src/{lib,cli}` (`src/lib/<capability>/index.ts`, `src/lib/shared/index.ts`, thin
   per-CLI `src/cli/<kebab-name>.ts`) and `tests/`.

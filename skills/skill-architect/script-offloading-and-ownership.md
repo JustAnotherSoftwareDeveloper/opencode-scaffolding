@@ -93,12 +93,14 @@ Python and Bun/TypeScript workspaces are engineered as extensible packages with 
   capabilities, emits pure stdout and `Error:` stderr, and maps domain exceptions to exit
   codes. Always registered in `pyproject.toml` `[project.scripts]` or `package.json`
   `"scripts"`. Target ≤ 80–120 lines; zero business logic.
-- **`src/lib/` — Expansive, shared-by-default capability layer:** Organized by reusable
-  domain capability (`src/lib/<capability>/__init__.py` with `__all__` in Python;
-  `src/lib/<capability>/index.ts` with explicit named re-exports in Bun/TS) plus
-  workspace-wide domain-neutral primitives under `src/lib/shared/`. Do not mirror CLI
-  names 1:1 into isolated per-CLI silos — extend or compose existing `src/lib/`
-  capabilities first so multiple CLIs share one tested source of truth.
+- **`src/lib/` — Expansive, cohesive capability layer:** Organized by reusable
+  domain and technical capabilities (`src/lib/<capability>/__init__.py` with explicit
+  `__all__` in Python; `src/lib/<capability>/index.ts` with explicit named re-exports in
+  Bun/TS). In Python, give cross-cutting primitives named foundational packages
+  (`lib.fs`, `lib.markdown`, `lib.json_schema`) instead of a catch-all `shared/`
+  grab-bag; in Bun/TS, keep `src/lib/shared/` strictly minimal. Do not mirror CLI names
+  1:1 into isolated per-CLI silos — extend or compose existing `src/lib/` capabilities
+  first so multiple CLIs share one tested source of truth.
 - **Small-file hygiene (no monoliths):** Keep capability and shared modules focused and
   single-responsibility (~50–250 lines per file). Treat ~300 lines as a split trigger
   before a module grows into a monolith — never ship 500–1,000+ line script files. Split
@@ -124,13 +126,13 @@ hierarchy — if a task needs multi-file libraries or rich parsing, escalate to 
      100% unit-coverage gate via `skill-script-<runtime>-writer`.
   2. Wire or update the consuming skill via `skill-factory` and verify with
      `make check-skill`.
-- **Passive language-domain delegation:** `skill-script-python-writer` and
-  `skill-script-node-writer` own OpenCode's centralized workspace contracts and defer
-  general language style and runtime/testing mechanics to passive `documentation` skills
-  (`python-style-guide`, `python-tooling-guide`, `python-testing-guide`,
-  `typescript-style-guide`, `typescript-tooling-guide`, `typescript-testing-guide`).
-  Workers or planners may attach references alongside the script writer within the
-  standard 0–3 documentation budget.
+- **Passive language-domain delegation:** `skill-script-python-writer` extends the full
+  Python skill family (`python-style-guide`, `python-architecture-guide`,
+  `python-tooling-guide`, `python-testing-guide`), and `skill-script-node-writer` defers
+  general TypeScript/Bun conventions to `typescript-style-guide`,
+  `typescript-tooling-guide`, and `typescript-testing-guide`. Both own only OpenCode's
+  centralized workspace contracts. Workers or planners may attach references alongside
+  the script writer within the standard 0–3 documentation budget.
 - **Hard boundary vs. user codebases:** `skill-script-*-writer` owns only OpenCode's
   centralized automation under `scripts/{python,node,shell}/`. External user projects
   belong to `enterprise-python-writer`, `enterprise-typescript-writer`,

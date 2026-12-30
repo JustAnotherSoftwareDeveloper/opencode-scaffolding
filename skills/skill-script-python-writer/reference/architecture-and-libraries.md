@@ -1,200 +1,113 @@
 # Architecture And Libraries
 
-Centralized `scripts/python/` package architecture, shared-by-default capability design,
-small-file hygiene, automation-safety patterns, and workspace toolchain contracts.
+OpenCode `scripts/python/` workspace deltas extending `python-architecture-guide`,
+`python-style-guide`, and `python-tooling-guide`.
 
-For general Python naming, imports, docstrings, annotations, and control flow, load
-`python-style-guide` and consult
-`python-style-guide -> reference/module-structure-and-exports.md`. For general
-checker and tooling mechanics, load `python-tooling-guide` and consult
-`python-tooling-guide -> reference/type-checkers-and-security-scanners.md`.
+For general Python module structure, data modeling, typing, docstrings, and comments,
+consult `python-style-guide -> reference/module-structure-and-exports.md`,
+`python-style-guide -> reference/data-modeling-and-enums.md`, and
+`python-style-guide -> reference/docstrings-and-comments.md`. For Ruff, Pyright, and
+Hatchling packaging mechanics, consult
+`python-tooling-guide -> reference/ruff-and-formatting.md`,
+`python-tooling-guide -> reference/type-checkers-and-security-scanners.md`, and
+`python-tooling-guide -> reference/builds-and-packaging.md`.
 
-## Centralized `src/{lib,cli}` Layout
+## Centralized `src/{lib,cli}` Layout (Zero `shared/` Grab-Bag)
 
 All executable Python helper scripts live exclusively under centralized `scripts/python/`
 (never inside `skills/<name>/`). Hatchling packages `packages = ["src/cli", "src/lib"]`,
-so every new capability package under `src/lib/` is immediately importable without
-editing build tables:
+so every package under `src/lib/` installs and enters coverage automatically:
 
 ```text
 scripts/python/
-  pyproject.toml              # uv + hatchling ([project.scripts], packages = src/cli, src/lib)
-  ruff.toml                   # py312, 80-char E501, Google docstrings + D400 (src + tests)
-  pyrightconfig.json          # standard mode over src and tests
+  pyproject.toml                # uv + hatchling, strict pytest, branch coverage
+  ruff.toml                     # standalone 88-char house enterprise ruleset
+  pyrightconfig.json            # strict mode over src and tests
   src/
-    cli/                      # one thin registered Click adapter file per CLI (<= ~80-120 lines)
-      <snake_name>.py
-    lib/                      # expansive, shared-by-default capability library layer
+    cli/                        # thin Click adapters (<= ~80-120 lines/file)
       __init__.py
-      shared/                 # domain-neutral primitives reused across capabilities
-        __init__.py           # explicit __all__ public facade
-        files.py              # atomic writes, O_EXCL creation, path containment
-        schema.py             # repo-relative Path(__file__) schema load + validation
-        git.py                # git root / porcelain helpers
-        output.py             # canonical JSON/text formatters
-      <capability>/           # reusable domain capability package (NOT 1:1 per CLI)
-        __init__.py           # explicit __all__ public facade
-        models.py             # small single-responsibility module (~50-250 lines)
-        parser.py
-        validate.py
-        render.py
+      runtime.py                # ExitCode(IntEnum), error/JSON output, CLI wrapper
+      <snake_name>.py           # one registered adapter per CLI entry point
+    lib/                        # pure, CLI-free, typed capability packages
+      __init__.py               # attaches logging.NullHandler() only
+      py.typed                  # PEP 561 typed-package marker
+      errors.py                 # root OpenCodeScriptError taxonomy
+      fs/                       # [Layer 0] safe filesystem I/O, containment, Clock
+      markdown/                 # [Layer 0] pure str->data frontmatter & Markdown engine
+      json_schema/              # [Layer 0] Draft-07 & Draft-2020-12 validation engine
+      <capability>/             # [Layers 1-3] cohesive domain capability packages
+        __init__.py             # explicit PEP 561 `as` re-exports + __all__
+        errors.py               # capability exception hierarchy
+        models.py               # frozen slotted dataclasses, StrEnum, NewType
+        ...                     # focused single-responsibility modules (~50-250L)
   tests/
-    conftest.py               # sys.path injection, mandatory unit/integration hook, fixtures
-    test_<capability>_*.py    # unit tests mirroring capability submodules
-    test_<cli>_cli.py         # Click CliRunner / subprocess integration tests
+    conftest.py                 # marker enforcement + shared Click runner fixture
+    fakes/                      # verified in-memory fakes for Protocol ports
+    helpers/                    # shared test builders (registered for assert rewrite)
+    unit/                       # fast hermetic unit tests mirroring src/lib & src/cli
+    contract/                   # schema, architecture-boundary, and fake-vs-real tests
+    integration/                # Click CliRunner, entry-point, and workflow tests
 ```
 
-## Shared-By-Default Library Design
+## Acyclic Capability Boundaries
 
-Design `src/lib/` as an expansive, reusable internal library rather than isolated
-per-command scripts:
+Replace legacy `src/lib/shared/` catch-all buckets with named foundational packages and
+strict inward dependency tiers:
 
-- **Organize by capability, never 1:1 by CLI name:** Multiple CLIs should compose the
-  same capability packages (for example, packet initialization, validation, rendering,
-  and plan auditing share one `task_packets` / `schemas` layer instead of duplicating
-  models and validators). Never create `src/lib/<cli_name>/core.py` by reflex.
-- **Public facade in `src/lib/<capability>/__init__.py`:** Re-export the capability's
-  stable public functions, dataclasses, and domain exceptions in `__init__.py` with an
-  explicit `__all__`. CLIs (`src/cli/`) and sibling capability packages import from
-  `lib.<capability>` rather than reaching into private submodules.
-- **Workspace-wide primitives in `src/lib/shared/`:** Place a helper in `src/lib/shared/`
-  when it is domain-neutral and reused across multiple capabilities (or enforces a
-  workspace-wide safety invariant such as atomic writes, path containment, or schema
-  loading). Keep `src/lib/shared/__init__.py` clean with explicit `__all__`; never
-  register a `src/lib/` module in `[project.scripts]` and never maintain manual consumer
-  lists in docstrings (they drift; rely on imports and grep).
-- **Pure, CLI-free library boundary:** Keep `src/lib/` free of `click.echo()`,
-  `click.Context`, and `SystemExit`. Raise small, explicit domain exceptions
-  (`InvalidInputError`, `ValidationFailureError`, `EnvironmentSetupError`) and translate
-  them at the single `src/cli/` boundary.
+- **Layer 0 (Foundational Technical Capabilities):** Cohesive, domain-neutral packages
+  with zero domain knowledge — `lib.errors` (root exception base), `lib.fs` (path
+  containment, UTF-8/size-checked reads, atomic writes, `Clock` protocol), `lib.markdown`
+  (pure `str -> data` frontmatter and Markdown scanning with zero filesystem I/O), and
+  `lib.json_schema` (generic schema loading and cached Draft-07/Draft-2020-12 checks).
+- **Layers 1–3 (Domain Capabilities):** Cohesive domain packages (`skill_metadata`,
+  `task_packets`, `skill_catalog`, `skill_validator`, `plan_audit`) composed strictly
+  downward without circular imports. Never mirror CLIs 1:1 into isolated silos.
+- **Layer 4 (`src/cli/`):** Thin Click entry points plus `src/cli/runtime.py` owning
+  `ExitCode`, `Error:` formatting, and JSON stdout serialization. `src/lib/` never
+  imports `click`, `cli.*`, `SystemExit`, or `print()`.
+- **Facade-only cross-package imports:** Every cross-package import targets the owning
+  package's `__init__.py` facade (`from lib.fs import atomic_write_text`), never a
+  private submodule (`from lib.fs.io import ...`). Export every public symbol in
+  `__init__.py` with explicit PEP 561 `as` aliases and `__all__`.
+- **No grab-bag directories:** Do not create `shared/`, `utils/`, `helpers/`, or
+  `common/` packages under `src/lib/`. Mechanical AST boundary tests and Ruff `TID251`
+  enforce these rules.
 
-## Small-File Hygiene
+## Deterministic And Automation-Safe Invariants
 
-Large monolithic script files are a design smell and make 100% unit testing painful.
-Enforce tight, cohesive file boundaries:
+Skill scripts execute non-interactively under automated agents and CI gates:
 
-- **Thin CLI adapters (`src/cli/<snake_name>.py`):** Target **≤ 80–120 lines**. Parse
-  arguments, invoke `lib.<capability>` entry points, write formatted stdout/stderr, and
-  map exceptions to exit codes — zero business logic.
-- **Focused capability modules (`src/lib/<capability>/*.py`):** Target **~50–250 lines**
-  per file with one clear concern (`models.py`, `parser.py`, `rules.py`, `validate.py`,
-  `render.py`, `io.py`). Treat **~300 lines** as a soft split trigger before a file grows
-  into a monolith; never ship 500–1,000+ line script files.
-- **Tiny single-file exception:** A genuinely small single-concern helper (< ~150 lines)
-  may live as `src/lib/<capability>.py` initially; promote it to
-  `src/lib/<capability>/__init__.py` + focused submodules as soon as it gains a second
-  concern.
-- **Mirrored test modules:** Split tests cleanly per capability module
-  (`tests/test_<capability>_parser.py`, `tests/test_<capability>_rules.py`) rather than
-  appending everything into a single oversized test file.
-
-## Deterministic And Automation-Safe Patterns
-
-Skill scripts run non-interactively under automated workers. Engineer every capability
-for repeatability and fail-closed safety:
-
-### Stable Ordering And Canonical Serialization
-
-Never depend on `Path.iterdir()`, `rglob()`, `os.listdir()`, or `set` iteration order.
-Always sort explicitly before emitting output or traversing trees:
-
-```python
-paths = sorted(root.rglob("*.md"), key=lambda p: p.as_posix())
-```
-
-Use explicit `encoding="utf-8"` and `\n` newlines on every read and write. Pass
-`sort_keys=True` to `json.dumps()` whenever byte-identical output matters across runs.
-
-### Atomic File Writes And No-Overwrite Creation
-
-When updating durable state, write to a sibling temp file in the **same destination
-directory** and atomically swap with `os.replace()`:
-
-```python
-import os
-import tempfile
-from pathlib import Path
-
-
-def atomic_write_text(dest: Path, content: str) -> None:
-    """Atomically write UTF-8 text to *dest*."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=dest.parent, prefix=".tmp-")
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(content)
-        os.replace(tmp_path, dest)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
-```
-
-When creating an immutable artifact (`.tasks/`, `.plans/`, `.audit/`), prevent clobbering
-with `os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)` or a collision-checked
-publish helper.
-
-### Path Containment And Repo-Relative Resolution
-
-Validate caller-supplied paths constrained to a root with `Path.is_relative_to()` after
-resolving both endpoints — never `str(p).startswith(...)`, which falsely accepts
-`/repo-other` as inside `/repo`:
-
-```python
-def contain_path(root: Path, candidate: Path) -> Path:
-    """Resolve *candidate* and reject escapes outside *root*."""
-    resolved_root = root.resolve()
-    resolved = (
-        candidate if candidate.is_absolute() else resolved_root / candidate
-    ).resolve()
-    if not resolved.is_relative_to(resolved_root):
-        raise ValueError(f"Path escapes root {resolved_root}: {candidate}")
-    return resolved
-```
-
-Resolve repository-owned assets (such as `schemas/*.json`) relative to `Path(__file__)`
-with an optional explicit root override for tests — never hardcode
-`Path.home() / ".config" / "opencode"`, which breaks worktrees, clones, and CI checkouts.
-
-### Safe External Command Wrapping (Why Python Replaces Bash)
-
-When a script invokes `git`, `jq`, `shellcheck`, or another CLI, wrap it in Python using
-an explicit argv list rather than writing a Bash script:
-
-```python
-import subprocess
-from pathlib import Path
-
-
-def run_git_status(repo_root: Path) -> str:
-    """Return porcelain git status or raise RuntimeError on failure."""
-    proc = subprocess.run(
-        ["git", "status", "--porcelain=v1", "--"],
-        cwd=repo_root,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or f"exit code {proc.returncode}"
-        raise RuntimeError(f"git status failed: {detail}")
-    return proc.stdout
-```
-
-Never pass `shell=True`. Pass `--` before user-controlled path arguments, set an explicit
-`cwd` and `timeout`, and capture `stderr` for clean diagnostics.
+- **Deterministic ordering and encoding:** Explicitly sort every directory traversal and
+  set before emission (`sorted(paths, key=lambda p: p.as_posix())`). Always specify
+  `encoding="utf-8"` and `newline="\n"`; use `sort_keys=True` on canonical JSON digests.
+- **Atomic writes and exclusive artifact creation:** Use `lib.fs.atomic_write_text` /
+  `atomic_write_bytes` (same-directory temp file + `os.replace`, unlinking on
+  `BaseException`) for durable updates, and `lib.fs.create_exclusive_text` (`O_EXCL`)
+  for immutable `.tasks/`, `.plans/`, and `.audit/` artifacts.
+- **Path containment and packaged assets:** Validate caller-supplied paths with
+  `lib.fs.contain_path` / `is_within` (resolving both endpoints and catching both
+  `OSError` and `RuntimeError` for symlink loops). Load packaged assets (such as
+  `skill-selection.schema.json`) via `importlib.resources.files(...)` rather than
+  fragile `Path(__file__).parents[...]` chains; allow an explicit root override for
+  repository-root schemas (`schemas/*.schema.json`).
+- **Safe external command wrapping:** Never use `shell=True`. Pass explicit argv lists,
+  `--` before caller paths, explicit `cwd` and `timeout`, and capture `stderr`.
 
 ## Workspace Toolchain Contracts
 
-- **`pyproject.toml`:** `requires-python = ">=3.12"`, runtime dependencies `PyYAML`,
-  `click`, `jsonschema`; hatchling `packages = ["src/cli", "src/lib"]`. Register every
-  CLI as `<kebab-name> = "cli.<snake_name>:main"` under `[project.scripts]` and run
-  `uv sync --project scripts/python` after manifest edits.
-- **`ruff.toml`:** `target-version = "py312"`, `line-length = 80`, active `E501`
-  (`max-line-length = 80`), rules `E, F, I, N, W, UP, B, SIM, ARG, D, D400` with Google
-  docstring convention over both `src` and `tests`. Start public/module docstrings with a
-  concise one-line summary ≤ 80 chars ending in a period (`D400`).
-- **`pyrightconfig.json`:** `typeCheckingMode = "standard"`, `include = ["src", "tests"]`.
-  Annotate all function signatures in both source and tests; use `object` rather than
-  `Any` for untrusted payloads and narrow explicitly.
+`scripts/python/` adopts the full enterprise Python toolchain directly from
+`python-tooling-guide`:
+
+- **`pyproject.toml`:** `requires-python = ">=3.12"`, Hatchling `packages = ["src/cli",
+  "src/lib"]`, runtime deps `PyYAML`, `click`, `jsonschema`, `pydantic`, registered
+  console scripts under `[project.scripts]`, strict pytest options
+  (`--import-mode=importlib`, `strict_markers`, `strict_config`, `xfail_strict`,
+  `filterwarnings = ["error"]`), and branch coverage (`branch = true`, `exclude_also`,
+  `fail_under = 100`).
+- **`ruff.toml`:** Standalone 88-character enterprise ruleset matching
+  `python-tooling-guide -> reference/ruff-and-formatting.md` (Google docstrings with
+  `D400`, `D401`, `D404`, `TC` with `pydantic.BaseModel` runtime evaluation, `TID251`
+  banning `lib.shared`, `yaml.load`, and `pkg_resources`, plus `RUF100`).
+- **`pyrightconfig.json`:** `typeCheckingMode = "strict"`,
+  `reportUnnecessaryTypeIgnoreComment = "error"`, `include = ["src", "tests"]`, paired
+  with `src/lib/py.typed`.

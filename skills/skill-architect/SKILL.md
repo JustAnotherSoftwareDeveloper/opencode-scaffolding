@@ -35,8 +35,9 @@ live exclusively under centralized `scripts/{python,node,shell}/` — never insi
   skill workspace.
 - `skill-script-python-writer` (`operation`) — Default script owner: build, refactor,
   test, and verify extensible Python scripts under centralized `scripts/python/`
-  (`src/{lib,cli}`, `uv`, Click, 100% unit coverage). Defers general Python conventions
-  to passive `python-style-guide`, `python-tooling-guide`, and `python-testing-guide`.
+  (`src/{lib,cli}`, `uv`, Click, 100% unit branch coverage). Extends the main Python
+  skill family (`python-style-guide`, `python-architecture-guide`, `python-tooling-guide`,
+  and `python-testing-guide`) with OpenCode workspace contracts.
 - `skill-script-node-writer` (`operation`) — Ecosystem-only script owner: build,
   refactor, test, and verify extensible Bun + TypeScript scripts under centralized
   `scripts/node/` (`src/{lib,cli}`, `cleye`, 100% unit coverage) when npm/`remark`/TS

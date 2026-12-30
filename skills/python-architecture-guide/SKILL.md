@@ -16,7 +16,7 @@ selection:
     - "code-level syntax, enums, typing idioms, or unit-test craft (use python-style-guide)"
     - "uv, Ruff, Pyright, Mypy, or wheel build/publishing commands (use python-tooling-guide)"
     - "high-level test pyramid, Testcontainers, xdist, or coverage strategy (use python-testing-guide)"
-  supports: [enterprise-python-writer]
+  supports: [enterprise-python-writer, skill-script-python-writer]
 class: documentation
 ---
 
